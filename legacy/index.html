@@ -555,20 +555,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div class="form-row"><label>계약일</label><input id="fContractDate" type="date"></div>
   <div class="form-row"><label>준공기한 (계약상)</label><input id="fDeadline" type="date"></div>
  </div>
- <div class="form-grid3"><div class="form-row"><label>선급금액 (원) <span style="text-transform:none;color:var(--text-faint)">· 기성 공제 계산용</span></label><input id="fAdv" type="number"></div><div class="form-row"><label>목표 GP (%) <span style="text-transform:none;color:var(--text-faint)">· 비우면 실행예산으로 계산</span></label><input id="fGp" type="number" step="0.01"></div><div class="form-row"><label>설치방식</label><input id="fInst" placeholder="대지 / 지붕 / 수상 / 대지+옥상"></div></div>
- <div class="form-grid"><div class="form-row"><label>모듈 제조사</label><input id="fMod"></div><div class="form-row"><label>인버터 제조사</label><input id="fInv"></div></div>
- <div class="form-grid3"><div class="form-row"><label>실제 준공일 <span style="text-transform:none;color:var(--text-faint)">· O&amp;M 이관 시 보증 시작일</span></label><input id="fCompleteDate" type="date"></div><div class="form-row"><label>사용전검사 합격일</label><input id="fInspectDate" type="date"></div><div class="form-row"><label>상업운전 개시일</label><input id="fCodDate" type="date"></div></div>
- <div class="form-grid3">
-  <div class="form-row"><label>PPA 여부</label><select id="fPpa"></select></div>
-  <div class="form-row"><label>부지/구조</label><input id="fSite" placeholder="지붕(판넬), 구조진단 필요"></div>
-  <div class="form-row"><label>내부 담당</label><input id="fOwner" placeholder="정건호 대리 / 사업지원팀 ○○○"></div>
- </div>
+ <div class="form-grid" style="grid-template-columns:2fr 1fr"><div class="form-row"><label>현장 주소</label><input id="fAddr" placeholder="예: 경남 고성군 동해면 조선특구로 144"></div><div class="form-row"><label>설치방식</label><input id="fInst" placeholder="대지 / 지붕 / 수상 / 대지+옥상"></div></div>
+ <div class="form-row"><label>모듈</label><div id="fModRows" class="eq63"></div></div>
+ <div class="form-row"><label>인버터</label><div id="fInvRows" class="eq63"></div></div>
+ <!-- v63: 입력란에서 뺀 항목 (지급조건 메모·선급금액·목표 GP·준공/사용전검사/상업운전일·PPA·부지/구조·내부 담당·하도급 범위). 기존 값 보존용으로 숨겨서 유지 -->
+ <div hidden id="fHidden63"><input id="fAdv" type="number"><input id="fGp" type="number" step="0.01"><input id="fMod"><input id="fInv"><input id="fCompleteDate" type="date"><input id="fInspectDate" type="date"><input id="fCodDate" type="date"><select id="fPpa"></select><input id="fSite"><input id="fOwner"><div id="fScopeBox"></div></div>
  <div class="form-grid3">
   <div class="form-row"><label>주 하도급사</label><input id="fVendor" list="dlVendors"><datalist id="dlVendors"></datalist></div>
   <div class="form-row"><label>하도급사 담당 / 연락처</label><input id="fVendorContact"></div>
   <div class="form-row"><label>하도급 계약금액 (원)</label><input id="fVendorAmount" type="number"></div>
  </div>
- <div class="form-row"><label>하도급 범위</label><div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px" id="fScopeBox"></div></div>
  <div class="form-row"><label>보고용 현황 한 줄 (요약 탭에 표시)</label><input id="fStatusLine" placeholder="예: 시청 접수 완료, 보완요청 가능성 있어 용역사 대기 중"></div>
  <div class="form-row"><label>특이사항</label><textarea id="fNote" style="min-height:60px"></textarea></div>
  <div class="form-row-checkbox" id="fTplRow"><input type="checkbox" id="fTpl" checked><label for="fTpl">유형 템플릿으로 마일스톤 자동 생성 (계약일 ~ 준공기한 사이에 자동 배분)</label></div>
@@ -3199,12 +3195,10 @@ function renderDetail(){const p=proj(detailId);if(!p)return;const c=$("dContent"
    <div class="k">설치용량</div><div>${p.capacity?p.capacity+" kW":"-"}</div>
    <div class="k">계약금액</div><div>${won(p.amount)}${p.amount?` <span class="hint">(${Number(p.amount).toLocaleString()}원)</span>`:""}</div>
    <div class="k">계약일 / 기한</div><div>${p.contractDate||"-"} / ${p.deadline||"-"}${p.deadline?` <span class="${daysUntil(p.deadline)<30?"delay":""}">(${dLabel(p.deadline)})</span>`:""}</div>
-   <div class="k">PPA</div><div>${esc(p.ppa)||"-"}</div><div class="k">부지/구조</div><div>${esc(p.site)||"-"}</div><div class="k">준공 실적</div><div>${p.completeDate?"준공 "+p.completeDate:'<span class="hint">준공일 미입력</span>'}${p.inspectDate?" · 사용전검사 "+p.inspectDate:""}${p.codDate?" · 상업운전 "+p.codDate:""}</div></div></div>
+   <div class="k">현장 주소</div><div>${esc(p.address||"")||'<span class="hint">미입력</span>'}</div><div class="k">설치방식</div><div>${esc(p.installType)||"-"}</div><div class="k">모듈</div><div>${eqLine63(p,"m")}</div><div class="k">인버터</div><div>${eqLine63(p,"i")}</div>${p.completeDate||p.inspectDate||p.codDate?`<div class="k">준공 실적</div><div>${p.completeDate?"준공 "+p.completeDate:""}${p.inspectDate?" · 사용전검사 "+p.inspectDate:""}${p.codDate?" · 상업운전 "+p.codDate:""}</div>`:""}</div></div>
    <div class="panel"><div class="kv">
    <div class="k">주 하도급사</div><div>${esc(p.vendor)||"-"}${p.vendorContact?` <span class="hint">(${esc(p.vendorContact)})</span>`:""}</div>
-   <div class="k">하도급 범위</div><div>${(p.scope||[]).join(" · ")||"-"}</div>
    <div class="k">하도급 금액</div><div>${won(p.vendorAmount)}</div>
-   <div class="k">내부 담당</div><div>${esc(p.owner)||"-"}</div>
    <div class="k">마일스톤 완료</div><div>${pr}% · 다음: ${n?esc(n.name)+(n.planDate?` (${n.planDate})`:""):"없음"}</div>
    <div class="k">지연</div><div class="${d.length?"delay":""}">${d.length?d.map(x=>esc(x.text)).join("<br>"):"없음"}</div></div></div></div>
    <div class="panel" style="border-left-color:var(--warning)"><div class="hint">보고용 현황 한 줄 ${p.statusLineAt?`· 수정 ${p.statusLineAt}`:""}</div><div style="font-size:14px">${esc(p.statusLine)||'<span class="hint">(편집에서 입력)</span>'}</div></div>
@@ -4283,7 +4277,7 @@ if(typeof document!=="undefined"){
   $("dContent").insertAdjacentHTML("afterbegin",`<div class="panel" style="border-left:4px solid #8b5cf6;padding:10px 14px;font-size:13px"><b>파트너 수행 현장</b> <span class="hint">에스에너지 = 마더(계약·수금·정산·하자보증) / 파트너사 <b>${esc(p.vendor)||"-"}</b> = 인허가·시공·준공 수행</span><div style="margin-top:4px">마더 마진 ${mg?`<b>${mg.rate}%</b> (${won(mg.amt)}) · 계약 ${won(p.amount)} − 실행예산 ${won(Number(p.amount)-mg.amt)}`:"실행예산 입력 시 자동 계산"} · 목표 ${Number(p.motherRate||5)}%</div>${p.terms?`<div class="hint" style="margin-top:4px;white-space:pre-wrap">${esc(p.terms)}</div>`:""}<div class="hint" style="margin-top:4px">마일스톤만 체크하면 단계가 자동으로 바뀜 · 중도금·잔금은 수금·지급 탭 회차가 청구 조건 마일스톤에 연결돼 있어 조건 충족 시 카드에 "청구!" 표시</div></div>`)};
  const _msSet=msSet;msSet=function(id,f,v){_msSet(id,f,v);const m=milestones.find(x=>x.id===id);const p=m&&proj(m.projectId);if(p&&!m.siteId&&partnerSyncStage(p)){save();renderAll();if(detailId)openDetail(detailId,detailTab);toast("단계 자동 변경: "+stageName(p.stage))}};
  const _quickDone=quickDone;quickDone=function(id){_quickDone(id);const m=milestones.find(x=>x.id===id);const p=m&&proj(m.projectId);if(p&&!m.siteId&&partnerSyncStage(p)){save();renderAll();if(detailId)openDetail(detailId,detailTab);toast("단계 자동 변경: "+stageName(p.stage))}};
- const _openPM=openProjectModal;openProjectModal=function(id){if(!$("fMode")){const g=$("fTags").closest(".form-grid3");g.insertAdjacentHTML("afterend",`<div class="form-grid3"><div class="form-row"><label>수행 형태</label><select id="fMode"><option value="">직접 수행</option><option value="partner">파트너 수행 (마더)</option></select></div><div class="form-row"><label>마더 목표 마진 (%)</label><input id="fMother" type="number" step="0.1" placeholder="5"></div><div class="form-row"><label>지급조건 메모</label><input id="fTerms" placeholder="계약금 30% / 중도금 50% (자재 도착) / 잔금 20% (사용전검사)"></div></div>`)}
+ const _openPM=openProjectModal;openProjectModal=function(id){if(!$("fMode")){const g=$("fTags").closest(".form-grid3");g.insertAdjacentHTML("afterend",`<div class="form-grid"><div class="form-row"><label>수행 형태</label><select id="fMode"><option value="">직접 수행</option><option value="partner">파트너 수행 (마더)</option></select></div><div class="form-row"><label>마더 목표 마진 (%)</label><input id="fMother" type="number" step="0.1" placeholder="5"></div><div class="form-row" hidden><label>지급조건 메모</label><input id="fTerms" placeholder="계약금 30% / 중도금 50% (자재 도착) / 잔금 20% (사용전검사)"></div></div>`)}
   _openPM(id);const p=id?proj(id):null;$("fMode").value=p?p.mode||"":"";$("fMother").value=p&&p.motherRate!=null?p.motherRate:"";$("fTerms").value=p?p.terms||"":""};
  const _saveP=saveProject;saveProject=function(){const id=$("pId").value,mode=$("fMode").value,mr=$("fMother").value,terms=$("fTerms").value.trim();const old=id?proj(id):null,wasMode=old?old.mode||"":null,n0=projects.length;
   window._pmMode=mode;try{_saveP()}finally{window._pmMode=""}
@@ -4941,12 +4935,12 @@ function subDel(id){const s=subs.find(x=>x.id===id);if(!s||!confirm(`${s.field} 
 vendorSites=function(v){const n=v.name;const pid=new Set(subs.filter(s=>subVendor(s)===v).map(s=>s.projectId));const ps=projects.filter(p=>p.vendor===n||p.client===n||pid.has(p.id));const pls=plants.filter(pl=>pl.omVendor===n||pl.ownerName===n);return{ps,pls}};
 const _saveVendorV=saveVendor;saveVendor=function(){const id=$("vId").value;const old=id?vendors.find(x=>x.id===id):null;const on=old&&old.name;_saveVendorV();if(old&&on!==old.name)subs.forEach(s=>{if(s.vendorId===old.id)s.vendorName=old.name});save()};
 const _openVendorDetailV=openVendorDetail;openVendorDetail=function(id){_openVendorDetailV(id);const v=vendors.find(x=>x.id===id);const c=$("vdContent");if(!v||!c)return;const l=subs.filter(s=>subVendor(s)===v);const ppl=vendorPeople(v);
- c.insertAdjacentHTML("afterbegin",`<div class="hl-box" style="margin-bottom:12px"><div class="sec-h" style="padding:10px 12px 0">용역 참여 현장 · 현장별 담당자 <span class="hint">${l.length}건 · 담당자 ${ppl.length}명 · 담당자는 현장마다 다르게 둘 수 있음</span></div>${l.length?`<table class="subs-t"><thead><tr><th>현장</th><th>분야</th><th>담당자</th><th>연락처</th><th>메일</th><th style="text-align:right">계약금액</th><th></th></tr></thead><tbody>${l.map(s=>{const p=proj(s.projectId);return`<tr><td>${p?pbadge(p):"-"}${p&&isClosed(p)?' <span class="hint">종료</span>':""}</td><td>${esc(s.field)}</td><td>${esc(s.person||"-")}</td><td>${esc(s.phone||"-")}</td><td>${esc(s.email||"-")}</td><td style="text-align:right">${s.amount?won(s.amount):"-"}</td><td class="sb22-act"><button class="btn btn-sm btn-secondary" onclick="subEdit('${s.id}')">수정</button><button class="btn btn-sm btn-secondary sb22-del" title="삭제" onclick="subDel('${s.id}')">삭제</button></td></tr>`}).join("")}</tbody></table>`:'<div class="hint" style="padding:10px 12px">현장 › 용역사 탭에서 이 업체를 등록하면 여기 모임</div>'}</div>`)};
+ c.insertAdjacentHTML("afterbegin",`<div class="hl-box" style="margin-bottom:12px"><div class="sec-h" style="padding:10px 12px 0">용역 참여 현장 · 현장별 담당자 <span class="hint">${l.length}건 · 담당자 ${ppl.length}명 · 담당자는 현장마다 다르게 둘 수 있음</span></div>${l.length?`<table class="subs-t"><thead><tr><th>현장</th><th>분야</th><th>담당자</th><th>연락처</th><th>메일</th><th style="text-align:right">계약금액</th><th></th></tr></thead><tbody>${l.map(s=>{const p=proj(s.projectId);return`<tr><td>${p?pbadge(p):"-"}${p&&isClosed(p)?' <span class="hint">종료</span>':""}</td><td>${esc(s.field)}</td><td>${esc(s.person||"-")}</td><td>${esc(s.phone||"-")}</td><td>${esc(s.email||"-")}</td><td style="text-align:right">${s.amount?won(s.amount):"-"}</td><td class="sb22-act"><button class="btn btn-sm btn-secondary" onclick="subEdit('${s.id}')">수정</button><button class="btn btn-sm btn-secondary sb22-del" title="삭제" onclick="subDel('${s.id}')">삭제</button></td></tr>`}).join("")}</tbody></table>`:'<div class="hint" style="padding:10px 12px">현장 › 계약구도 탭에서 이 업체를 협력업체로 등록하면 여기 모임</div>'}</div>`)};
 // 현장 편집: '주 하도급사' 칸 → 파트너 수행일 때만 '파트너사'로 표시. 분야별 용역사는 상세 › 용역사 탭
 const _openProjectModalV=openProjectModal;openProjectModal=function(id){_openProjectModalV(id);const vr=$("fVendor").closest(".form-row");const lb=vr.querySelector("label");if(lb)lb.textContent="파트너사";
  ["fVendorContact","fVendorAmount"].forEach(i=>{const r=$(i)&&$(i).closest(".form-row");if(r)r.style.display="none"});
  const tog=()=>{vr.style.display=$("fMode")&&$("fMode").value==="partner"?"":"none"};tog();if($("fMode")&&!$("fMode")._v15){$("fMode")._v15=1;$("fMode").addEventListener("change",tog)}
- if(!$("fSubHint")){const g=vr.parentElement;g.insertAdjacentHTML("afterend",`<div class="hint" id="fSubHint" style="margin:-4px 0 10px">토목·구조물·전기 등 분야별 용역사는 저장 후 현장 상세 › <b>용역사</b> 탭에서 등록</div>`)}};
+ if(!$("fSubHint")){const g=vr.parentElement;g.insertAdjacentHTML("afterend",`<div class="hint" id="fSubHint" style="margin:-4px 0 10px">토목·구조물·전기 등 분야별 용역사는 저장 후 현장 상세 › <b>계약구도</b> 탭에서 협력업체로 등록</div>`)}};
 function migrateSubs(){let n=0;projects.forEach(p=>{if(isPartner(p)||!p.vendor||subs.some(s=>s.projectId===p.id))return;let v=vendorByName(p.vendor);if(!v){v={id:"v"+uid(),name:p.vendor,kind:"기타",contact:"",phone:"",email:"",note:""};vendors.push(v)}
  subs.push({id:"sb"+uid(),projectId:p.id,field:(p.scope||[]).filter(x=>x!=="기타").join("·")||"시공",vendorId:v.id,vendorName:v.name,person:p.vendorContact||"",phone:"",email:"",amount:p.vendorAmount||"",from:"",to:"",scope:"(기존 '주 하도급사' 칸에서 옮김)",createdAt:new Date().toISOString()});p.vendor="";p.vendorContact="";p.vendorAmount="";n++});return n}
 
@@ -7990,7 +7984,7 @@ function wkNums58(){const f=$("erpFrame"),w=f&&f.contentWindow;
 // 서버(worker hist 표)가 모든 수정 묶음을 받을 때 기록 → 여기서는 열람만. 누가 = 각자 '내 정보' 이름 (미설정이면 기기 번호)
 const HC59={projects:"현장",ms:"마일스톤",pay:"기성·수금·지급",tasks:"Task",recur:"반복 Task",events:"일정",plants:"발전소",insp:"점검",as:"A/S",vendors:"협력사",logs:"진행사항",docs:"서류",bills:"청구",claims:"클레임·대관",sites:"사이트",weekly:"주간보고",forms:"사내 양식",subs:"용역사",replies:"답글",erp:"실적관리(ERP)",meta:"공통 설정"};
 const HOP59={add:["추가","a"],put:["수정","u"],del:["삭제","d"],load:["전체 불러오기","l"]};
-const HK59={name:"이름",stage:"단계",amount:"계약금액",client:"발주처",capacity:"용량",contractDate:"계약일",deadline:"준공기한",status:"상태",planDate:"계획일",doneDate:"완료일",owner:"담당",assignee:"담당",title:"제목",text:"내용",memo:"메모",note:"비고",due:"기한",date:"일자",type:"유형",site:"사업지",award:"수주 상태",closed:"종료",budget:"실행예산",handoff:"인계",pmAt:"인계일",pmBy:"인계자",items:"인수 점검",biz57:"사업 개요",ov:"",equip:"기자재",risks:"리스크",docs:"인수인계 자료",parties:"계약 구도",collect:"수금 조건",pay:"지급 조건",fundGap:"자금 부담",etc:"기타 직접비",etcNote:"기타 직접비 비고",projectId:"현장",field:"분야",scope:"범위",payTerms:"지급 조건",label:"구분",dir:"방향",chk:"인수 확인",st:"상태",main:"원청 계약",sub:"협력업체 계약",risk:"리스크·대응",item:"항목",maker:"제조사",model:"모델",qty:"수량",file:"파일·위치",moduleMaker:"모듈",inverterMaker:"인버터",bid57:"입찰",dev57:"사업개발",pref57:"우선협상"};
+const HK59={struct63:"사업 구도 한 줄",owner63:"사업주",cst64:"원청 계약 상태",dcAmt63:"기타 직접비",dcNote63:"기타 직접비 내역",risk63:"특별조건·리스크",subId:"지급 업체",ord64:"회차 순서",cdate:"계약일",cst:"계약 상태",address:"현장 주소",modules:"모듈",inverters:"인버터",name:"이름",stage:"단계",amount:"계약금액",client:"발주처",capacity:"용량",contractDate:"계약일",deadline:"준공기한",status:"상태",planDate:"계획일",doneDate:"완료일",owner:"담당",assignee:"담당",title:"제목",text:"내용",memo:"메모",note:"비고",due:"기한",date:"일자",type:"유형",site:"사업지",award:"수주 상태",closed:"종료",budget:"실행예산",handoff:"인계",pmAt:"인계일",pmBy:"인계자",items:"인수 점검",biz57:"사업 개요",ov:"",equip:"기자재",risks:"리스크",docs:"인수인계 자료",parties:"계약 구도",collect:"수금 조건",pay:"지급 조건",fundGap:"자금 부담",etc:"기타 직접비",etcNote:"기타 직접비 비고",projectId:"현장",field:"분야",scope:"범위",payTerms:"지급 조건",label:"구분",dir:"방향",chk:"인수 확인",st:"상태",main:"원청 계약",sub:"협력업체 계약",risk:"리스크·대응",item:"항목",maker:"제조사",model:"모델",qty:"수량",file:"파일·위치",moduleMaker:"모듈",inverterMaker:"인버터",bid57:"입찰",dev57:"사업개발",pref57:"우선협상"};
 function hk59(k){const bz=typeof BZF57!=="undefined"?Object.fromEntries(BZF57.map(f=>[f[0],f[1]])):{};const ho=typeof HO_ITEMS!=="undefined"?Object.fromEntries(HO_ITEMS):{};
  return k.split(".").map((x,i,a)=>/^\d+$/.test(x)?`${+x+1}행`:((a[i-1]==="ov"&&bz[x])||(a[i-1]==="items"&&ho[x])||(x in HK59?HK59[x]:x))).filter(Boolean).join(" › ")}
 let H59={rows:[],names:[],since:"",more:false,f:{pid:"",c:"",who:"",op:"",q:"",days:"30"},loading:false,open:{}};
@@ -8250,9 +8244,410 @@ addEventListener("resize",()=>cmb64Hide());
 .cmb64-o:hover,.cmb64-o.on{background:var(--accent-dim);color:var(--accent)}.cmb64-n{padding:8px 10px;font-size:12.5px;color:var(--text-dim)}
 input.cmb64-i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:26px!important}
 `;document.head.appendChild(st)})();
+// ===================== v63: 마일스톤 표에서 바로 수정·끌어서 순서 변경 · 기본 마일스톤 · 현장 주소·기자재 · 상세 탭 순서 =====================
+// 마일스톤 순서: 예전에는 불러올 때·수정할 때마다 계획일 순으로 다시 정렬해서 손으로 바꾼 순서가 유지되지 않았음
+// → 평소에는 지금 순서 그대로 번호만 정리. 계획일을 바꾼 항목이 앞뒤 계획일과 어긋날 때만 그 항목 하나를 날짜 자리로 이동
+const MS63={date:false};
+msResort=function(pid,sid){const key=sid||"";const l=milestones.filter(m=>m.projectId===pid&&(m.siteId||"")===key).sort((a,b)=>(a.order||0)-(b.order||0));l.forEach((m,i)=>m.order=i+1);
+ const m=MS63.date?l.find(x=>x.id===MS63.date):null;if(!m||!m.planDate)return;const i=l.indexOf(m);
+ const pv=l.slice(0,i).reverse().find(x=>x.planDate),nx=l.slice(i+1).find(x=>x.planDate);if((!pv||pv.planDate<=m.planDate)&&(!nx||nx.planDate>=m.planDate))return;
+ const rest=l.filter(x=>x!==m);let j=rest.findIndex(x=>x.planDate&&x.planDate>m.planDate);if(j<0){j=0;rest.forEach((x,k)=>{if(x.planDate)j=k+1})}rest.splice(j,0,m);rest.forEach((x,k)=>x.order=k+1)};
+{const _ms=msSet;msSet=function(id,f,v){MS63.date=f==="planDate"?id:false;try{return _ms.apply(this,arguments)}finally{MS63.date=false}}}
+if(typeof v17MsSet==="function"){const _v=v17MsSet;v17MsSet=function(id,f,v){MS63.date=f==="planDate"?id:false;try{return _v.apply(this,arguments)}finally{MS63.date=false}}}
+{const _s=saveMs;saveMs=function(){const id=$("mId").value;MS63.date=id||false;try{return _s.apply(this,arguments)}finally{MS63.date=false}}}
+
+// ---- 끌어서 순서 변경 (공통): 행에 data-dnd="그룹" data-k="키", 손잡이 칸 .dnd63-h 를 잡아야만 끌림 (입력칸 글자 선택 방해 안 함)
+const DND63={};let dnd63=null;
+function dnd63Clr(){document.querySelectorAll(".dnd63-a,.dnd63-b").forEach(x=>x.classList.remove("dnd63-a","dnd63-b"))}
+function dnd63End(){dnd63Clr();document.querySelectorAll(".dnd63-src").forEach(x=>x.classList.remove("dnd63-src"));document.querySelectorAll("[data-dnd][draggable=true]").forEach(x=>x.draggable=false);dnd63=null}
+function dnd63Row(e){const t=e.target&&e.target.closest?e.target:e.target&&e.target.parentElement;return t&&t.closest?t.closest("[data-dnd]"):null}
+document.addEventListener("mousedown",e=>{const h=e.target.closest&&e.target.closest(".dnd63-h");if(!h)return;const r=h.closest("[data-dnd]");if(r)r.draggable=true},true);
+document.addEventListener("mouseup",()=>{if(!dnd63)document.querySelectorAll("[data-dnd][draggable=true]").forEach(x=>x.draggable=false)},true);
+document.addEventListener("dragstart",e=>{const r=dnd63Row(e);if(!r||!r.draggable)return;dnd63={g:r.dataset.dnd,k:r.dataset.k,el:r};r.classList.add("dnd63-src");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",r.dataset.k)}catch(_){}});
+document.addEventListener("dragover",e=>{if(!dnd63)return;const r=dnd63Row(e);dnd63Clr();if(!r||r.dataset.dnd!==dnd63.g||r===dnd63.el)return;e.preventDefault();e.dataTransfer.dropEffect="move";const b=r.getBoundingClientRect();r.classList.add(e.clientY>b.top+b.height/2?"dnd63-a":"dnd63-b")});
+document.addEventListener("drop",e=>{if(!dnd63)return;const r=dnd63Row(e);if(!r||r.dataset.dnd!==dnd63.g||r===dnd63.el){dnd63End();return}e.preventDefault();const after=r.classList.contains("dnd63-a"),s=dnd63;dnd63End();const f=DND63[s.g.split(":")[0]];if(f)f(s.g,s.k,r.dataset.k,after)});
+document.addEventListener("dragend",()=>dnd63End());
+function mv63(arr,a,b,after){if(a===b)return arr;const rest=arr.filter(x=>x!==a);rest.splice(rest.indexOf(b)+(after?1:0),0,a);return rest}
+
+// 마일스톤 행 이동
+DND63.ms=(g,src,dst,after)=>{const a=milestones.find(x=>x.id===src),b=milestones.find(x=>x.id===dst);if(!a||!b)return;
+ const l=milestones.filter(m=>m.projectId===a.projectId&&(m.siteId||"")===(a.siteId||"")).sort((x,y)=>(x.order||0)-(y.order||0));const snap=l.map(x=>[x,x.order]);
+ mv63(l,a,b,after).forEach((x,i)=>x.order=i+1);const p=proj(a.projectId);if(p)p.updatedAt=new Date().toISOString();save();renderDetail();renderNavBadges&&renderNavBadges();
+ toast(`"${a.name}" 순서 변경`,()=>snap.forEach(([x,o])=>x.order=o))};
+// 기본 마일스톤(템플릿) 편집창 · 공정표 탭 템플릿 행 이동
+DND63.tplEd=(g,src,dst,after)=>{const a=tpl[tplEdKey];if(!a)return;tpl[tplEdKey]=mv63(a,a[+src],a[+dst],after);save();renderTplEd()};
+DND63.tpl=(g,src,dst,after)=>{const k=g.split(":")[1],a=tpl[k];if(!a)return;tpl[k]=mv63(a,a[+src],a[+dst],after);save();renderTpl()};
+
+// ---- 마일스톤 표: 이름·담당·계획일·완료일·상태·메모·캘린더 전부 표에서 바로 수정 · 행 추가·삭제도 표에서
+function msOwnOpts63(m){const o=L("msOwners").slice();if(m.owner&&!o.includes(m.owner))o.push(m.owner);return opts(o,m.owner||"")}
+msTable=function(l,pid){if(!l.length)return'<div class="empty">마일스톤 없음 · 위 [+ 마일스톤 추가] 또는 [기본 마일스톤 불러오기]</div>';const sid=l[0].siteId||"",g=`ms:${pid}:${sid}`;
+ return`<div class="hint" style="margin-bottom:6px">적용 ${l.filter(m=>m.status!=="해당없음").length}개 · 완료 ${l.filter(m=>m.status==="완료").length}개${l.some(m=>m.status==="해당없음")?` · 해당없음 ${l.filter(m=>m.status==="해당없음").length}개 (진척·지연 계산에서 제외)`:""}<label style="margin-left:12px;cursor:pointer;color:var(--text)"><input type="checkbox" style="vertical-align:middle" ${settings.msShift!==false?"checked":""} onchange="settings.msShift=this.checked;save()"> 계획일을 바꾸면 이후 미완료 일정도 같이 이동</label></div>
+ <div style="overflow-x:auto"><table class="ms63"><tr><th style="width:26px"></th><th style="width:32px">#</th><th style="min-width:190px">마일스톤</th><th style="width:124px">담당</th><th style="width:186px">계획일</th><th style="width:146px">완료일</th><th style="width:104px">상태</th><th style="min-width:140px">메모</th><th style="width:50px">캘린더</th><th style="width:116px"></th></tr>${l.map((m,i)=>{const late=isMsLate(m),na=m.status==="해당없음";
+  return`<tr id="msrow-${m.id}" class="${na?"ms-na":""}" data-dnd="${g}" data-k="${m.id}"><td class="dnd63-h" title="끌어서 순서 변경">⋮⋮</td><td>${na?"-":l.slice(0,i+1).filter(x=>x.status!=="해당없음").length}</td><td><input class="ms-in ms63-nm" value="${esc(m.name)}" onchange="msName63('${m.id}',this)"></td><td><select class="ms-in" style="width:100%" onchange="msSet('${m.id}','owner',this.value)">${msOwnOpts63(m)}</select></td><td style="white-space:nowrap"><input type="date" class="ms-in ${late?"late":""}" value="${m.planDate||""}" ${na?"disabled":""} onchange="msSet('${m.id}','planDate',this.value)">${late?` <span class="delay" style="font-size:11.5px">${dLabel(m.planDate)}</span>`:""}</td><td><input type="date" class="ms-in" value="${m.doneDate||""}" ${na?"disabled":""} onchange="msSet('${m.id}','doneDate',this.value)"></td><td><select class="ms-in" onchange="msSet('${m.id}','status',this.value)">${opts(MS_ST,m.status)}</select></td><td><input class="ms-in" style="width:100%" value="${esc(m.memo||"")}" placeholder="메모" onchange="msSet('${m.id}','memo',this.value.trim())"></td><td style="text-align:center"><input type="checkbox" ${m.cal?"checked":""} ${na?"disabled":""} onchange="msSet('${m.id}','cal',this.checked)"></td><td style="white-space:nowrap;text-align:right">${na||m.status==="완료"?"":`<button class="btn btn-sm" onclick="quickDone('${m.id}')">오늘 완료</button>`}<button class="btn-ghost ms63-x" title="삭제" onclick="msDel63('${m.id}')">×</button></td></tr>`}).join("")}</table></div>
+ <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="msAdd63('${pid}','${sid}')">+ 행 추가</button>`};
+function msName63(id,el){const m=milestones.find(x=>x.id===id);if(!m)return;const v=el.value.trim();if(!v){el.value=m.name;toast("마일스톤 이름은 비울 수 없음");return}if(v!==m.name)msSet(id,"name",v)}
+function msAdd63(pid,sid){const l=milestones.filter(m=>m.projectId===pid&&(m.siteId||"")===(sid||""));const m={id:"m"+uid(),projectId:pid,siteId:sid||"",order:l.length+1,name:"새 마일스톤",owner:L("msOwners")[0]||"",stage:"",planDate:"",doneDate:"",status:"예정",cal:true,memo:""};
+ milestones.push(m);const p=proj(pid);if(p)p.updatedAt=new Date().toISOString();save();renderDetail();renderNavBadges&&renderNavBadges();
+ setTimeout(()=>{const i=document.querySelector(`#msrow-${m.id} .ms63-nm`);if(i){i.scrollIntoView({block:"nearest"});i.focus();i.select()}},40)}
+function msDel63(id){const m=milestones.find(x=>x.id===id);if(!m)return;const snapM=[...milestones],links=payments.filter(y=>y.msId===id);
+ milestones=milestones.filter(x=>x.id!==id);links.forEach(y=>y.msId="");msResort(m.projectId,m.siteId);save();renderDetail();renderAll();
+ toast(`"${m.name}" 삭제됨${links.length?` · 연결된 청구 조건 ${links.length}건 해제`:""}`,()=>{milestones=snapM;links.forEach(y=>y.msId=id)})}
+// 상단 [+ 마일스톤 추가]도 팝업 대신 표에 새 행 (공정표 ◆ 클릭은 기존 편집창 유지)
+{const _o=openMsModal;openMsModal=function(pid,mid,sid){if(!mid&&$("detailBackdrop").classList.contains("open")){msAdd63(pid,sid||"");return}return _o.apply(this,arguments)}}
+
+// ---- 현장 마일스톤 탭: 기본 마일스톤 불러오기 / 지금 목록을 기본값으로 / 기본값 편집
+renderMsTab=function(p,c){const l=msOf(p.id);const ns=sitesOf(p.id).length;
+ c.innerHTML=`<div class="ms63-bar"><button class="btn btn-sm" onclick="msAdd63('${p.id}','')">+ 마일스톤 추가</button><button class="btn btn-secondary btn-sm" onclick="msLoad63('${p.id}')" title="'${esc(typeLabel(tplKey63(p)))}' 기본 마일스톤으로 채움">기본 마일스톤 불러오기</button><button class="btn btn-secondary btn-sm" onclick="msSaveDef63('${p.id}')" title="이 현장 목록을 같은 유형 새 현장의 기본값으로">지금 목록을 기본값으로 저장</button><button class="btn btn-secondary btn-sm" onclick="openTplEditor('${p.type}','${p.id}')">기본값 편집</button><button class="btn btn-secondary btn-sm" onclick="refitMs('${p.id}')" title="미완료 마일스톤을 준공기한 안으로 다시 배분">준공기한에 맞춰 재배분</button><span class="hint" style="margin-left:auto">표에서 바로 수정 · ⋮⋮ 끌어서 순서 변경</span></div>${ns?`<div class="panel" style="border-left-color:var(--accent);padding:8px 12px">이 현장은 사이트 ${ns}개로 나뉘어 있음 · 여기는 <b>프로젝트 공통</b> 마일스톤 (계약·실행예산 등). 사이트별 일정은 <a href="#" onclick="event.preventDefault();switchDetail('sites')">사이트 탭</a>에서 관리. 사이트에서 따로 하는 항목은 여기서 "해당없음"으로 두면 됨.</div>`:""}${msTable(l,p.id)}`};
+// 파트너 수행 현장은 현장유형 대신 'partner' 기본값을 씀 (기존 genMilestones·openTplEditor 규칙과 같게)
+function tplKey63(p){return typeof isPartner==="function"&&isPartner(p)?"partner":p.type}
+function msLoad63(pid){const p=proj(pid);if(!p)return;const tk=tplKey63(p);const list=tk==="partner"&&typeof partnerTpl==="function"?partnerTpl():tpl[tk]||[];if(!list.length){toast(`'${typeLabel(tk)}' 기본 마일스톤이 비어 있음 · [기본값 편집]에서 먼저 설정`);return}const ex=msOf(pid);
+ if(ex.length&&!confirm(`지금 마일스톤 ${ex.length}개를 지우고 '${typeLabel(tk)}' 기본 마일스톤 ${list.length}개로 바꾸시겠습니까?\n완료일·메모도 함께 지워집니다. (바로 뜨는 알림의 [되돌리기]로 복구 가능)`))return;
+ const snap=[...milestones];milestones=milestones.filter(m=>!(m.projectId===pid&&!m.siteId));genMilestones(p,p.contractDate||todayStr());msResort(pid,"");p.updatedAt=new Date().toISOString();save();renderDetail();renderAll();toast(`기본 마일스톤 ${list.length}개 불러옴`,()=>{milestones=snap})}
+function msSaveDef63(pid){const p=proj(pid);if(!p)return;const tk=tplKey63(p);const l=msOf(pid).filter(m=>m.status!=="해당없음");if(!l.length){toast("마일스톤 없음");return}
+ if(!confirm(`이 현장 마일스톤 ${l.length}개(해당없음 제외)를 '${typeLabel(tk)}' 기본값으로 저장하시겠습니까?\n앞으로 같은 유형으로 만드는 현장과 [기본 마일스톤 불러오기]에 이 순서·간격이 쓰입니다. (이미 만든 현장은 그대로)`))return;
+ const old=JSON.parse(JSON.stringify(tpl[tk]||[]));let prev="";tpl[tk]=l.map((m,i)=>{const gap=i===0?0:(prev&&m.planDate?Math.max(0,Math.round((new Date(m.planDate)-new Date(prev))/86400000)):7);if(m.planDate)prev=m.planDate;return{name:m.name,owner:m.owner||L("msOwners")[0]||"",stage:m.stage||"",gap}});
+ save();toast(`'${typeLabel(tk)}' 기본 마일스톤으로 저장`,()=>{tpl[tk]=old})}
+// 기본값 편집창·공정표 탭 템플릿: ▲▼ 대신 ⋮⋮ 끌어서 순서 변경, 이름 '기본 마일스톤'
+function tplDnd63(tb,g){if(!tb)return;tb.querySelectorAll("tr").forEach((tr,i)=>{if(!i){if(!tr.querySelector(".dnd63-th"))tr.insertAdjacentHTML("afterbegin",'<th class="dnd63-th" style="width:26px"></th>');return}
+ tr.dataset.dnd=g;tr.dataset.k=i-1;if(!tr.querySelector(".dnd63-h"))tr.insertAdjacentHTML("afterbegin",'<td class="dnd63-h" title="끌어서 순서 변경">⋮⋮</td>');tr.querySelectorAll("button").forEach(b=>{if(/^[▲▼]$/.test(b.textContent.trim()))b.remove()})})}
+{const _r=renderTplEd;renderTplEd=function(){_r.apply(this,arguments);try{const t=$("tplModalTitle");t.textContent=t.textContent.replace("마일스톤 템플릿","기본 마일스톤");const b=$("tplModalBody");b.querySelectorAll(".panel").forEach(x=>{x.innerHTML=x.innerHTML.replace('"템플릿 다시 적용"','[기본 마일스톤 불러오기]')});b.querySelectorAll("button").forEach(x=>{if(x.textContent.includes("마일스톤을 템플릿으로 저장"))x.textContent=x.textContent.replace("마일스톤을 템플릿으로 저장","목록을 기본값으로 저장")});tplDnd63(b.querySelector("table"),"tplEd")}catch(e){console.error(e)}}}
+{const _r=renderTpl;renderTpl=function(){_r.apply(this,arguments);try{$("tplEditor").querySelectorAll(".panel").forEach(pn=>{const ad=pn.querySelector('button[onclick^="tplAdd("]');const m=ad&&ad.getAttribute("onclick").match(/tplAdd\('([^']+)'\)/);if(m)tplDnd63(pn.querySelector("table"),"tpl:"+m[1])})}catch(e){console.error(e)}}}
+
+// ---- 현장 등록·편집: 현장 주소 · 모듈/인버터 (제조사·모델명·단위·수량, 종류 여러 개 가능)
+// 데이터: p.address · p.modules=[{maker,model,unit(W),qty}] · p.inverters=[{maker,model,unit(kW),qty}]
+// p.moduleMaker / p.inverterMaker 는 주간보고 등 기존 화면용 요약(제조사)으로 계속 채움
+const EQ63={m:{box:"fModRows",u:"W",q:"장",nm:"모듈",ph:["제조사 (예: 트리나솔라)","모델명 (예: TSM-730NEG21C)","730","1084"],k:"modules",old:"moduleMaker",kw:v=>v/1000},
+ i:{box:"fInvRows",u:"kW",q:"대",nm:"인버터",ph:["제조사 (예: 현대에너지솔루션)","모델명","150","5"],k:"inverters",old:"inverterMaker",kw:v=>v}};
+function eqKw63(k,r){const u=Number(r.unit),q=Number(r.qty);return u&&q?EQ63[k].kw(u*q):0}
+function eqFmt63(n){return(Math.round(n*100)/100).toLocaleString()}
+function eqRowHtml63(k,r){const c=EQ63[k];return`<div class="eq63-r"><input data-f="maker" placeholder="${c.ph[0]}" value="${esc(r.maker||"")}"><input data-f="model" placeholder="${c.ph[1]}" value="${esc(r.model||"")}"><span class="eq63-u"><input data-f="unit" type="number" step="any" min="0" placeholder="${c.ph[2]}" value="${r.unit??""}"><i>${c.u}</i></span><span class="eq63-u"><input data-f="qty" type="number" step="1" min="0" placeholder="${c.ph[3]}" value="${r.qty??""}"><i>${c.q}</i></span><button type="button" class="btn-ghost eq63-x" title="이 줄 삭제" onclick="eqDel63('${k}',this)">×</button></div>`}
+function eqFill63(k,rows){const c=EQ63[k],b=$(c.box);if(!b)return;if(!rows.length)rows=[{}];b.innerHTML=`<div class="eq63-rows">${rows.map(r=>eqRowHtml63(k,r)).join("")}</div><div class="eq63-f"><button type="button" class="btn btn-secondary btn-sm" onclick="eqAdd63('${k}')">+ ${c.nm} 종류 추가</button><span class="eq63-sum"></span></div>`;eqCalc63(k)}
+function eqAdd63(k){const b=$(EQ63[k].box).querySelector(".eq63-rows");b.insertAdjacentHTML("beforeend",eqRowHtml63(k,{}));eqCalc63(k);const i=b.lastElementChild.querySelector("input");if(i)i.focus()}
+function eqDel63(k,btn){const b=$(EQ63[k].box).querySelector(".eq63-rows");const r=btn.closest(".eq63-r");if(b.children.length>1)r.remove();else r.querySelectorAll("input").forEach(i=>i.value="");eqCalc63(k)}
+function eqRead63(k){const b=$(EQ63[k].box);if(!b)return[];return[...b.querySelectorAll(".eq63-r")].map(r=>{const o={};r.querySelectorAll("input").forEach(i=>{const f=i.dataset.f,v=i.value.trim();o[f]=f==="unit"||f==="qty"?(v===""?"":Number(v)):v});return o}).filter(o=>o.maker||o.model||o.unit!==""||o.qty!=="")}
+function eqCalc63(k){const b=$(EQ63[k].box);if(!b)return;let sum=0,n=0;b.querySelectorAll(".eq63-r").forEach(r=>{const o={};r.querySelectorAll("input").forEach(i=>o[i.dataset.f]=i.value);const kw=eqKw63(k,o);if(kw){sum+=kw;n++}});
+ b.querySelector(".eq63-sum").textContent=sum?`${n>1?"합계 ":""}${eqFmt63(sum)} kW${k==="m"?" (DC)":" (AC)"}`:"";
+ if(k==="m"){const cap=$("fCapacity");if(cap&&sum&&(cap.value===""||cap.dataset.auto==="1")){cap.value=Math.round(sum*100)/100;cap.dataset.auto="1"}}}
+function eqLine63(p,k){const c=EQ63[k],rows=p[c.k];if(!Array.isArray(rows)||!rows.length)return esc(p[c.old]||"")||"-";let sum=0;
+ const t=rows.map(r=>{sum+=eqKw63(k,r);return[r.maker,r.model,r.unit!==""&&r.unit!=null?r.unit+c.u:"",r.qty?"× "+Number(r.qty).toLocaleString()+c.q:""].filter(Boolean).map(esc).join(" ")}).join(" + ");
+ return t+(sum?` <span class="hint">(${eqFmt63(sum)} kW)</span>`:"")}
+function eqSummary63(rows){return[...new Set(rows.map(r=>r.maker).filter(Boolean))].join(" / ")}
+document.addEventListener("input",e=>{const t=e.target;if(!t||!t.closest)return;if(t.id==="fCapacity"){t.dataset.auto="";return}const b=t.closest("#fModRows,#fInvRows");if(b)eqCalc63(b.id==="fModRows"?"m":"i")});
+{const _o=openProjectModal;openProjectModal=function(id){const r=_o.apply(this,arguments);try{const p=id?proj(id):null;const a=$("fAddr");a.value=p?p.address||"":"";a.placeholder=p&&!p.address&&p.site?"기존 부지/구조 메모: "+p.site:"예: 경남 고성군 동해면 조선특구로 144";
+ $("fCapacity").dataset.auto="";["m","i"].forEach(k=>{const c=EQ63[k];eqFill63(k,p&&Array.isArray(p[c.k])&&p[c.k].length?p[c.k]:p&&p[c.old]?[{maker:p[c.old]}]:[])});
+ const tl=document.querySelector('label[for="fTpl"]');if(tl)tl.textContent="기본 마일스톤 자동 생성 (현장유형별 기본값 · 계약일 ~ 준공기한 사이에 자동 배분)"}catch(e){console.error(e)}return r}}
+{const _s=saveProject;saveProject=function(){const id=$("pId").value,old=id?proj(id):null,n0=projects.length;let mods=[],invs=[],addr="";
+ try{mods=eqRead63("m");invs=eqRead63("i");addr=$("fAddr").value.trim();if(mods.length||!old||Array.isArray(old.modules))$("fMod").value=eqSummary63(mods);if(invs.length||!old||Array.isArray(old.inverters))$("fInv").value=eqSummary63(invs)}catch(e){console.error(e)}
+ const r=_s.apply(this,arguments);if($("projectModalBackdrop").classList.contains("open"))return r;
+ const p=old||(projects.length>n0?projects[projects.length-1]:null);if(!p)return r;p.address=addr;p.modules=mods;p.inverters=invs;save();renderAll();if($("detailBackdrop").classList.contains("open"))renderDetail();return r}}
+
+// ---- 현장 상세 탭 순서: 개요 | 기성·수금·지급 · 원가 · 용역사 · 전표 | 마일스톤 · 예상공정표 · 사이트 · 인허가·서류 | 클레임·대관 | Task · 진행사항
+function dTabs63(){const t=$("dTabs");if(!t)return;const b=d=>t.querySelector(`.subtab[data-d="${d}"]`);const G=[["overview","deal"],["bill","pay","cost","vch"],["ms","sched","sites","docs"],["req","claim"],["task","memo"]];
+ const want=G.map(g=>g.filter(b).join(",")).join("|");if(t.dataset.v63===want)return;t.querySelectorAll(".dt-sep").forEach(s=>s.remove());const rest=[...t.querySelectorAll(".subtab")].filter(x=>!G.flat().includes(x.dataset.d));
+ G.forEach((g,gi)=>{g.forEach(d=>{const x=b(d);if(x)t.appendChild(x)});if(gi<G.length-1){const s=document.createElement("span");s.className="dt-sep";t.appendChild(s)}});rest.forEach(x=>t.appendChild(x));t.dataset.v63=want}
+{const _o=openDetail;openDetail=function(){const r=_o.apply(this,arguments);try{dTabs63()}catch(e){console.error(e)}return r}}
+function v63Init(){try{dTabs63();if(!$("v63css")){const st=document.createElement("style");st.id="v63css";st.textContent=`
+.dnd63-h{cursor:grab;color:var(--text-faint);text-align:center;user-select:none;font-size:13px;letter-spacing:-3px;padding-left:4px!important;padding-right:6px!important;width:26px}
+.dnd63-h:hover{color:var(--accent)}tr[draggable=true]{cursor:grabbing}tr.dnd63-src{opacity:.4}
+tr.dnd63-b>td{box-shadow:inset 0 2px 0 var(--accent)}tr.dnd63-a>td{box-shadow:inset 0 -2px 0 var(--accent)}
+.ms63-bar{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+table.ms63 .ms63-nm{width:100%;font-weight:600}table.ms63 .ms63-x{margin-left:4px;color:var(--text-faint);font-size:16px;line-height:1}table.ms63 .ms63-x:hover{color:var(--danger,#ef4444)}
+.eq63{display:flex;flex-direction:column;gap:6px}.eq63-rows{display:flex;flex-direction:column;gap:6px}
+.eq63-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 104px 104px 26px;gap:6px;align-items:center}
+.eq63-r input{width:100%;min-width:0}.eq63-u{position:relative;display:block}.eq63-u input{padding-right:30px!important}
+.eq63-u i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--text-dim);pointer-events:none}
+.eq63-t{font-size:12px;color:var(--text-dim);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eq63-x{color:var(--text-faint);font-size:16px}.eq63-x:hover{color:var(--danger,#ef4444)}
+.eq63-f{display:flex;align-items:center;gap:10px}.eq63-sum{font-size:12.5px;color:var(--text);font-weight:600;margin-left:auto;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.eq63-r{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st)}}catch(e){console.error(e)}}
+// ===================== 현장 상세 › 계약구도 (원청·협력업체 계약 · 대금 회차 · 자금 흐름 · 특별조건/리스크) =====================
+// 사업구조요약 엑셀을 대체 — 손으로 쓰던 수금·지급 조건 문장, 자금 부담 계산은 회차에서 자동으로 나옴
+// 데이터: p.struct63(사업 구도 한 줄) · p.owner63(사업주, 원청과 다를 때) · p.cst64(원청 계약 상태) · p.dcAmt63/p.dcNote63(기타 직접비) · p.risk63=[{id,item,m,s,r,st}]
+//        subs[] = 협력업체 계약(기존 용역사 데이터 그대로) + s.cdate(계약일) · s.cst(계약 상태)
+//        payments[] = 대금 회차 (수금=원청, 지급=협력업체 · subId 로 업체 연결) · msId 로 마일스톤 연결 · ord64 = 회차 순서
+const CST64=["계약 전","협의중","계약완료","해지"];// 기존 용역사 편집창(계약 상태)과 같은 값
+const RISK64=["발전량 보증","준공 기한 / 지체상금","하자·성능 보증","대금 지급 조건","계약 해지·변경","인허가·계통연계","기타 특이사항"];
+const RST64=["확인 필요","대응 중","해소"];
+const RISK64_PH={"발전량 보증":"보증 여부 · 보증시간(시간/년) · 기간 · 미달 시 보상","준공 기한 / 지체상금":"기한 · 지체상금률 · 상한","하자·성능 보증":"기간 · 보증증권","계약 해지·변경":"해지 사유 · 기지급금 반환","인허가·계통연계":"선결 조건 · 담당"};
+["모듈","인버터","수배전반","영업·인허가 용역"].forEach(f=>{const a=DEFAULT_LISTS.subFields;if(!a.includes(f))a.splice(Math.max(0,a.indexOf("기타")),0,f)});
+XCOLS.projects.cols.push(["vat64","수금VAT(in/ex)"],["address","현장주소"],["modules","모듈(JSON)","json"],["inverters","인버터(JSON)","json"],["struct63","사업구도한줄"],["owner63","사업주(원청과다를때)"],["cst64","원청계약상태"],["dcAmt63","기타직접비","num"],["dcNote63","기타직접비메모"],["risk63","특별조건리스크(JSON)","json"]);
+XCOLS.subs.cols.push(["cdate","계약일","date"],["cst","계약상태"]);
+XCOLS.pay.cols.push(["subId","업체(용역사ID)"],["ord64","회차순서","num"]);
+
+const n64=v=>{v=Number(v);return v||v===0?Math.round(v).toLocaleString():""};
+function num64(s){s=String(s==null?"":s).replace(/[,\s원]/g,"");if(!s)return"";if(/[억만]/.test(s)){let t=0;const a=s.match(/(-?[\d.]+)억/),b=s.match(/([\d.]+)만/);if(a)t+=Number(a[1])*1e8;if(b)t+=Number(b[1])*1e4;const r=s.replace(/-?[\d.]+억|[\d.]+만/g,"");if(/^\d+$/.test(r))t+=Number(r);return Math.round(t)}const v=Number(s);return isNaN(v)?"":Math.round(v)}
+function sub64(id){return id?subs.find(s=>s.id===id):null}
+function ms64(y){return y&&y.msId?milestones.find(m=>m.id===y.msId):null}
+function vatIn64(p){if(p.vat64==="in")return true;if(p.vat64==="ex")return false;const a=Number(p.amount)||0;if(!a)return false;const s=payments.filter(y=>y.projectId===p.id&&y.dir==="수금").reduce((t,y)=>t+(Number(y.amount)||0),0);return Math.abs(s-a*1.1)<=a*0.005}
+function sup64(p,y){const a=Number(y.amount)||0;return y.dir==="수금"&&vatIn64(p)?a/1.1:a}
+function base64(p,y){if(y.dir==="수금")return(Number(p.amount)||0)*(vatIn64(p)?1.1:1);const s=sub64(y.subId);return s?Number(s.amount)||0:0}
+// 회차 예정일: 마일스톤 연결이면 그 계획일(완료면 완료일), 실적 있으면 실적일
+function effDate64(y){const m=ms64(y);if(y.status==="완료")return y.paidDate||y.reqDate||(m&&m.doneDate)||y.planDate||"";if(m)return m.doneDate||m.planDate||y.planDate||"";return y.planDate||""}
+function rounds64(pid,dir,subId){const l=payments.filter(y=>y.projectId===pid&&y.dir===dir&&(dir==="수금"||(subId===null?!sub64(y.subId)||sub64(y.subId).projectId!==pid:y.subId===subId)));
+ if(l.some(y=>y.ord64==null)){l.sort((a,b)=>(effDate64(a)||"9").localeCompare(effDate64(b)||"9"));l.forEach((y,i)=>y.ord64=i+1)}return l.sort((a,b)=>(a.ord64||0)-(b.ord64||0))}
+function terms64(l){const p=l[0]&&proj(l[0].projectId);return l.map(y=>{const m=ms64(y),b=p?base64(p,y):0;const rt=y.ratio!==""&&y.ratio!=null?y.ratio:b&&Number(y.amount)?Math.round(y.amount/b*1000)/10:"";const r=rt!==""?rt+"%":y.amount?won(y.amount):"";const c=m?m.name.replace(/\s*\([^)]*\)\s*$/,""):y.cond||"";return(r+(c?" "+c:"")).trim()||esc(y.label||"")}).map(esc).join(" / ")}
+function msSync64(id){const m=milestones.find(x=>x.id===id);if(!m)return;payments.forEach(y=>{if(y.msId===id&&y.status!=="완료")y.planDate=m.planDate||y.planDate})}
+{const _m=msSet;msSet=function(id,f){const r=_m.apply(this,arguments);if(f==="planDate")msSync64(id);return r}}
+if(typeof v17MsSet==="function"){const _v=v17MsSet;v17MsSet=function(id,f){const r=_v.apply(this,arguments);if(f==="planDate")msSync64(id);return r}}
+{const _s=saveMs;saveMs=function(){const id=$("mId").value;const r=_s.apply(this,arguments);if(id)msSync64(id);return r}}
+
+// 다시 그리기 (다음 칸으로 넘어간 포커스 유지)
+function dlR64(){setTimeout(()=>{const a=document.activeElement,k=a&&a.dataset?a.dataset.f63:"";const sc=$("dContent")?$("dContent").scrollTop:0;renderDetail();if($("dContent"))$("dContent").scrollTop=sc;if(k){const n=document.querySelector(`[data-f63="${k}"]`);if(n){n.focus();try{if(n.select&&n.type!=="date"&&n.tagName!=="SELECT")n.select()}catch(e){}}}},0)}
+function touch64(pid){const p=proj(pid);if(p)p.updatedAt=new Date().toISOString();save()}
+function dlP64(pid,f,v){const p=proj(pid);if(!p)return;if(f==="amount"||f==="dcAmt63")v=num64(v);if(f==="contractDate"&&v&&!p.cst64)p.cst64="계약완료";p[f]=v;touch64(pid);dlR64();if(f==="amount"||f==="contractDate")renderAll()}
+function dlS64(sid,f,v){const s=sub64(sid);if(!s)return;if(f==="amount")v=num64(v);s[f]=v;if(f==="cdate"&&v&&!s.cst)s.cst="계약완료";s.updatedAt=new Date().toISOString();touch64(s.projectId);dlR64()}
+function dlY64(yid,f,v){const y=payments.find(x=>x.id===yid);if(!y)return;const p=proj(y.projectId);if(!p)return;const b=base64(p,y);
+ if(f==="ratio"){v=v===""?"":Number(v);y.ratio=v;if(b&&v!=="")y.amount=Math.round(b*v/100)}
+ else if(f==="amount"){v=num64(v);y.amount=v;if(b&&v!=="")y.ratio=Math.round(v/b*1000)/10}
+ else if(f==="msId"){y.msId=v;const m=ms64(y);if(m)y.planDate=m.planDate||y.planDate}
+ else if(f==="status"){y.status=v;const dk=y.dir==="수금"?(v==="완료"?"paidDate":v==="청구됨"?"reqDate":""):(v==="완료"?"reqDate":"");if(dk&&!y[dk])y[dk]=todayStr();if(v==="예정"){if(y.dir==="수금"){y.paidDate="";y.reqDate=""}else y.reqDate=""}if(v==="청구됨")y.paidDate=""}
+ else if(f==="subId"){y.subId=v;y.ord64=null}
+ else y[f]=v;
+ touch64(y.projectId);dlR64();renderAll()}
+function dlYAdd64(pid,dir,subId){const l=rounds64(pid,dir,subId||(dir==="수금"?undefined:""));const y={id:"y"+uid(),projectId:pid,dir,label:dir==="수금"?(l.length?"중도금":"계약금"):(l.length?"중도":"선급"),ratio:"",amount:"",cond:"",msId:"",planDate:"",reqDate:"",paidDate:"",status:"예정",ord64:l.length+1};if(dir==="지급")y.subId=subId||"";
+ payments.push(y);touch64(pid);renderDetail();setTimeout(()=>{const i=document.querySelector(`[data-f63="y:${y.id}:label"]`);if(i){i.focus();i.select()}},30)}
+function dlYDel64(yid){const y=payments.find(x=>x.id===yid);if(!y)return;const snap=[...payments];payments=payments.filter(x=>x!==y);touch64(y.projectId);renderDetail();renderAll();toast(`${y.dir} '${y.label||"회차"}' 삭제됨`,()=>{payments=snap})}
+// "50/30/20" 한 번에 회차 생성
+function dlQuick64(pid,dir,subId,str){const tk=String(str||"").split("/").map(s=>s.trim()).filter(Boolean);const v=tk.map(num64).filter(x=>x>0);if(!v.length)return;const p=proj(pid);const amt=v.some(x=>x>100);const bs=base64(p,{dir,subId});const r=amt?v.map(a=>bs?Math.round(a/bs*1000)/10:""):v;const sum=amt?0:r.reduce((a,x)=>a+x,0);
+ const nm=dir==="수금"?["계약금","중도금","잔금"]:["선급","중도","잔금"];const lab=i=>r.length===1?"일시":i===0?nm[0]:i===r.length-1?nm[2]:r.length>3?`${nm[1]} ${i}차`:nm[1];
+ const l0=rounds64(pid,dir,dir==="수금"?undefined:subId);const made=r.map((x,i)=>{const y={id:"y"+uid(),projectId:pid,dir,label:lab(i),ratio:x,amount:"",cond:"",msId:"",planDate:"",reqDate:"",paidDate:"",status:"예정",ord64:l0.length+i+1};if(dir==="지급")y.subId=subId||"";if(amt)y.amount=v[i];else{const b=base64(p,y);if(b)y.amount=Math.round(b*x/100)}return y});
+ payments.push(...made);touch64(pid);renderDetail();renderAll();toast(`회차 ${made.length}개 생성${!amt&&Math.abs(sum-100)>0.01?` · 비율 합계 ${sum}% (100% 아님)`:""} · 조건(마일스톤)을 골라주면 예정일이 따라감`,()=>{payments=payments.filter(y=>!made.includes(y))})}
+DND63.pay64=(g,src,dst,after)=>{const a=payments.find(x=>x.id===src),b=payments.find(x=>x.id===dst);if(!a||!b||a.dir!==b.dir)return;const[,pid,dir,sid]=g.split(":");const l=rounds64(pid,dir,dir==="수금"?undefined:sid==="-"?null:sid);if(!l.includes(b))return;mv63(l,a,b,after).forEach((x,i)=>x.ord64=i+1);touch64(pid);renderDetail()};
+// 특별조건·리스크
+function dlRk64(pid,rid,f,v){const p=proj(pid),r=p&&(p.risk63||[]).find(x=>x.id===rid);if(!r)return;r[f]=v;touch64(pid);if(f==="st")dlR64()}
+function dlRkAdd64(pid,item){const p=proj(pid);if(!p)return;p.risk63=p.risk63||[];const r={id:"rk"+uid(),item:item||"",m:"",s:"",r:"",st:"확인 필요"};p.risk63.push(r);touch64(pid);renderDetail();setTimeout(()=>{const i=document.querySelector(`[data-f63="rk:${r.id}:${item?"m":"item"}"]`);if(i)i.focus()},30)}
+function dlRkDel64(pid,rid){const p=proj(pid);if(!p)return;const snap=[...(p.risk63||[])];const r=snap.find(x=>x.id===rid);p.risk63=snap.filter(x=>x.id!==rid);touch64(pid);renderDetail();toast(`'${r&&r.item||"항목"}' 삭제됨`,()=>{p.risk63=snap})}
+DND63.rk64=(g,src,dst,after)=>{const p=proj(g.split(":")[1]);if(!p)return;const l=p.risk63||[];const a=l.find(x=>x.id===src),b=l.find(x=>x.id===dst);if(!a||!b)return;p.risk63=mv63(l,a,b,after);touch64(p.id);renderDetail()};
+const FS64=typeof CSS!=="undefined"&&CSS.supports&&CSS.supports("field-sizing","content");
+function ta64(el){if(FS64)return;el.style.height="auto";if(el.scrollHeight)el.style.height=(el.scrollHeight+2)+"px"}
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("ta64"))ta64(t)});
+
+// ---- 그리기
+function roundsHtml64(p,dir,subId,l,opt){const ms=msOf(p.id);const g=`pay64:${p.id}:${dir}:${subId===null?"-":subId||""}`;const pk=dir==="수금";
+ const rows=l.map(y=>{const m=ms64(y),late=isPayLate(y),can=y.status==="예정"&&m&&m.status==="완료";const dt=effDate64(y);const K=f=>`data-f63="y:${y.id}:${f}"`;
+  const stDate=pk?(y.status==="완료"?["paidDate","입금일"]:y.status==="청구됨"?["reqDate","청구일"]:null):(y.status==="완료"?["reqDate","지급일"]:null);
+  return`<tr data-dnd="${g}" data-k="${y.id}"><td class="dnd63-h" title="끌어서 순서 변경">⋮⋮</td>
+  <td><input class="ms-in dl64-lb" ${K("label")} value="${esc(y.label||"")}" onchange="dlY64('${y.id}','label',this.value.trim())"></td>
+  <td><span class="dl64-pc"><input class="ms-in ${y.ratio===""||y.ratio==null?"dl64-ar":""}" type="number" step="any" ${K("ratio")} value="${y.ratio!==""&&y.ratio!=null?y.ratio:(bs=>bs&&Number(y.amount)?Math.round(y.amount/bs*1000)/10:"")(base64(p,y))}" title="${y.ratio===""||y.ratio==null?"금액 ÷ 계약금액으로 계산한 값":""}" onchange="dlY64('${y.id}','ratio',this.value)"><i>%</i></span></td>
+  <td><input class="ms-in dl64-n" ${K("amount")} value="${n64(y.amount)}" onchange="dlY64('${y.id}','amount',this.value)"></td>
+  <td><div class="dl64-cd"><select class="ms-in" ${K("msId")} onchange="dlY64('${y.id}','msId',this.value)"><option value="">직접 입력</option>${ms.map(x=>`<option value="${x.id}" ${x.id===y.msId?"selected":""}>◆ ${esc(x.name)}</option>`).join("")}</select><input class="ms-in" ${K("cond")} value="${esc(y.cond||"")}" title="${m?"세부 조건 (예: 세금계산서 후 5일 이내)":"조건 (예: 계약 후 10일)"}" onchange="dlY64('${y.id}','cond',this.value.trim())"></div></td>
+  <td style="white-space:nowrap">${m?`<span class="dl64-d ${late?"delay":""}" title="마일스톤 계획일을 따라감">${esc(dt||"일정 미정")}</span>`:`<input type="date" class="ms-in ${late?"late":""}" ${K("planDate")} value="${y.planDate||""}" onchange="dlY64('${y.id}','planDate',this.value)">`}</td>
+  <td style="white-space:nowrap"><select class="ms-in dl64-st ${y.status==="완료"?"ok":can?"can":""}" ${K("status")} onchange="dlY64('${y.id}','status',this.value)">${(pk?["예정","청구됨","완료"]:["예정","완료"]).map(s=>`<option ${s===y.status?"selected":""}>${s}</option>`).join("")}</select>${stDate?` <input type="date" class="ms-in" title="${stDate[1]}" ${K(stDate[0])} value="${y[stDate[0]]||""}" onchange="dlY64('${y.id}','${stDate[0]}',this.value)">`:can?` <span class="dl64-can">${pk?"청구 가능":"지급 조건 충족"}</span>`:""}</td>
+  ${opt&&opt.assign?`<td><select class="ms-in" onchange="dlY64('${y.id}','subId',this.value)"><option value="">업체 지정</option>${subsOf(p.id).map(s=>`<option value="${s.id}">${esc(s.field)} · ${esc(subName(s))}</option>`).join("")}</select></td>`:""}
+  <td><button class="btn-icon ms63-x" title="회차 삭제" onclick="dlYDel64('${y.id}')">×</button></td></tr>`}).join("");
+ const b=opt&&opt.base||0,sum=l.reduce((a,y)=>a+(Number(y.amount)||0),0),diff=b?sum-b:0,vat=false;
+ const foot=l.length?`<span class="dl64-ck ${b&&Math.abs(diff)>=1&&!vat?"warn":""}">회차 합계 ${n64(sum)}${b?Math.abs(diff)<1?(opt&&opt.vat&&vatIn64(p)?" · 계약금액+VAT와 일치":" · 계약금액과 일치"):vat?"":` · 계약금액보다 ${n64(Math.abs(diff))} ${diff<0?"적음":"많음"}`:""}</span>`:"";
+ const add=`<button class="btn btn-secondary btn-sm" onclick="dlYAdd64('${p.id}','${dir}',${subId===null?"''":`'${subId||""}'`})">+ 회차</button>`;
+ const vsel=opt&&opt.vat?`<label class="dl64-vat">수금 금액<select class="ms-in" onchange="dlP64('${p.id}','vat64',this.value)"><option value="" ${!p.vat64?"selected":""}>자동 (${vatIn64(p)?"VAT 포함":"VAT 별도"})</option><option value="in" ${p.vat64==="in"?"selected":""}>VAT 포함</option><option value="ex" ${p.vat64==="ex"?"selected":""}>VAT 별도</option></select></label>`:"";
+ const quick=!l.length&&subId!==null?`<span class="dl64-q">한 번에 입력 (예: 50/30/20 · 7450만/2억2550만/7500만) <input class="ms-in" placeholder="50/30/20" onkeydown="if(event.key==='Enter')this.blur()" onchange="dlQuick64('${p.id}','${dir}','${subId||""}',this.value)"></span>`:"";
+ return`${l.length?`<div class="dl64-tw"><table class="dl64-r"><tr><th style="width:26px"></th><th style="width:180px">회차</th><th class="r" style="width:96px">비율</th><th class="r" style="width:132px">금액</th><th>조건</th><th style="width:118px">예정일</th><th style="width:220px">상태</th>${opt&&opt.assign?'<th style="width:150px"></th>':""}<th style="width:30px"></th></tr>${rows}</table></div>`:""}<div class="dl64-cf">${add}${quick}${vsel}${foot}</div>`}
+function cardHead64(tag,cls,name,meta,amtHtml,dateHtml,stHtml,btns){return`<div class="dl64-ch"><span class="dl64-tag ${cls}">${tag}</span><div class="dl64-nm">${name}${meta?`<div class="hint">${meta}</div>`:""}</div><div class="dl64-fs"><label>계약금액${amtHtml}</label><label>계약일${dateHtml}</label><label>상태${stHtml}</label>${btns||""}</div></div>`}
+function cstSel64(v,on,key){return`<select class="ms-in dl64-cs ${v==="계약완료"?"ok":v==="해지"?"x":v==="계약 전"?"pre":""}" data-f63="${key}" onchange="${on}">${opts(CST64.includes(v)||!v?CST64:CST64.concat(v),v||"")}</select>`}
+function flow64(p){const all=payments.filter(y=>y.projectId===p.id&&(y.dir==="수금"||y.dir==="지급")&&Number(y.amount));if(!all.length)return"";
+ const st=new Map();all.forEach(y=>{const m=ms64(y);const d=effDate64(y);const k=m?"m:"+m.id:d?"d:"+d:"x:"+(y.cond||"");if(!st.has(k))st.set(k,{k,name:m?m.name:y.cond||(d?"":"일정 미정"),date:d,ord:m?m.order||0:0,in:0,out:0,done:true,ys:[]});const o=st.get(k);if(!o.date||(d&&d<o.date))o.date=d;o[y.dir==="수금"?"in":"out"]+=sup64(p,y);o.ys.push(y);if(y.status!=="완료")o.done=false});
+ const l=[...st.values()].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.ord-b.ord);let cum=0,min=0,minS=null;l.forEach(s=>{cum+=s.in-s.out;s.cum=cum;if(cum<min){min=cum;minS=s}});
+ const mx=Math.max(1,...l.map(s=>Math.abs(s.cum)));
+ const who=s=>s.ys.map(y=>y.dir==="수금"?"원청":(sub64(y.subId)?subName(sub64(y.subId)):"미지정")).filter((x,i,a)=>a.indexOf(x)===i).join(" · ");
+ const tIn=all.filter(y=>y.dir==="수금"&&y.status==="완료").reduce((a,y)=>a+sup64(p,y),0),tOut=all.filter(y=>y.dir==="지급"&&y.status==="완료").reduce((a,y)=>a+Number(y.amount),0);
+ return`<div class="dl64-sec"><div class="dl64-h"><b>자금 흐름</b><span class="hint">회차 예정일 순 누적(수금 − 지급) · 같은 마일스톤에 걸린 회차는 한 단계로 묶음 · ${vatIn64(p)?"수금은 VAT 제외 공급가로 환산":"VAT 별도"}</span></div>
+ <div class="dl64-p"><div class="dl64-fl-s ${min<0?"neg":"pos"}">${min<0?`최대 선부담 <b>${n64(-min)}원</b> · ${esc(minS.name||minS.date||"")} 단계${minS.date?` (${esc(minS.date)})`:""} — 자금팀 사전 협의 필요 여부 확인`:"전 단계 수금 범위 안에서 지급 · 당사 선부담 없음"}<span class="dl64-fl-r">실적 수금 ${n64(tIn)} · 지급 ${n64(tOut)} · 현재 ${n64(tIn-tOut)}</span></div>
+ <div class="dl64-tw"><table class="dl64-fl"><tr><th>단계</th><th style="width:96px">예정일</th><th class="r" style="width:120px">수금</th><th class="r" style="width:120px">지급</th><th class="r" style="width:130px">누적</th><th style="width:30%"></th></tr>
+ ${l.map(s=>{const w=Math.round(Math.abs(s.cum)/mx*50);return`<tr class="${s===minS?"min":""} ${s.done?"done":""}"><td><b>${esc(s.name||"-")}</b> <span class="hint">${esc(who(s))}</span></td><td class="hint">${esc(s.date||"-")}</td><td class="num">${s.in?n64(s.in):""}</td><td class="num">${s.out?"−"+n64(s.out):""}</td><td class="num ${s.cum<0?"neg":""}"><b>${n64(s.cum)}</b></td><td><div class="dl64-bar"><i class="${s.cum<0?"neg":"pos"}" style="${s.cum<0?`right:50%;width:${w}%`:`left:50%;width:${w}%`}"></i></div></td></tr>`}).join("")}</table></div></div></div>`}
+function riskHtml64(p){const l=p.risk63||[];const used=new Set(l.map(r=>r.item));const g=`rk64:${p.id}`;
+ const pk=rounds64(p.id,"수금"),subT=subsOf(p.id).map(s=>{const r=rounds64(p.id,"지급",s.id);return r.length?`<b>${esc(subName(s))}</b> ${terms64(r)}`:""}).filter(Boolean).join("<br>");
+ const open=l.filter(r=>r.st!=="해소").length;
+ const row=r=>{const K=f=>`data-f63="rk:${r.id}:${f}"`;const on=f=>`onchange="dlRk64('${p.id}','${r.id}','${f}',this.value)"`;const auto=r.item==="대금 지급 조건";const ph=RISK64_PH[r.item]||"";
+  return`<tr data-dnd="${g}" data-k="${r.id}" class="${r.st==="해소"?"rk-ok":""}"><td class="dnd63-h" title="끌어서 순서 변경">⋮⋮</td>
+  <td><textarea class="ms-in ta64 dl64-it" rows="1" ${K("item")} ${on("item")}>${esc(r.item||"")}</textarea></td>
+  <td>${auto?`<div class="dl64-auto">${terms64(pk)||'<span class="hint">원청 회차 없음</span>'}</div>`:""}<textarea class="ms-in ta64" rows="1" ${K("m")} placeholder="${auto?"추가 메모":esc(ph)}" ${on("m")}>${esc(r.m||"")}</textarea></td>
+  <td>${auto?`<div class="dl64-auto">${subT||'<span class="hint">협력업체 회차 없음</span>'}</div>`:""}<textarea class="ms-in ta64" rows="1" ${K("s")} placeholder="${auto?"추가 메모":""}" ${on("s")}>${esc(r.s||"")}</textarea></td>
+  <td><textarea class="ms-in ta64" rows="1" ${K("r")} ${on("r")}>${esc(r.r||"")}</textarea></td>
+  <td><select class="ms-in dl64-rs ${r.st==="해소"?"ok":r.st==="대응 중"?"ing":"chk"}" ${K("st")} ${on("st")}>${opts(RST64,r.st||"확인 필요")}</select></td>
+  <td><button class="btn-icon ms63-x" title="삭제" onclick="dlRkDel64('${p.id}','${r.id}')">×</button></td></tr>`};
+ return`<div class="dl64-sec"><div class="dl64-h"><b>특별조건 · 리스크</b><span class="hint">원청 계약과 협력업체 계약의 차이 · 해당 항목만 추가${l.length?` · 미해소 ${open}건`:""}</span></div>
+ <div class="dl64-p">${l.length?`<div class="dl64-tw"><table class="dl64-rk"><tr><th style="width:26px"></th><th style="width:150px">항목</th><th style="width:25%">원청 계약</th><th style="width:25%">협력업체 계약</th><th>불일치 · 리스크 · 대응</th><th style="width:96px">상태</th><th style="width:30px"></th></tr>${l.map(row).join("")}</table></div>`:""}
+ <div class="dl64-chips">${RISK64.filter(x=>!used.has(x)).map(x=>`<button class="dl64-chip" onclick="dlRkAdd64('${p.id}','${esc(x)}')">+ ${esc(x)}</button>`).join("")}<button class="dl64-chip" onclick="dlRkAdd64('${p.id}','')">+ 직접 입력</button></div></div></div>`}
+function dealTab64(p){const sl=subsOf(p.id),buy=sl.reduce((a,s)=>a+(Number(s.amount)||0),0),sell=Number(p.amount)||0,dc=Number(p.dcAmt63)||0,pf=sell-buy-dc;const pc=v=>sell?(v/sell*100).toFixed(1)+"%":"";
+ const pr=rounds64(p.id,"수금"),un=rounds64(p.id,"지급",null);const cst=p.cst64||(p.contractDate?"계약완료":"협의중");
+ const own=`<div class="dl64-c sell">${cardHead64("원청 · 매출","sell",`<b>${esc(p.client||"발주처 미입력")}</b>`,
+   `${p.clientContact?esc(p.clientContact)+" · ":""}사업주 <input class="ms-in dl64-ow" data-f63="p:owner" value="${esc(p.owner63||"")}" placeholder="원청과 같으면 비움" onchange="dlP64('${p.id}','owner63',this.value.trim())">`,
+   `<input class="ms-in dl64-n" data-f63="p:amount" value="${n64(p.amount)}" onchange="dlP64('${p.id}','amount',this.value)">`,
+   `<input type="date" class="ms-in" data-f63="p:cdate" value="${p.contractDate||""}" onchange="dlP64('${p.id}','contractDate',this.value)">`,
+   cstSel64(cst,`dlP64('${p.id}','cst64',this.value)`,"p:cst"))}${roundsHtml64(p,"수금",undefined,pr,{base:sell*(vatIn64(p)?1.1:1),vat:1})}</div>`;
+ const sc=sl.map(s=>{const v=subVendor(s);const r=rounds64(p.id,"지급",s.id);
+  return`<div class="dl64-c">${cardHead64(esc(s.field||"협력"),"buy",v?`<a href="#" onclick="openVendorDetail('${v.id}');return false"><b>${esc(v.name)}</b></a>`:`<b>${esc(s.vendorName||"")}</b>`,
+   [s.scope?esc(s.scope):"",r.length||!s.payTerms?"":"지급조건 메모: "+esc(s.payTerms),[s.person,s.phone].filter(Boolean).map(esc).join(" ")].filter(Boolean).join(" · "),
+   `<input class="ms-in dl64-n" data-f63="s:${s.id}:amount" value="${n64(s.amount)}" onchange="dlS64('${s.id}','amount',this.value)">`,
+   `<input type="date" class="ms-in" data-f63="s:${s.id}:cdate" value="${s.cdate||s.from||""}" onchange="dlS64('${s.id}','cdate',this.value)">`,
+   cstSel64(s.cst||(s.cdate||s.from?"계약완료":"협의중"),`dlS64('${s.id}','cst',this.value)`,`s:${s.id}:cst`),
+   `<span class="dl64-bt">${pr.length?`<button class="btn btn-sm dl64-al" onclick="align64('${p.id}','${s.id}')" title="발주처 수금 후 지급 구조 — 이 업체 회차를 원청 회차의 조건(마일스톤)에 순서대로 연결 · 회차가 없으면 원청과 같은 비율로 생성">⇅ 원청 회차에 맞추기</button>`:""}<button class="btn btn-secondary btn-sm" onclick="subEdit('${s.id}')">수정</button><button class="btn-icon ms63-x" title="업체 삭제" onclick="subDel('${s.id}')">×</button></span>`)}${roundsHtml64(p,"지급",s.id,r,{base:Number(s.amount)||0})}</div>`}).join("");
+ const uc=un.length?`<div class="dl64-c un"><div class="dl64-ch"><span class="dl64-tag">업체 미지정</span><div class="dl64-nm"><b>지급 회차</b><div class="hint">수금·지급 탭에서 업체 없이 등록된 지급 — 오른쪽에서 업체를 지정하면 해당 업체로 이동</div></div></div>${roundsHtml64(p,"지급",null,un,{assign:1})}</div>`:"";
+ return`<div class="dl64">
+ <div class="dl64-top"><label class="dl64-one">사업 구도 한 줄<textarea class="ms-in ta64" rows="1" data-f63="p:struct" placeholder="예: 반도코리아와 단독 EPC 도급 · 구조물·전기 해든 / 지붕보강 제이제이 하도급 · 모듈·인버터 당사 구매" onchange="dlP64('${p.id}','struct63',this.value.trim())">${esc(p.struct63||"")}</textarea></label></div>
+ ${phase64(p)}
+ <div class="dl64-kpi"><div><span>매출 · 원청 계약</span><b>${n64(sell)||"-"}</b><em>원</em></div><div><span>매입 합계 · 협력업체</span><b>${n64(buy)||"-"}</b><em>${pc(buy)}</em></div>
+ <div><span>기타 직접비 <i class="hint">보험·증권·금융비용</i></span><input class="ms-in dl64-n" data-f63="p:dc" value="${n64(p.dcAmt63)}" placeholder="0" onchange="dlP64('${p.id}','dcAmt63',this.value)"><span class="dl64-dnw">내역<input class="ms-in dl64-dn" data-f63="p:dcn" value="${esc(p.dcNote63||"")}" placeholder="내역" onchange="dlP64('${p.id}','dcNote63',this.value.trim())"></span></div>
+ <div class="pf ${pf<0?"neg":""}"><span>예상 이익 · 계약 기준</span><b>${sell?n64(pf):"-"}</b><em>${pc(pf)}</em></div></div>
+ <div class="dl64-sec"><div class="dl64-h"><b>계약 구도</b><span class="hint">업체 ${sl.length}곳 · 회차의 조건에 마일스톤을 고르면 예정일이 마일스톤을 따라감 · 마일스톤 완료 시 청구·지급 가능 표시</span><span style="margin-left:auto"><button class="btn btn-sm" onclick="subEdit('','${p.id}')">+ 협력업체 추가</button></span></div>
+ ${own}${sc||`<div class="empty" style="padding:18px">협력업체 없음 · 전기·구조물·모듈·인버터·용역 등 당사가 발주·구매한 업체를 아래 한 줄에서 추가</div>`}${quickRow64(p)}${uc}
+ ${sl.length?`<div class="dl64-tot"><span>매입 합계</span><b>${n64(buy)}</b><span class="hint">${sl.filter(s=>!Number(s.amount)).length?`금액 미입력 ${sl.filter(s=>!Number(s.amount)).length}곳`:""}</span></div>`:""}</div>
+ ${flow64(p)}${riskHtml64(p)}</div>`}
+
+// ---- 탭: 계약구도 (개요 옆) · 용역사 탭은 계약구도로 합침
+{const _r=renderDetail;renderDetail=function(){if(detailTab==="subs"){detailTab="deal";document.querySelectorAll("#dTabs .subtab").forEach(b=>b.classList.toggle("active",b.dataset.d==="deal"))}
+ const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c){
+  if(detailTab==="deal"){c.innerHTML=dealTab64(p);c.querySelectorAll(".ta64").forEach(ta64)}
+  else if(detailTab==="pay"||detailTab==="bill")c.querySelectorAll("tr.clickable").forEach(tr=>{const m=(tr.getAttribute("onclick")||"").match(/openPayModal\('[^']*','([^']+)'/);const y=m&&payments.find(x=>x.id===m[1]);const s=y&&y.dir==="지급"&&sub64(y.subId);if(s&&tr.cells[0])tr.cells[0].insertAdjacentHTML("afterbegin",`<span class="hint">${esc(subName(s))} · </span>`)})}}catch(e){console.error(e)}return r}}
+{const _d=dTabs63;dTabs63=function(){const t=$("dTabs");if(t&&!t.querySelector('.subtab[data-d="deal"]')){const nb=document.createElement("button");nb.className="subtab";nb.dataset.d="deal";nb.textContent="계약구도";nb.onclick=()=>switchDetail("deal");t.appendChild(nb)}
+ const s=t&&t.querySelector('.subtab[data-d="subs"]');if(s)s.style.display="none";return _d.apply(this,arguments)}}
+// 수금·지급 탭 편집창: 지급이면 업체 선택
+{const _o=openPayModal;openPayModal=function(pid,yid,dir){const r=_o.apply(this,arguments);try{let w=$("yVendor64");if(!w){$("yDir").closest(".form-row").insertAdjacentHTML("afterend",'<div class="form-row" id="yVendorRow64"><label>업체 (지급)</label><select id="yVendor64"></select></div>');w=$("yVendor64");$("yDir").addEventListener("change",()=>{$("yVendorRow64").style.display=$("yDir").value==="지급"?"":"none"})}
+ const y=yid?payments.find(x=>x.id===yid):null;w.innerHTML='<option value="">(미지정)</option>'+subsOf(pid).map(s=>`<option value="${s.id}">${esc(s.field)} · ${esc(subName(s))}</option>`).join("");w.value=y&&y.subId&&sub64(y.subId)?y.subId:"";$("yVendorRow64").style.display=$("yDir").value==="지급"?"":"none"}catch(e){console.error(e)}return r}}
+{const _s=savePay;savePay=function(){const id=$("yId").value,n0=payments.length,sid=$("yVendor64")?$("yVendor64").value:"",dir=$("yDir").value;const r=_s.apply(this,arguments);try{const y=id?payments.find(x=>x.id===id):payments.length>n0?payments[payments.length-1]:null;if(y){if(y.dir==="지급"){if(y.subId!==sid){y.subId=sid;y.ord64=null}}else delete y.subId;save()}}catch(e){console.error(e)}return r}}
+// 용역사 편집창 → 협력업체 (계약일·상태는 계약구도 표에서)
+{const _e=subEdit;subEdit=function(id,pid){const r=_e.apply(this,arguments);try{const h=document.querySelector("#v15Backdrop h2");if(h)h.firstChild.textContent=id?"협력업체 편집 ":"협력업체 추가 ";const lb=$("sbV")&&$("sbV").closest(".form-row").querySelector("label");if(lb)lb.firstChild.textContent="업체명 * ";const ss=$("sbSt");if(ss){const cur=id?((subs.find(x=>x.id===id)||{}).cst||""):"";if(![...ss.options].some(o=>o.value==="계약 전"))ss.insertAdjacentHTML("afterbegin","<option>계약 전</option>");if(cur&&[...ss.options].some(o=>o.value===cur))ss.value=cur}const dl=$("dlSubF");if(dl){const have=new Set([...dl.options].map(o=>o.value));DEFAULT_LISTS.subFields.forEach(f=>{if(!have.has(f))dl.insertAdjacentHTML("beforeend",`<option value="${esc(f)}">`)})}}catch(e){console.error(e)}return r}}
+{const _s=subSave;subSave=function(){const id=$("sbId").value,n0=subs.length;try{const vn=vKey($("sbV").value),pid=$("sbP").value;const ex=!id&&vn&&subs.find(s=>s.projectId===pid&&vKey(subName(s))===vn);if(ex&&!confirm(`이 현장에 이미 '${subName(ex)}'(${ex.field}${ex.amount?" · "+n64(ex.amount)+"원":""})가 있습니다.
+ERP 실행예산에서 자동 등록됐을 수 있습니다. 그래도 하나 더 추가할까요?
+(취소 → 기존 업체 카드에서 회차만 입력)`))return}catch(e){}const r=_s.apply(this,arguments);try{if(!id&&subs.length>n0){const s=subs[subs.length-1];if(s.from&&!s.cdate){s.cdate=s.from;save()}}}catch(e){console.error(e)}return r}}
+{const _d=subDel;subDel=function(id){const s=subs.find(x=>x.id===id);const r=_d.apply(this,arguments);try{if(s&&!subs.includes(s)){const l=payments.filter(y=>y.subId===id);if(l.length){l.forEach(y=>{y.subId="";y.ord64=null});save();if(detailId)renderDetail();toast(`연결된 지급 회차 ${l.length}건은 '업체 미지정'으로 남김`)}}}catch(e){console.error(e)}return r}}
+function v64Init(){try{if(!$("v64css")){const st=document.createElement("style");st.id="v64css";st.textContent=`
+.dl64{display:flex;flex-direction:column;gap:14px}
+.dl64-one{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-dim);font-weight:600}.dl64-one textarea{font-size:13.5px;font-weight:400;color:var(--text);resize:none;width:100%}
+.dl64-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dl64-kpi>div{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dl64-kpi span{font-size:11.5px;color:var(--text-dim);font-weight:600}.dl64-kpi span i{font-style:normal;font-weight:400}
+.dl64-kpi b{font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.2px}.dl64-kpi em{font-style:normal;font-size:12px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.dl64-kpi .pf{border-color:var(--accent);background:var(--accent-dim)}.dl64-kpi .pf b{color:var(--accent)}.dl64-kpi .pf.neg b{color:var(--danger)}
+.dl64-kpi input{width:100%;min-width:0}.dl64-kpi .dl64-n{font-size:15px;font-weight:700}.dl64-dn{font-size:12px!important;padding:3px 8px!important}
+.dl64-sec{display:flex;flex-direction:column;gap:8px}.dl64-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.dl64-h b{font-size:14px}
+.dl64-c{border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.dl64-c.sell{border-left:3px solid var(--accent)}.dl64-c.un{border-style:dashed}
+.dl64-ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dl64-tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--bg-elev2);color:var(--text-dim);white-space:nowrap}
+.dl64-tag.sell{background:var(--accent-dim);color:var(--accent)}
+.dl64-nm{flex:1 1 220px;min-width:0}.dl64-nm b{font-size:14px}.dl64-nm .hint{font-size:12px;margin-top:2px;white-space:normal}
+.dl64-ow{width:170px;padding:2px 8px!important;font-size:12px!important}
+.dl64-fs{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.dl64-fs label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--text-faint);font-weight:600}
+.dl64-fs .dl64-n{width:140px}.dl64-bt{display:flex;gap:4px;align-items:center;align-self:flex-end}
+.dl64-n{text-align:right;font-variant-numeric:tabular-nums}
+.dl64-vat{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-faint);font-weight:600}.dl64-vat select{width:auto}.dl64-cs.ok{color:var(--success);font-weight:600}.dl64-cs.x{color:var(--danger)}.dl64-ar{color:var(--text-faint)!important}.dl64-dnw{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-faint);font-weight:600;white-space:nowrap}.dl64-dnw input{flex:1}.dl64-cs.pre{color:var(--text-faint)}
+.dl64-tw{overflow-x:auto}
+table.dl64-r,table.dl64-rk,table.dl64-fl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.dl64-r th,table.dl64-rk th,table.dl64-fl th{font-size:11px;color:var(--text-faint);font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid var(--border);background:transparent}
+table.dl64-r td,table.dl64-rk td,table.dl64-fl td{padding:3px 6px;border-bottom:1px solid var(--bg-elev2);vertical-align:middle}
+table.dl64-r input,table.dl64-r select{width:100%;min-width:0}.dl64-lb{font-weight:600}
+.dl64-pc{position:relative;display:block}.dl64-pc input{padding-left:6px!important;padding-right:22px!important;text-align:right}.dl64-pc i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--text-faint);pointer-events:none}
+.dl64-cd{display:flex;gap:4px}.dl64-cd select{flex:0 0 46%;min-width:0}.dl64-cd input{flex:1;min-width:0}
+.dl64-d{font-size:12.5px;font-variant-numeric:tabular-nums;padding-left:4px}
+table.dl64-r td:nth-child(7) select{width:auto}table.dl64-r td:nth-child(7) input{width:128px}
+.dl64-st.ok{color:var(--success);font-weight:600}.dl64-st.can{color:var(--warning);font-weight:600}
+.dl64-can{font-size:11.5px;font-weight:700;color:var(--warning);white-space:nowrap}
+.dl64-cf{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dl64-q{font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:6px}.dl64-q input{width:200px}
+.dl64-ck{margin-left:auto;font-size:12px;color:var(--text-dim);font-variant-numeric:tabular-nums}.dl64-ck.warn{color:var(--warning);font-weight:600}
+.dl64-tot{display:flex;justify-content:flex-end;align-items:baseline;gap:10px;padding:4px 12px;font-size:13px}.dl64-tot b{font-size:15px;font-variant-numeric:tabular-nums}
+.dl64-fl-s{border-radius:8px;padding:9px 12px;font-size:13px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.dl64-fl-s.neg{background:var(--danger-dim);color:var(--danger)}.dl64-fl-s.pos{background:var(--st-progress-bg);color:var(--st-progress-text)}
+.dl64-fl-r{margin-left:auto;font-size:12px;color:var(--text-dim);font-variant-numeric:tabular-nums}
+table.dl64-fl td.num{text-align:right;font-variant-numeric:tabular-nums}table.dl64-fl td.neg{color:var(--danger)}
+table.dl64-fl tr.min td{background:var(--danger-dim)}table.dl64-fl tr.done td:first-child b{color:var(--text-dim)}
+.dl64-bar{position:relative;height:8px;background:var(--bg-elev2);border-radius:4px}.dl64-bar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--border-strong)}
+.dl64-bar i{position:absolute;top:0;bottom:0;border-radius:4px}.dl64-bar i.pos{background:var(--success)}.dl64-bar i.neg{background:var(--danger)}
+table.dl64-rk td{vertical-align:top;padding:6px}textarea.ta64{display:block;width:100%;min-width:0;box-sizing:border-box;resize:none;overflow:hidden;field-sizing:content;min-height:34px;max-height:none;font-size:12.5px;line-height:1.55;padding:6px 9px!important;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.dl64-it{font-weight:600}.dl64-auto{font-size:12px;color:var(--text-dim);background:var(--bg-elev2);border-radius:6px;padding:6px 9px;margin-bottom:6px;line-height:1.6;white-space:pre-line}
+.dl64-rs.chk{color:var(--warning);font-weight:600}.dl64-rs.ing{color:var(--accent);font-weight:600}.dl64-rs.ok{color:var(--success)}
+tr.rk-ok textarea{color:var(--text-faint)}
+.dl64-chips{display:flex;gap:6px;flex-wrap:wrap}
+.dl64-chip{font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px dashed var(--border-strong);background:transparent;color:var(--text-dim);cursor:pointer}.dl64-chip:hover{border-color:var(--accent);color:var(--accent)}
+@media(max-width:800px){.dl64-kpi{grid-template-columns:1fr 1fr}}`;document.head.appendChild(st)}dTabs63()}catch(e){console.error(e)}}
+
+// ===================== 계약구도 · 사업지원 흐름 (가계약 → 실계약 협의 → 실계약 확정 → 사업관리 인수) =====================
+// 사업지원 현장(파트너 수행): 타사가 영업 → 당사 명의로 원청과 가계약 → ERP 등록 → 모듈·인버터·시공방식 등 바뀌며 실계약까지 협의 → 확정되면 사업관리 인수
+// 엑셀에 손으로 업데이트하던 '가계약 대비 바뀐 것'을 기준 저장 + 자동 비교로 대체
+// 데이터: p.ph64={st,d:{단계:날짜},by:{단계:이름}} · p.base64={at,by,v:{키:{l,t}}} · p.chg64={키:사유} · p.fix64={키:true}
+const PH64=["가계약","실계약 협의","실계약 확정","사업관리 인수"];
+const FIX64=[["mod","모듈"],["inv","인버터"],["inst","시공방식"],["sub","협력업체·금액"],["pay","대금 조건"]];
+function eqText64(rows,u,q){return(rows||[]).map(r=>[r.maker,r.model,r.unit!==""&&r.unit!=null?r.unit+u:"",r.qty?"× "+Number(r.qty).toLocaleString()+q:""].filter(Boolean).join(" ")).join(" + ")}
+function termsTxt64(l){const d=document.createElement("div");d.innerHTML=terms64(l);return d.textContent}
+function snap64(p){const v={};const put=(k,l,t)=>{v[k]={l,t:String(t==null?"":t)}};
+ put("amount","원청 계약금액",n64(p.amount));put("deadline","준공기한",p.deadline||"");put("capacity","설치용량",p.capacity?p.capacity+" kW":"");put("inst","시공(설치)방식",p.installType||"");
+ put("mod","모듈",eqText64(p.modules,"W","장")||p.moduleMaker||"");put("inv","인버터",eqText64(p.inverters,"kW","대")||p.inverterMaker||"");
+ put("recv","원청 대금 조건",termsTxt64(rounds64(p.id,"수금")));put("dc","기타 직접비",n64(p.dcAmt63));
+ subsOf(p.id).forEach(s=>put("sub:"+s.id,`${s.field||"협력"} · ${subName(s)}`,[n64(s.amount)?n64(s.amount)+"원":"",termsTxt64(rounds64(p.id,"지급",s.id))].filter(Boolean).join(" · ")));return v}
+function diff64(p){const b=p.base64&&p.base64.v;if(!b)return[];const c=snap64(p),out=[];new Set([...Object.keys(b),...Object.keys(c)]).forEach(k=>{const o=b[k],n=c[k];if(o&&n&&o.t===n.t)return;if(!o&&n&&!n.t)return;out.push({k,l:(n||o).l,o:o?o.t:"(가계약 때 없음)",n:n?n.t:"(삭제)"})});return out}
+function phSet64(pid,st){const p=proj(pid);if(!p)return;const old=JSON.parse(JSON.stringify({ph:p.ph64||null,b:p.base64||null}));p.ph64=p.ph64||{st:"",d:{},by:{}};const i=PH64.indexOf(st),cur=PH64.indexOf(p.ph64.st);
+ if(st==="실계약 확정"){const left=FIX64.filter(([k])=>!(p.fix64||{})[k]).map(x=>x[1]);if(left.length&&!confirm(`아직 확정 체크가 안 된 항목: ${left.join(", ")}\n그래도 실계약 확정으로 표시할까요?`))return}
+ if(st==="사업관리 인수"&&!confirm(`사업관리 인수로 표시합니다 (${todayStr()} · ${meName()||""}).\n이후 바뀌는 내용은 변경 이력에 남습니다.`))return;
+ if(i===cur){p.ph64.st=PH64[i-1]||"";delete p.ph64.d[st];delete p.ph64.by[st]}
+ else{p.ph64.st=st;PH64.forEach((x,j)=>{if(j<=i&&!p.ph64.d[x]){p.ph64.d[x]=j===0&&p.contractDate&&!p.ph64.d[x]?p.contractDate:todayStr();p.ph64.by[x]=meName()||""}if(j>i){delete p.ph64.d[x];delete p.ph64.by[x]}})}
+ if(st==="가계약"&&i!==cur&&!p.base64)p.base64={at:todayStr(),by:meName()||"",v:snap64(p)};
+ touch64(pid);renderDetail();renderAll();toast(i===cur?`'${st}' 표시 취소`:`'${st}' 단계로 표시${st==="가계약"&&!old.b?" · 지금 내용을 가계약 기준으로 저장":""}`,()=>{p.ph64=old.ph;p.base64=old.b})}
+function baseSave64(pid){const p=proj(pid);if(!p)return;const old=p.base64||null;if(old&&!confirm(`가계약 기준(${old.at} 저장)을 지금 내용으로 바꿀까요?\n바꾸면 '가계약 대비 변경' 목록이 비워집니다.`))return;p.base64={at:todayStr(),by:meName()||"",v:snap64(p)};p.chg64={};touch64(pid);renderDetail();toast("가계약 기준 저장",()=>{p.base64=old})}
+function fix64(pid,k){const p=proj(pid);if(!p)return;p.fix64=p.fix64||{};p.fix64[k]=!p.fix64[k];touch64(pid);renderDetail()}
+function chg64(pid,k,v){const p=proj(pid);if(!p)return;p.chg64=p.chg64||{};p.chg64[k]=v;touch64(pid)}
+function phase64(p){if(!isPartner(p)&&!p.ph64)return"";const ph=p.ph64||{st:"",d:{},by:{}},cur=PH64.indexOf(ph.st),fx=p.fix64||{},df=diff64(p);
+ const steps=PH64.map((s,i)=>`<button class="ph64-s ${i<cur?"done":i===cur?"cur":""}" onclick="phSet64('${p.id}','${s}')" title="${i===cur?"다시 누르면 표시 취소":"이 단계로 표시"}"><i>${i<=cur?"✓":i+1}</i><span><b>${s}</b><em>${ph.d&&ph.d[s]?esc(ph.d[s].slice(2).replace(/-/g,"."))+(ph.by&&ph.by[s]?" · "+esc(ph.by[s]):""):i===0?"원청과 첫 계약 (ERP 등록)":i===1?"모듈·인버터·시공방식 조정":i===2?"조건 확정 · 실계약 날인":"사업관리팀 인계"}</em></span></button>`).join('<span class="ph64-a">›</span>');
+ const left=FIX64.filter(([k])=>!fx[k]);
+ const fix=cur>=0&&cur<2?`<div class="ph64-fx"><span class="ph64-l">실계약 전 확정할 것</span>${FIX64.map(([k,l])=>`<button class="ph64-c ${fx[k]?"on":""}" onclick="fix64('${p.id}','${k}')">${fx[k]?"✓ ":""}${l}</button>`).join("")}<span class="hint">${left.length?`미확정 ${left.length}개`:"전부 확정 · 실계약 확정으로 넘어가면 됨"}</span></div>`:"";
+ const base=p.base64?`<div class="ph64-df"><div class="ph64-dh"><b>가계약 대비 변경 ${df.length}건</b><span class="hint">가계약 기준 ${esc(p.base64.at)}${p.base64.by?" · "+esc(p.base64.by):""} 저장 · 표에서 고친 내용이 자동 비교됨</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="baseSave64('${p.id}')">지금 내용을 가계약 기준으로</button></div>
+  ${df.length?`<div class="dl64-tw"><table class="ph64-t"><tr><th style="width:150px">항목</th><th>가계약</th><th>현재</th><th style="width:28%">변경 사유 · 근거</th></tr>${df.map(d=>`<tr><td><b>${esc(d.l)}</b></td><td class="o">${esc(d.o)||"-"}</td><td class="n">${esc(d.n)||"-"}</td><td><input class="ms-in" data-f63="chg:${esc(d.k)}" value="${esc((p.chg64||{})[d.k]||"")}" onchange="chg64('${p.id}','${esc(d.k)}',this.value.trim())"></td></tr>`).join("")}</table></div>`:'<div class="hint">가계약 이후 바뀐 내용 없음</div>'}</div>`
+  :cur>=0?`<div class="ph64-df"><div class="ph64-dh"><span class="hint">가계약 기준이 없어 변경 비교를 못 함 — 가계약 내용으로 맞춰둔 뒤 저장하면 이후 바뀌는 게 자동으로 쌓임</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="baseSave64('${p.id}')">지금 내용을 가계약 기준으로</button></div></div>`:"";
+ return`<div class="ph64"><div class="ph64-h"><b>사업지원 진행</b><span class="hint">${p.vendor?`영업·수행 <b>${esc(p.vendor)}</b> · 당사 명의 계약`:"파트너사 미입력 (현장 편집)"}</span></div><div class="ph64-st">${steps}</div>${fix}${base}</div>`}
+
+// 협력업체 회차를 원청 회차에 맞추기 (발주처 수금 후 지급 구조)
+function align64(pid,sid){const p=proj(pid),s=sub64(sid);if(!p||!s)return;const P=rounds64(pid,"수금");if(!P.length){toast("원청 회차가 없음");return}const l=rounds64(pid,"지급",sid);const snap=payments.map(y=>({y,m:y.msId,pd:y.planDate,c:y.cond}));const n0=payments.length;
+ if(!l.length){const tot=P.reduce((a,y)=>a+sup64(p,y),0),b=Number(s.amount)||0;let acc=0;P.forEach((x,i)=>{const r=tot?Math.round(sup64(p,x)/tot*1000)/10:"";const amt=b?(i===P.length-1?b-acc:Math.round(b*sup64(p,x)/tot)):"";if(amt)acc+=amt;
+   payments.push({id:"y"+uid(),projectId:pid,dir:"지급",subId:sid,label:P.length===1?"일시":i===0?"선급":i===P.length-1?"잔금":P.length>3?"중도 "+i+"차":"중도",ratio:r,amount:amt,cond:"발주처 수금 후 지급",msId:x.msId||"",planDate:x.msId?(ms64(x)||{}).planDate||x.planDate:x.planDate||"",reqDate:"",paidDate:"",status:"예정",ord64:i+1})});
+  toast(`원청 ${P.length}회차와 같은 비율·조건으로 ${P.length}회차 생성`,()=>{payments=payments.slice(0,n0)})}
+ else{const n=Math.min(l.length,P.length);for(let i=0;i<n;i++){l[i].msId=P[i].msId||"";const m=ms64(l[i]);if(m)l[i].planDate=m.planDate||l[i].planDate;else if(P[i].planDate)l[i].planDate=P[i].planDate}
+  toast(`회차 ${n}개를 원청 회차 조건에 순서대로 연결${l.length!==P.length?` (원청 ${P.length}회차 · 이 업체 ${l.length}회차 — 남는 회차는 그대로)`:""}`,()=>snap.forEach(o=>{o.y.msId=o.m;o.y.planDate=o.pd;o.y.cond=o.c}))}
+ touch64(pid);renderDetail();renderAll()}
+// 협력업체 한 줄 추가 (분야·업체·금액만 · 상세는 [수정])
+function quickSub64(pid){const f=$("ql64f").value.trim(),vn=$("ql64v").value.trim(),a=num64($("ql64a").value);if(!f||!vn){toast("분야와 업체명을 입력");return}
+ const ex=subs.find(s=>s.projectId===pid&&vKey(subName(s))===vKey(vn));if(ex&&!confirm(`이 현장에 이미 '${subName(ex)}'(${ex.field}${ex.amount?" · "+n64(ex.amount)+"원":""})가 있습니다. ERP 실행예산에서 자동 등록됐을 수 있습니다.\n그래도 하나 더 추가할까요?`))return;
+ let v=vendorByName(vn),made=false;if(!v){v={id:"v"+uid(),name:vn,kind:(typeof SUB_KIND!=="undefined"&&SUB_KIND[f])||"기타",contact:"",phone:"",email:"",note:""};vendors.push(v);made=true}
+ try{if(settings.lists&&Array.isArray(settings.lists.subFields)&&!settings.lists.subFields.includes(f))settings.lists.subFields.push(f)}catch(e){}
+ const s={id:"sb"+uid(),projectId:pid,field:f,vendorId:v.id,vendorName:v.name,person:"",phone:"",email:"",amount:a,from:"",to:"",scope:"",cst:"협의중",createdAt:new Date().toISOString()};subs.push(s);touch64(pid);renderDetail();if(curTab==="vendors")renderVendors();
+ toast(`'${v.name}' 추가${made?" · 협력사 목록에도 등록":""}`,()=>{subs=subs.filter(x=>x!==s);if(made)vendors=vendors.filter(x=>x!==v)});setTimeout(()=>{const i=$("ql64f");if(i)i.focus()},40)}
+function quickRow64(p){const fl=[...new Set(L("subFields").concat(DEFAULT_LISTS.subFields))];return`<div class="ql64"><span class="ph64-l">협력업체 추가</span><input class="ms-in" id="ql64f" list="ql64fl" style="width:150px" title="분야"><datalist id="ql64fl">${fl.map(f=>`<option value="${esc(f)}">`).join("")}</datalist>
+ <input class="ms-in" id="ql64v" list="ql64vl" style="flex:1;min-width:160px" title="업체명 (협력사에 없으면 자동 등록)"><datalist id="ql64vl">${vendors.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist>
+ <input class="ms-in dl64-n" id="ql64a" style="width:150px" title="계약금액 (예: 3억7500만)" onkeydown="if(event.key==='Enter')quickSub64('${p.id}')"><button class="btn btn-sm" onclick="quickSub64('${p.id}')">추가</button><span class="hint">분야 · 업체명 · 금액 순 · 담당자·연락처 등은 카드의 [수정]</span></div>`}
+function v65Init(){try{if(!$("v65css")){const st=document.createElement("style");st.id="v65css";st.textContent=`
+.ph64{border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.ph64-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ph64-h>b{font-size:14px}
+.ph64-st{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}.ph64-a{align-self:center;color:var(--text-faint);font-size:16px}
+.ph64-s{font:inherit;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev2);color:var(--text-dim);cursor:pointer;text-align:left;flex:1 1 170px;min-width:0}
+.ph64-s:hover{border-color:var(--accent)}.ph64-s i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--bg-elev);border:1px solid var(--border-strong);flex:none}
+.ph64-s span{display:flex;flex-direction:column;min-width:0}.ph64-s b{font-size:12.5px;color:var(--text)}.ph64-s em{font-style:normal;font-size:11px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph64-s.done i{background:var(--success);border-color:var(--success);color:#fff}.ph64-s.cur{border-color:var(--accent);background:var(--accent-dim)}.ph64-s.cur i{background:var(--accent);border-color:var(--accent);color:#fff}
+.ph64-fx,.ql64{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ph64-l{font-size:11.5px;font-weight:700;color:var(--text-dim);margin-right:4px}
+.ph64-c{font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;color:var(--warning);cursor:pointer}.ph64-c.on{border-color:var(--success);color:var(--success);background:var(--st-progress-bg)}
+.ph64-df{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--border);padding-top:10px}.ph64-dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+table.ph64-t{width:100%;border-collapse:collapse;font-size:12.5px}table.ph64-t th{font-size:11px;color:var(--text-faint);font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid var(--border);background:transparent}
+table.ph64-t td{padding:4px 6px;border-bottom:1px solid var(--bg-elev2);vertical-align:top}table.ph64-t td.o{color:var(--text-faint);text-decoration:line-through;text-decoration-color:var(--border-strong)}table.ph64-t td.n{color:var(--text);font-weight:600}table.ph64-t input{width:100%}
+.ql64{border:1px dashed var(--border-strong);border-radius:10px;padding:8px 12px}
+.dl64-al{font-size:12px}
+.dl64-p{border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);padding:12px;display:flex;flex-direction:column;gap:10px}
+.dl64-h{padding:0 2px}.dl64-cf{padding:0 2px}
+.dl64 .dl64-tw{border:0;border-radius:6px;overflow-x:auto;background:transparent}
+.main .dl64 .dl64-tw :is(table.dl64-r,table.dl64-rk,table.dl64-fl,table.ph64-t){background:transparent;border:0;margin:0}
+.main .dl64 .dl64-tw :is(table.dl64-r,table.dl64-rk,table.dl64-fl,table.ph64-t) th{background:var(--bg-elev2)!important;color:var(--text-dim)!important;font-size:11.5px!important;font-weight:600!important;text-align:left!important;padding:7px 8px!important;border:0!important;border-bottom:1px solid var(--border)!important;white-space:nowrap}
+.main .dl64 .dl64-tw :is(table.dl64-r,table.dl64-rk,table.dl64-fl,table.ph64-t) th.r{text-align:right!important}
+.main .dl64 .dl64-tw :is(table.dl64-r,table.dl64-rk,table.dl64-fl,table.ph64-t) td{border:0!important;border-bottom:1px solid var(--border)!important;background:transparent!important;padding:5px 8px}
+.main .dl64 .dl64-tw :is(table.dl64-r,table.dl64-rk,table.dl64-fl,table.ph64-t) tr:last-child td{border-bottom:0!important}
+.main .dl64 .dl64-tw :is(table.dl64-r,table.dl64-rk,table.dl64-fl,table.ph64-t) tr:hover td{background:color-mix(in srgb,var(--bg-elev2) 40%,transparent)!important}
+.main .dl64 .dl64-tw table.dl64-fl tr.min td{background:var(--danger-dim)!important}
+.main .dl64 .dl64-tw table.dl64-fl td{padding:8px!important}
+.main .dl64 .dl64-tw table.dl64-rk td{padding:7px 8px!important}
+.main .dl64 .dl64-tw .ms-in{border-color:transparent;background:var(--bg-elev2);box-shadow:none}
+.main .dl64 .dl64-tw .ms-in:hover{border-color:var(--border-strong)}
+.main .dl64 .dl64-tw .ms-in:focus{border-color:var(--accent);background:var(--bg-elev)}
+.dl64 .dl64-auto{background:transparent;border-left:2px solid var(--accent);border-radius:0;padding:2px 0 2px 9px;margin-bottom:6px}
+.dl64 .dnd63-h{color:var(--text-faint);text-align:center}`;document.head.appendChild(st)}}catch(e){console.error(e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
