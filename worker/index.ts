@@ -118,6 +118,9 @@ export class Hub extends DurableObject<Env> {
     // 변경 이력 (2026-11-18): 누가·언제·무엇을 추가/수정/삭제 — 직원 누구나 '변경 이력' 탭에서 열람 (1년 보관)
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hist(hid INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, c TEXT, id TEXT, op TEXT, pid TEXT, label TEXT, ch TEXT)`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS hist_pid ON hist(pid, hid)");
+    // 업로드한 엑셀 원본 (2026-11-25): 표준 양식 업로드 기록에서 그 시점 파일을 그대로 다시 받기 · 값 1개 2MB 제한 → 1.5MB 조각
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS xfile(fid TEXT PRIMARY KEY, at TEXT, who TEXT, name TEXT, size INTEGER, n INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS xchunk(fid TEXT NOT NULL, i INTEGER NOT NULL, b BLOB, PRIMARY KEY(fid, i))`);
     // 처음 만들 때 휴지통(11/17~)의 삭제 기록을 이력으로 옮겨 둠
     if (!this.kvGet("histInit")) {
       for (const t of this.sql.exec<{ c: string; id: string; d: string; delAt: string; delBy: string }>("SELECT c,id,d,delAt,delBy FROM trash ORDER BY tid").toArray()) {
@@ -333,6 +336,36 @@ export class Hub extends DurableObject<Env> {
       const names = this.sql.exec<{ who: string }>("SELECT DISTINCT who FROM hist WHERE at > ? ORDER BY who", new Date(Date.now() - 180 * 864e5).toISOString()).toArray().map((r) => r.who);
       const since = this.kvGet("histInit") || "";
       return json({ rows, names, since, more: rows.length === lim });
+    }
+
+    // 엑셀 원본 보관·내려받기 (직원 누구나) — POST 본문 = 파일 그대로, ?name=&who=
+    if (p === "/api/xfile" && req.method === "POST") {
+      const buf = await req.arrayBuffer();
+      if (!buf.byteLength) return json({ error: "빈 파일" }, 400);
+      if (buf.byteLength > 20 * 1024 * 1024) return json({ error: "20MB 초과" }, 413);
+      const fid = "xf" + Date.now().toString(36) + crypto.randomUUID().slice(0, 6);
+      const name = (url.searchParams.get("name") || "upload.xlsx").slice(0, 200);
+      const who = (url.searchParams.get("who") || "").slice(0, 60);
+      const C = 1_500_000, n = Math.ceil(buf.byteLength / C);
+      for (let i = 0; i < n; i++) this.sql.exec("INSERT INTO xchunk(fid,i,b) VALUES(?,?,?)", fid, i, buf.slice(i * C, (i + 1) * C));
+      this.sql.exec("INSERT INTO xfile(fid,at,who,name,size,n) VALUES(?,?,?,?,?,?)", fid, new Date().toISOString(), who, name, buf.byteLength, n);
+      return json({ ok: true, fid, size: buf.byteLength });
+    }
+    if (p === "/api/xfile" && req.method === "GET") {
+      const fid = url.searchParams.get("fid") || "";
+      const f = this.sql.exec<{ name: string; size: number }>("SELECT name,size FROM xfile WHERE fid=?", fid).toArray()[0];
+      if (!f) return json({ error: "파일 없음" }, 404);
+      const parts = this.sql.exec<{ b: ArrayBuffer }>("SELECT b FROM xchunk WHERE fid=? ORDER BY i", fid).toArray();
+      const out = new Uint8Array(f.size);
+      let o = 0;
+      for (const r of parts) { const u = new Uint8Array(r.b); out.set(u, o); o += u.byteLength; }
+      return new Response(out, {
+        headers: {
+          "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+          "cache-control": "no-store",
+        },
+      });
     }
 
     if (p.startsWith("/api/admin/")) return this.admin(req, url, p.slice("/api/admin/".length));
