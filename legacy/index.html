@@ -9518,9 +9518,44 @@ function v73Init(){try{if($("v73css"))return;const st=document.createElement("st
 .pseg .t73{margin-left:8px}
 .sb-group[data-g="sales"]{display:none}`;document.head.appendChild(st)}catch(e){console.error(e)}}
 
+// ===================== v74: 파이프라인 정리(팀 칩·담당 팀 열·확인 필요 삭제·표 가로 스크롤 없음) · 메뉴 순서 개인 설정 (2026-11-25) =====================
+{const _r=renderPipe51;renderPipe51=function(){const r=_r.apply(this,arguments);try{const g=document.querySelector("#tab-pipe .pp51-g");if(g&&g.children.length>1)[...g.children].slice(1).forEach(x=>x.remove())}catch(e){}return r}}
+// 메뉴 순서: 그룹 안에서 끌어서 위아래 이동 · 이 브라우저에만 저장 (다른 사람 화면은 그대로)
+const SBK74="epc-sbord74";
+function sbLoad74(){try{return JSON.parse(localStorage.getItem(SBK74)||"{}")||{}}catch(e){return{}}}
+let DEF74=null;const sbOrd74=n=>[...n.querySelectorAll(":scope>.sb-item[data-tab]")].map(b=>b.dataset.tab);
+function sbSave74(){const o={};document.querySelectorAll(".sb-group[data-g] .sb-nav").forEach(n=>{const g=n.closest(".sb-group").dataset.g,l=sbOrd74(n);if(!DEF74||l.join()!==(DEF74[g]||[]).join())o[g]=l});try{localStorage.setItem(SBK74,JSON.stringify(o))}catch(e){}}
+function sbApply74(){if(!DEF74){DEF74={};document.querySelectorAll(".sb-group[data-g] .sb-nav").forEach(n=>{DEF74[n.closest(".sb-group").dataset.g]=sbOrd74(n)})}const o=sbLoad74();document.querySelectorAll(".sb-group[data-g] .sb-nav").forEach(n=>{const l=o[n.closest(".sb-group").dataset.g];if(!Array.isArray(l))return;
+ l.slice().reverse().forEach(t=>{const b=[...n.querySelectorAll(":scope>.sb-item[data-tab]")].find(x=>x.dataset.tab===t);if(b)n.insertBefore(b,n.firstChild)})})}
+function sbReset74(g){const o=sbLoad74();delete o[g];try{localStorage.setItem(SBK74,JSON.stringify(o))}catch(e){}location.reload()}
+let sbDrag74=null;
+function sbWire74(){document.querySelectorAll(".sb-group[data-g] .sb-nav>.sb-item[data-tab]").forEach(b=>{if(b.dataset.dr74)return;b.dataset.dr74="1";b.draggable=true;b.title=(b.title?b.title+" · ":"")+"끌어서 순서 바꾸기 (내 화면에만 적용)";
+ b.addEventListener("dragstart",e=>{sbDrag74=b;b.classList.add("dr74");try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",b.dataset.tab)}catch(x){}});
+ b.addEventListener("dragend",()=>{b.classList.remove("dr74");sbDrag74=null;document.querySelectorAll(".ov74").forEach(x=>x.classList.remove("ov74"))});
+ b.addEventListener("dragover",e=>{if(!sbDrag74||sbDrag74===b||sbDrag74.parentElement!==b.parentElement)return;e.preventDefault();const r=b.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;b.parentElement.insertBefore(sbDrag74,after?b.nextSibling:b)});
+ b.addEventListener("drop",e=>{if(!sbDrag74)return;e.preventDefault();sbSave74();sbTip74()})});
+ sbTip74()}
+// 순서를 바꾼 그룹 제목 옆에 [기본 순서] (마우스를 올렸을 때만 보임)
+function sbTip74(){const o=sbLoad74();document.querySelectorAll(".sb-group[data-g]").forEach(gr=>{const g=gr.dataset.g,h=gr.querySelector(".sb-grp");if(!h)return;let x=h.querySelector(".rs74");
+ if(o[g]&&!x){h.querySelector("span").insertAdjacentHTML("afterend",`<span class="rs74" title="메뉴 순서를 기본으로" onclick="event.stopPropagation();sbReset74('${g}')">기본 순서</span>`)}else if(!o[g]&&x)x.remove()})}
+function v74Init(){try{if(!$("v74css")){const st=document.createElement("style");st.id="v74css";st.textContent=`
+.pp51-g{grid-template-columns:minmax(0,1fr)!important}
+.pp51-tm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.pp51-t{justify-content:center;align-items:center;padding:10px 16px;gap:8px}
+.pp51-t::before{content:"";flex:0 0 8px;height:8px;border-radius:50%;background:var(--c)}
+.pp51-tbl{width:100%}
+.pp51-tbl th:nth-child(2),.pp51-tbl td:nth-child(2){text-align:center}
+.pp51-tag{display:inline-block;min-width:84px;text-align:center;box-sizing:border-box}
+.pp51-tbl td:first-child,.pp51-tbl td:nth-child(9){white-space:normal;min-width:150px}
+.pp51-tbl td:first-child b{word-break:keep-all}
+.sb-item.dr74{opacity:.45}
+.sb-grp .rs74{margin-left:auto;margin-right:8px;font-size:11px;font-weight:500;color:var(--sb-dim);opacity:0;transition:opacity .15s;cursor:pointer}
+.sb-grp:hover .rs74{opacity:1}.sb-grp .rs74:hover{text-decoration:underline}`;document.head.appendChild(st)}
+ sbApply74();sbWire74()}catch(e){console.error(e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
