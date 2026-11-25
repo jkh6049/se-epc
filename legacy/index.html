@@ -8717,7 +8717,7 @@ function plan66(p,s){const ov=s.ov,cl=s.ct.find(r=>/^원청/.test(N66(r.cat)))||
  rows.forEach(r=>{const vk=r.vn?vKey(r.vn):"";let m=cur.find(x=>!used.has(x)&&vk&&vKey(subName(x))===vk&&(!x.xcat66||x.xcat66===r.cat))||cur.find(x=>!used.has(x)&&vk&&vKey(subName(x))===vk);
   if(!m)m=cur.find(x=>!used.has(x)&&x.xl66&&x.xcat66===r.cat&&!rows.some(q=>q.vn&&vKey(q.vn)===vKey(subName(x))));if(m)used.add(m);
   const w=r.who.split("/");const n={field:cat66(r.cat),xcat66:r.cat,vendorName:r.vn||"(업체 미정)",scope:r.role,amount:Number(r.amt)||0,cdate:r.date||"",cst:cst66(r.st)||(r.date?"계약완료":"계약 전"),person:(w[0]||"").trim(),phone:w.slice(1).join("/").trim(),note66:r.note||""};
-  const ch=m?Object.keys(SF66).filter(k=>k==="amount"?(Number(m.amount)||0)!==n.amount:String(k==="vendorName"?subName(m):m[k]??"")!==String(n[k]??"")):[];
+  const ch=m?Object.keys(SF66).filter(k=>k==="amount"?(Number(m.amount)||0)!==n.amount:k==="vendorName"?vKey(subName(m))!==vKey(n.vendorName):String(m[k]??"")!==String(n[k]??"")):[];
   out.push({op:m?(ch.length||!m.xl66?"upd":"same"):"add",m,n,ch})});
  cur.filter(x=>x.xl66&&!used.has(x)).forEach(x=>out.push({op:"del",m:x}));
  out.forEach(x=>{if(x.op==="add")D.push({l:"업체 추가",o:"",n:`${x.n.field} · ${x.n.vendorName}${x.n.amount?" · "+n64(x.n.amount)+"원":""}`});
