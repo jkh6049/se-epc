@@ -8693,6 +8693,8 @@ function parseSheet66(ws){const R=XLSX.utils.sheet_to_json(ws,{header:1,raw:true
    const g=grab(r,def),x={};for(const k in g)x[k]=k==="ok"||k==="own"?tx66(g[k]):tx66(g[k]);
    if(sec===4){if(x.item&&(x.maker||x.model||x.spec||x.sup))o.eq.push(x)}else if(sec===5){if(x.item&&(x.m||x.s||x.r))o.rk.push(x)}else if(x.doc)o.ho.push(x)}}
  return o}
+// 업체명이 "-" 같은 자리표시면 빈칸으로
+{const _ps=parseSheet66;parseSheet66=function(){const o=_ps.apply(this,arguments);(o.ct||[]).forEach(r=>{if(/^[-–—·s]*$/.test(r.vn||""))r.vn=""});return o}}
 function parseBook66(wb){const P=wb.Props||{},md=P.ModifiedDate?new Date(P.ModifiedDate):null;
  return{mod:md&&!isNaN(md)?md.toISOString():"",by:P.LastAuthor||"",sheets:wb.SheetNames.map(n=>Object.assign({sheet:n},parseSheet66(wb.Sheets[n]))).filter(s=>s.ov.name)}}
 
@@ -8706,7 +8708,7 @@ function eqRows66(s,re){return s.eq.filter(x=>re.test(N66(x.item))).map(x=>({mak
 function show66(k,v){if(k==="amount"||k==="dcAmt63")return Number(v)?n64(v)+"원":"";if(k==="type")return v?typeLabel(v):"";if(k==="modules"||k==="inverters")return(v||[]).map(r=>[r.maker,r.model].filter(Boolean).join(" ")).join(" + ");return String(v??"")}
 function plan66(p,s){const ov=s.ov,cl=s.ct.find(r=>/^원청/.test(N66(r.cat)))||{};
  const f={name:ov.name||"",type:type66(ov.type)||(p?p.type:"etc"),address:ov.addr||"",capacity:ov.cap===""||ov.cap==null?"":String(ov.cap),owner63:ov.owner&&N66(ov.owner)!==N66(ov.client)?ov.owner:"",
-  client:ov.client||cl.vn||"",clientContact:cl.who||"",cst64:cst66(cl.st),contractDate:ov.cdate||cl.date||"",amount:s.sum.sell!==""&&s.sum.sell!=null?s.sum.sell:(cl.amt||0),
+  client:ov.client||cl.vn||"",clientContact:cl.who||"",cst64:cst66(cl.st),contractDate:ov.cdate||cl.date||"",amount:Number(s.sum.sell)||Number(cl.amt)||0,
   deadline:ov.end||"",codDate:ov.cod||"",struct63:ov.struct||"",dcAmt63:s.sum.dc||0,dcNote63:s.sum.dcNote||"",modules:eqRows66(s,/^모듈/),inverters:eqRows66(s,/^인버터/)};
  if(ov.hoBy)f.owner=ov.hoBy;
  const D=[];F66.forEach(([k,l])=>{if(!(k in f))return;const o=p?p[k]:"",n=f[k];const same=k==="amount"||k==="dcAmt63"?(Number(o)||0)===(Number(n)||0):k==="modules"||k==="inverters"?show66(k,o)===show66(k,n):String(o??"")===String(n??"");if(!same&&(p||show66(k,n)))D.push({l,o:p?show66(k,o):"",n:show66(k,n)})});
@@ -8740,7 +8742,7 @@ function apply66(p,s,pl,meta){const now=new Date().toISOString(),created=!p;
   subs:JSON.parse(JSON.stringify(subsOf(p.id))),links:payments.filter(y=>y.projectId===p.id).map(y=>[y.id,y.subId||""])};
  Object.assign(p,pl.f);if(pl.f.modules.length||!created)p.moduleMaker=pl.f.modules.map(r=>r.maker).filter(Boolean).join(", ");if(pl.f.inverters.length||!created)p.inverterMaker=pl.f.inverters.map(r=>r.maker).filter(Boolean).join(", ");
  pl.subs.forEach(x=>{if(x.op==="del"){payments.filter(y=>y.subId===x.m.id).forEach(y=>{y.subId="";y.ord64=null});subs=subs.filter(z=>z!==x.m);return}if(x.op==="same")return;
-  let v=vendorByName(x.n.vendorName);if(!v&&x.n.vendorName!=="(업체 미정)"){v={id:"v"+uid(),name:x.n.vendorName,kind:SUB_KIND[x.n.field]||"기타",contact:"",phone:"",email:"",note:""};vendors.push(v)}
+  let v=vendorByName(x.n.vendorName);if(!v&&!/^(업체 미정)$|^당사|공급처s*확인|확인s*필요|미정$/.test(x.n.vendorName)){v={id:"v"+uid(),name:x.n.vendorName,kind:SUB_KIND[x.n.field]||"기타",contact:"",phone:"",email:"",note:""};vendors.push(v)}
   const b=Object.assign({vendorId:v?v.id:"",xl66:true},x.n,v?{vendorName:v.name}:{});
   if(x.op==="add")subs.push(Object.assign({id:"sb"+uid(),projectId:p.id,email:"",from:"",to:"",createdAt:now},b));else Object.assign(x.m,b)});
  p.risk63=pl.rk;
@@ -8848,7 +8850,7 @@ function aoa66(p){const X=p.xl66||{},o=X.ov||{},T=X.terms||{},sl=subsOf(p.id),se
   ["2. 계약 구도 (관계 업체 전부의 역할·금액·조건)"],["구분","업체명","당사와의 관계","역할 / 공사·용역 내용","계약금액(원)","계약일","계약 상태","업체 담당자 / 연락처","특별조건 / 비고"],
   ["발주처(사업주)",p.owner63||p.client||"","원청의 계약 상대방",own.role||"",own.amt||"",own.date||"",own.st||"",own.who||"",own.note||""],
   ["원청 (매출 계약)",p.client||"","당사 수주 (매출)",cl.role||"",sell||"",p.contractDate||"",cstK(p.cst64)||cl.st||"",p.clientContact||"",cl.note||""],
-  ...sl.map(s=>{const c=s.xcat66||s.field||"";return[c,subName(s),/기자재|모듈|인버터|구조물|수배전/.test(c)?"당사 구매 (매입)":"당사 발주 (매입)",s.scope||"",Number(s.amount)||"",s.cdate||s.from||"",cstK(s.cst),[s.person,s.phone].filter(Boolean).join(" / "),s.note66||""]}),
+  ...sl.map(s=>{const c=s.xcat66||s.field||"";return[c,subName(s),/기자재|모듈|인버터|구조물|수배전/.test(c)?"당사 구매 (매입)":"당사 발주 (매입)",s.scope||"",Number(s.amount)||"",(s.xl66?s.cdate:(s.cdate||s.from))||"",cstK(s.cst),[s.person,s.phone].filter(Boolean).join(" / "),s.note66||""]}),
   ["매입 합계 (전기공사 ~ 기타)","","","",buy],[],
   ["3. 수익 구조"],["항목","","","","금액(원)","매출 대비","비고"],["① 원청 계약금액 (매출)","","","",sell],["② 매입 합계 (협력업체·기자재·용역)","","","",buy,rt(buy)],["③ 기타 직접비 (보험·금융비용·예비비 등)","","","",dc,rt(dc),p.dcNote63||""],["④ 예상 이익 (① - ② - ③)","","","",pf,rt(pf)],
   ["수금 조건 (착수·기성·준공 비율과 시기)","","","",inT],["지급 조건 (업체별 시기, 선급금 여부)","","","",outT],["수금·지급 시기 차이로 인한 자금 부담","","","",T.burden||""],[],
@@ -8858,7 +8860,7 @@ function aoa66(p){const X=p.xl66||{},o=X.ov||{},T=X.terms||{},sl=subsOf(p.id),se
 function ws66(p){const ws=XLSX.utils.aoa_to_sheet(aoa66(p));ws["!cols"]=[{wch:32},{wch:24},{wch:18},{wch:28},{wch:16},{wch:13},{wch:12},{wch:24},{wch:24}];return ws}
 const fn66=s=>String(s||"").replace(/[\\\/:*?"<>|\s]+/g,"").slice(0,10);
 function xlDown66(pid){const p=proj(pid);if(!p)return;if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패");return}const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws66(p),sheetName66(p,new Set()));XLSX.writeFile(wb,`사업구조_${fn66(p.short||p.name)}_${todayStr().slice(2).replace(/-/g,"")}.xlsx`)}
-function xlBook66(){if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패");return}const cl=typeof pfClosed!=="undefined"&&pfClosed;const list=projects.filter(p=>cl?isClosed(p):!isClosed(p));if(!list.length){toast("내려받을 현장 없음");return}
+function xlBook66(){if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패");return}const cl=typeof pfClosed!=="undefined"&&pfClosed;const all=projects.filter(p=>cl?isClosed(p):!isClosed(p)),xs=all.filter(xlOn66),list=xs.length?xs:all;if(!list.length){toast("내려받을 현장 없음");return}if(xs.length&&xs.length<all.length)toast(`엑셀 원본이 있는 현장 ${xs.length}곳만 담음 (원본 없는 ${all.length-xs.length}곳 제외)`);
  const wb=XLSX.utils.book_new(),used=new Set(["프로젝트 목록"]),nm=list.map(p=>sheetName66(p,used));
  const top=[[`EPC사업부_PV발전소 구축사업 프로젝트 목록 (${cl?"종료":"진행 중"} · se-epc 에서 내려받음 ${dt66(new Date().toISOString())})`],["※ 시트 하나 = 현장 하나. 이 파일을 그대로 다시 올리면 시트명으로 같은 현장을 찾아 갱신"],[],["No","시트명","프로젝트명","사업지","용량(kWp)","원청","매출(원)","매입 합계(원)","예상이익(원)","이익률","상태","마지막 엑셀 업로드"]];
  list.forEach((p,i)=>{const sell=Number(p.amount)||0,buy=subsOf(p.id).reduce((a,s)=>a+(Number(s.amount)||0),0),pf=sell-buy-(Number(p.dcAmt63)||0),l=p.xl66&&p.xl66.log&&p.xl66.log.find(x=>!x.undo&&!x.cx);
@@ -8891,23 +8893,29 @@ XT66.sec=/^\s*([1-9])\s*\.\s*\S/; // 7번(시스템 보관) 이후는 읽지 않
 // "착수 30% / 기성 40% / 준공 30%" → [{label,ratio,cond}]
 function terms66(t){const out=[];const s=String(t||"").replace(/^[^/:\n%]{0,30}[:：]\s*/,"");
  s.split(/\s*(?:(?<!\d)\/|\/(?!\d)|;|\n)\s*/).forEach(x=>{(((x.match(/%/g)||[]).length>1)?x.split(/,\s+/):[x]).forEach(z=>{z=z.trim();if(!z)return;
-  const rm=z.match(/(\d+(?:\.\d+)?)\s*%/),am=z.match(/(\d{1,3}(?:,\d{3})+|\d{5,})\s*원/),dm=z.match(/(?:(\d{4})[.\-\/])?(\d{1,2})[.\/](\d{1,2})\.?\s*(?:수금|입금)\s*완료/);
+  const rm=z.match(/(\d+(?:\.\d+)?)\s*%/),am=z.match(/(\d{1,3}(?:,\d{3})+|\d{5,})\s*원/),dm=z.match(/(?:(?:(\d{4})[.\-\/])?(\d{1,2})[.\/](\d{1,2})\.?\s*)?(?:수금|입금)\s*완료/);
   const r=rm?Number(rm[1]):null,a=am?Number(am[1].replace(/,/g,"")):null;if(!(r>0&&r<=100)&&!(a>0))return;
   const first=Math.min(...[rm,am].filter(Boolean).map(m=>m.index));const label=z.slice(0,first).replace(/[:：\-–(]\s*$/,"").trim()||"회차";
   let rest=z.slice(first);if(rm)rest=rest.replace(rm[0],"");if(am)rest=rest.replace(am[0],"");if(dm)rest=rest.replace(dm[0],"");rest=rest.replace(/\(\s*\)/g,"").replace(/^[\s,·(\[]+|[\s,·)\]]+$/g,"").trim();
-  out.push({label,ratio:r,amt:a,cond:rest,done:dm?{y:dm[1]?+dm[1]:0,m:+dm[2],d:+dm[3]}:null})})});return out}
+  out.push({label,ratio:r,amt:a,cond:rest,done:dm?{y:dm[1]?+dm[1]:0,m:dm[2]?+dm[2]:0,d:dm[3]?+dm[3]:0}:null})})});return out}
 const rsig66=l=>l.map(y=>[y.label||"",y.r66!==undefined?y.r66:(y.ratio==null?"":y.ratio),y.a66!==undefined?y.a66:(y.amt==null?"":y.amt),y.cond||""].join("|")).join("/");
+// 짝짓기: ERP 청구 회차가 있으면 엑셀의 '입금 완료' 회차 = ERP 회차(건드리지 않음), 나머지 엑셀 회차 ↔ 화면 회차(순서대로)
+function rinSplit66(p,list){const cur=p?rounds64(p.id,"수금"):[],erp=cur.filter(y=>y.src==="erp"),man=cur.filter(y=>y.src!=="erp");return{cur,erp,man,L:erp.length?list.filter(t=>!t.done):list}}
 {const _p=plan66;plan66=function(p,s){const pl=_p.apply(this,arguments);pl.rin=terms66(s.terms&&s.terms.in);
- if(pl.rin.length){const cur=p?rounds64(p.id,"수금"):[];const E=i=>cur[i]&&cur[i].src==="erp",ca=cur.filter((y,i)=>!E(i)),ta=pl.rin.filter((t,i)=>!E(i));if(rsig66(ca)!==rsig66(ta)||ca.some(y=>!y.x66))pl.D.push({l:"원청 수금 회차 (수금 조건)",o:cur.length?termsTxt64(cur):"",n:pl.rin.map(t=>[t.label,t.ratio!=null?t.ratio+"%":"",t.amt?n64(t.amt)+"원":"",t.cond,t.done?"(입금 완료)":""].filter(Boolean).join(" ")).join(" / ")})}return pl}}
-function rinApply66(p,list){const cur=rounds64(p.id,"수금"),bs=base64(p,{dir:"수금"}),vat=vatIn64(p),ms=msOf(p.id);
+ if(pl.rin.length){const R=rinSplit66(p,pl.rin);if(rsig66(R.man)!==rsig66(R.L)||R.man.some(y=>!y.x66))pl.D.push({l:"원청 수금 회차 (수금 조건)",o:R.cur.length?termsTxt64(R.cur):"",n:pl.rin.map(t=>[t.label,t.ratio!=null?t.ratio+"%":"",t.amt?n64(t.amt)+"원":"",t.cond,t.done?"(입금 완료)":""].filter(Boolean).join(" ")).join(" / ")+(R.erp.length?` · ERP 청구 ${R.erp.length}건은 그대로`:"")})}return pl}}
+function rinApply66(p,list){const R=rinSplit66(p,list),bs=base64(p,{dir:"수금"}),ms=msOf(p.id),ct=Number(p.amount)||0;
+ // VAT: 자동 판정 + 기존 화면 회차 금액이 엑셀(VAT 별도) × 1.1 쪽에 가까우면 VAT 포함
+ let vat=vatIn64(p);if(p.vat64==="ex")vat=false;else if(!vat&&R.man.length){const so=R.man.reduce((a,y)=>a+(Number(y.amount)||0),0),se=R.L.slice(0,R.man.length).reduce((a,t)=>a+(t.amt||(t.ratio&&ct?ct*t.ratio/100:0)),0);if(so&&se&&Math.abs(so-se*1.1)<Math.abs(so-se))vat=true}
+ const base=ct*(vat?1.1:1)||bs;
  const mm=lb=>{const k=/착수|착공/.test(lb)?/^착공(?!계)/:/준공|잔금|사용전/.test(lb)?/^준공/:/계약|선급/.test(lb)?/계약/:/모듈/.test(lb)?/모듈/:/구조물/.test(lb)?/구조물/:/인버터/.test(lb)?/인버터/:null;const m=k&&ms.find(x=>k.test(x.name));return m?m.id:""};
- const yr=d=>{const cd=p.contractDate||todayStr();let y=d.y||+cd.slice(0,4);let s=`${y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`;if(!d.y&&p.contractDate&&s<p.contractDate){y++;s=`${y}-${s.slice(5)}`}if(!d.y&&s>todayStr()){y--;s=`${y}-${s.slice(5)}`}return s};
- list.forEach((t,i)=>{let y=cur[i];if(y&&y.src==="erp"){y.ord64=i+1;return}if(!y){y={id:"y"+uid(),projectId:p.id,dir:"수금",planDate:"",reqDate:"",paidDate:"",status:"예정",msId:mm(t.label)};payments.push(y)}else if(!y.msId)y.msId=mm(t.label);
-  const amount=t.amt?Math.round(t.amt*(vat?1.1:1)):(bs&&t.ratio?Math.round(bs*t.ratio/100):""),ratio=t.ratio!=null?t.ratio:(bs&&amount?Math.round(amount/bs*1000)/10:"");
-  Object.assign(y,{label:t.label,ratio,amount,cond:t.cond,ord64:i+1,x66:1,r66:t.ratio==null?"":t.ratio,a66:t.amt==null?"":t.amt});
-  if(t.done&&y.status!=="완료"){y.status="완료";y.paidDate=yr(t.done);if(!y.reqDate)y.reqDate=y.paidDate}
+ const yr=d=>{if(!d.m)return"";const cd=p.contractDate||todayStr();let y=d.y||+cd.slice(0,4);let s=`${y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`;if(!d.y&&p.contractDate&&s<p.contractDate){y++;s=`${y}-${s.slice(5)}`}if(!d.y&&s>todayStr()){y--;s=`${y}-${s.slice(5)}`}return s};
+ R.erp.forEach((y,i)=>y.ord64=i+1);
+ R.L.forEach((t,i)=>{let y=R.man[i];if(!y){y={id:"y"+uid(),projectId:p.id,dir:"수금",planDate:"",reqDate:"",paidDate:"",status:"예정",msId:mm(t.label)};payments.push(y)}else if(!y.msId)y.msId=mm(t.label);
+  const amount=t.amt?Math.round(t.amt*(vat?1.1:1)):(base&&t.ratio?Math.round(base*t.ratio/100):""),ratio=t.ratio!=null?t.ratio:(base&&amount?Math.round(amount/base*1000)/10:"");
+  Object.assign(y,{label:t.label,ratio,amount,cond:t.cond,ord64:R.erp.length+i+1,x66:1,r66:t.ratio==null?"":t.ratio,a66:t.amt==null?"":t.amt});
+  if(t.done&&y.status!=="완료"){y.status="완료";const pd=yr(t.done);if(pd)y.paidDate=pd;if(!y.reqDate&&y.paidDate)y.reqDate=y.paidDate}
   const m=ms64(y);if(m&&y.status!=="완료")y.planDate=m.planDate||y.planDate});
- cur.slice(list.length).forEach(y=>{if(y.status==="예정"&&!y.reqDate&&!y.paidDate)payments=payments.filter(z=>z!==y);else y.x66=0})}
+ R.man.slice(R.L.length).forEach(y=>{if(y.status==="예정"&&!y.reqDate&&!y.paidDate)payments=payments.filter(z=>z!==y);else y.x66=0})}
 {const _a=apply66;apply66=function(p,s,pl){const pay=p?JSON.parse(JSON.stringify(payments.filter(y=>y.projectId===p.id&&y.dir==="수금"))):null;const r=_a.apply(this,arguments);
  if(pay&&r.xl66&&r.xl66.undo)r.xl66.undo.pay=pay;if(pl.rin&&pl.rin.length)rinApply66(r,pl.rin);return r}}
 {const _u=undo66;undo66=function(pid){const p=proj(pid),u=p&&p.xl66&&p.xl66.undo,pay=u&&u.pay;_u.apply(this,arguments);const q=proj(pid);
@@ -9328,13 +9336,13 @@ const PRL71={경기:[127.55,37.55],강원:[128.3,37.7],충북:[127.75,36.85],충
 {const _p=plan66;plan66=function(p,s){const pl=_p.apply(this,arguments);if(p&&pl.left&&pl.left.length){pl.left.forEach(x=>{pl.subs.push({op:"del",m:x});pl.D.push({l:"업체 삭제 (엑셀에 없음)",o:`${x.field} · ${subName(x)}`,n:"지급 회차는 '업체 미지정'으로"})});pl.left=[]}return pl}}
 
 // ---- 프로젝트 목록 시트: 시트명 · ERP 프로젝트코드 · 구분(공공 입찰 / 민간 / 민간 파트너) → 현장 찾기·구분 기본값
-const bizOf71=t=>{t=String(t||"");return/파트너/.test(t)?"ptn":/공공|입찰/.test(t)?"pub":/민간/.test(t)?"pri":""};
+const bizOf71=t=>{t=String(t||"");return/파트너/.test(t)?"ptn":/공공|입찰/.test(t)?"pub":/직접/.test(t)?"pri":/민간/.test(t)?"min":""};
 {const _b=parseBook66;parseBook66=function(wb){const bk=_b.apply(this,arguments);try{const n=wb.SheetNames.find(x=>/목록/.test(x));if(!n)return bk;const R=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:""});
- const hi=R.findIndex(r=>r.some(c=>/시트명/.test(N66(c))));if(hi<0)return bk;const h=R[hi].map(N66),cs=h.findIndex(c=>/시트명/.test(c)),cc=h.findIndex(c=>/코드/.test(c)),cb=h.findIndex(c=>/^구분|공공|민간/.test(c));
+ const hi=R.findIndex(r=>r.some(c=>N66(c)==="시트명"));if(hi<0)return bk;const h=R[hi].map(N66),cs=h.findIndex(c=>/시트명/.test(c)),cc=h.findIndex(c=>/코드/.test(c)),cb=h.findIndex(c=>/구분/.test(c));
  const L={};R.slice(hi+1).forEach(r=>{const sn=tx66(r[cs]);if(sn)L[sn]={code:cc>=0?tx66(r[cc]).toUpperCase():"",biz:cb>=0?bizOf71(r[cb]):""}});bk.list=L;bk.listSheet=n;
  bk.sheets.forEach(s=>{const x=L[s.sheet];if(x){s.erpCode=x.code;s.bizL=x.biz}})}catch(e){console.error(e)}return bk}}
 const byCode71=c=>c?projects.find(p=>{const e=erpLinkOf(p);return s70(p.code)===c||(e&&s70(e.code)===c)}):null;
-{const _t=xlTarget66;xlTarget66=function(s){const q=s&&s.erpCode&&byCode71(s.erpCode);if(q)return{id:q.id,how:"ERP 코드 "+s.erpCode};return _t.apply(this,arguments)}}
+{const _t=xlTarget66;xlTarget66=function(s){const q=s&&s.erpCode&&!/예시|양식/.test(s.sheet)&&byCode71(s.erpCode);if(q)return{id:q.id,how:"ERP 코드 "+s.erpCode};return _t.apply(this,arguments)}}
 {const _a=apply66;apply66=function(p,s){const r=_a.apply(this,arguments);try{if(s&&s.erpCode&&r&&!r.code)r.code=s.erpCode}catch(e){}return r}}
 // 대장 다운로드의 '프로젝트 목록'에 ERP 코드·구분 열 (다시 올리면 그대로 읽힘)
 {const _x=xlBook66;xlBook66=function(){const ow=XLSX.utils.aoa_to_sheet;XLSX.utils.aoa_to_sheet=function(a){try{if(a&&a[3]&&a[3][0]==="No"&&a[3][1]==="시트명"){a[1]=["※ 시트 하나 = 현장 하나 · 시트명 = 현장 약칭(한 번 정하면 바꾸지 않음) · ERP 프로젝트코드가 있으면 코드로 같은 현장을 찾음 · 구분은 공공 입찰 / 민간 / 민간 파트너"];a[3]=a[3].concat(["ERP 프로젝트코드","구분"]);
@@ -9343,7 +9351,7 @@ const byCode71=c=>c?projects.find(p=>{const e=erpLinkOf(p);return s70(p.code)===
 {const _a=aoa66;aoa66=function(p){const r=_a.apply(this,arguments);try{if(r[1]&&r[1][0])r[1][0]+=" · 시트명 = 현장 약칭 (한 번 정하면 바꾸지 않음 — 시트명으로 같은 현장을 찾음)"}catch(e){}return r}}
 
 // ---- 업로드 미리보기: 시트마다 한 줄 요약 · 프로젝트 목록 값 우선 · 종료 확인
-{const _p=xlPrev66;xlPrev66=function(){try{(X66&&X66.rows||[]).forEach(r=>{if(!r.bizSet&&r.s.bizL){r.biz=r.s.bizL;r.bizSet=1}})}catch(e){}_p.apply(this,arguments);try{const els=[...document.querySelectorAll("#xl66Prev .xl66-row:not(.xl69-miss)")];
+{const _p=xlPrev66;xlPrev66=function(){try{(X66&&X66.rows||[]).forEach(r=>{if(!r.bizSet&&r.s.bizL){const q=r.pid&&proj(r.pid);r.biz=r.s.bizL==="min"?(q&&bizOf(q).k==="ptn"?"ptn":"pri"):r.s.bizL;r.bizSet=1}})}catch(e){}_p.apply(this,arguments);try{const els=[...document.querySelectorAll("#xl66Prev .xl66-row:not(.xl69-miss)")];
  X66.rows.forEach((r,i)=>{const el=els[i];if(!el||el.querySelector(".xl71-sum"))return;const pl=r.pl,f=pl.f,sub=pl.subs.filter(x=>x.op!=="del").length,rin=(pl.rin||[]).length;
   el.querySelector(".xl66-rh").insertAdjacentHTML("afterend",`<div class="xl71-sum">${[f.name,f.client&&"원청 "+f.client,Number(f.amount)?"계약 "+won(f.amount):"",f.capacity&&kw68(f.capacity),sub?"업체 "+sub+"곳":"",rin?"수금 회차 "+rin+"개":"",f.deadline&&"준공 "+f.deadline,r.s.erpCode&&"ERP "+r.s.erpCode].filter(Boolean).map(esc).join(" · ")}</div>`)});
  if(X66.bk.list){const ml=$("xl66Prev").querySelector(".xl66-meta");if(ml&&!ml.querySelector(".xl71-l"))ml.insertAdjacentHTML("beforeend",` · <span class="xl71-l">'${esc(X66.bk.listSheet)}' 시트에서 ERP 코드·구분 ${Object.keys(X66.bk.list).length}건 읽음</span>`)}}catch(e){console.error(e)}}}
