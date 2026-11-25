@@ -8485,9 +8485,6 @@ function dealTab64(p){const sl=subsOf(p.id),buy=sl.reduce((a,s)=>a+(Number(s.amo
  return`<div class="dl64">
  <div class="dl64-top"><label class="dl64-one">사업 구도 한 줄<textarea class="ms-in ta64" rows="1" data-f63="p:struct" placeholder="예: 반도코리아와 단독 EPC 도급 · 구조물·전기 해든 / 지붕보강 제이제이 하도급 · 모듈·인버터 당사 구매" onchange="dlP64('${p.id}','struct63',this.value.trim())">${esc(p.struct63||"")}</textarea></label></div>
  ${phase64(p)}
- <div class="dl64-kpi"><div><span>매출 · 원청 계약</span><b>${n64(sell)||"-"}</b><em>원</em></div><div><span>매입 합계 · 협력업체</span><b>${n64(buy)||"-"}</b><em>${pc(buy)}</em></div>
- <div><span>기타 직접비 <i class="hint">보험·증권·금융비용</i></span><input class="ms-in dl64-n" data-f63="p:dc" value="${n64(p.dcAmt63)}" placeholder="0" onchange="dlP64('${p.id}','dcAmt63',this.value)"><span class="dl64-dnw">내역<input class="ms-in dl64-dn" data-f63="p:dcn" value="${esc(p.dcNote63||"")}" placeholder="내역" onchange="dlP64('${p.id}','dcNote63',this.value.trim())"></span></div>
- <div class="pf ${pf<0?"neg":""}"><span>예상 이익 · 계약 기준</span><b>${sell?n64(pf):"-"}</b><em>${pc(pf)}</em></div></div>
  <div class="dl64-sec"><div class="dl64-h"><b>계약 구도</b><span class="hint">업체 ${sl.length}곳 · 회차의 조건에 마일스톤을 고르면 예정일이 마일스톤을 따라감 · 마일스톤 완료 시 청구·지급 가능 표시</span><span style="margin-left:auto"><button class="btn btn-sm" onclick="subEdit('','${p.id}')">+ 협력업체 추가</button></span></div>
  ${own}${sc||`<div class="empty" style="padding:18px">협력업체 없음 · 전기·구조물·모듈·인버터·용역 등 당사가 발주·구매한 업체를 아래 한 줄에서 추가</div>`}${quickRow64(p)}${uc}
  ${sl.length?`<div class="dl64-tot"><span>매입 합계</span><b>${n64(buy)}</b><span class="hint">${sl.filter(s=>!Number(s.amount)).length?`금액 미입력 ${sl.filter(s=>!Number(s.amount)).length}곳`:""}</span></div>`:""}</div>
@@ -8703,7 +8700,7 @@ function parseBook66(wb){const P=wb.Props||{},md=P.ModifiedDate?new Date(P.Modif
 function cat66(c){return String(c||"").replace(/^기자재\s*-\s*/,"").replace(/\s*\(.*?\)\s*/g,"").replace(/공사$/,"").trim()||"기타"}
 function cst66(t){t=String(t||"");const m=XT66.cst.find(x=>x[0].test(t));return m?m[1]:""}
 function type66(t){t=String(t||"");if(!t)return"";const m=XT66.type.find(x=>x[0].test(t));return m?m[1]:"etc"}
-const F66=[["name","현장명"],["type","사업 유형"],["address","사업지"],["capacity","설치용량(kWp)"],["owner63","발주처(사업주)"],["client","원청"],["clientContact","원청 담당자"],["cst64","원청 계약 상태"],["contractDate","원청 계약 체결일"],["amount","원청 계약금액"],["deadline","준공 예정일"],["codDate","계통연계 목표일"],["struct63","사업구도 한 줄"],["dcAmt63","기타 직접비"],["dcNote63","기타 직접비 내역"],["modules","모듈"],["inverters","인버터"]];
+const F66=[["name","현장명"],["type","사업 유형"],["address","사업지"],["capacity","설치용량(kWp)"],["owner63","발주처(사업주)"],["client","원청"],["clientContact","원청 담당자"],["cst64","원청 계약 상태"],["contractDate","원청 계약 체결일"],["amount","원청 계약금액"],["deadline","준공 예정일"],["codDate","계통연계 목표일"],["struct63","사업구도 한 줄"],["dcAmt63","기타 직접비"],["dcNote63","기타 직접비 내역"],["modules","모듈"],["inverters","인버터"],["owner","담당 (사업관리팀 인수 담당)"]];
 const SF66={field:"분야",vendorName:"업체",scope:"역할",amount:"계약금액",cdate:"계약일",cst:"계약 상태",person:"담당자",phone:"연락처",note66:"비고"};
 function eqRows66(s,re){return s.eq.filter(x=>re.test(N66(x.item))).map(x=>({maker:x.maker||x.sup,model:[x.model&&!/^\(.*\)$/.test(x.model)?x.model:"",x.spec].filter(Boolean).join(" · "),unit:"",qty:""}))}
 function show66(k,v){if(k==="amount"||k==="dcAmt63")return Number(v)?n64(v)+"원":"";if(k==="type")return v?typeLabel(v):"";if(k==="modules"||k==="inverters")return(v||[]).map(r=>[r.maker,r.model].filter(Boolean).join(" ")).join(" + ");return String(v??"")}
@@ -8711,7 +8708,8 @@ function plan66(p,s){const ov=s.ov,cl=s.ct.find(r=>/^원청/.test(N66(r.cat)))||
  const f={name:ov.name||"",type:type66(ov.type)||(p?p.type:"etc"),address:ov.addr||"",capacity:ov.cap===""||ov.cap==null?"":String(ov.cap),owner63:ov.owner&&N66(ov.owner)!==N66(ov.client)?ov.owner:"",
   client:ov.client||cl.vn||"",clientContact:cl.who||"",cst64:cst66(cl.st),contractDate:ov.cdate||cl.date||"",amount:s.sum.sell!==""&&s.sum.sell!=null?s.sum.sell:(cl.amt||0),
   deadline:ov.end||"",codDate:ov.cod||"",struct63:ov.struct||"",dcAmt63:s.sum.dc||0,dcNote63:s.sum.dcNote||"",modules:eqRows66(s,/^모듈/),inverters:eqRows66(s,/^인버터/)};
- const D=[];F66.forEach(([k,l])=>{const o=p?p[k]:"",n=f[k];const same=k==="amount"||k==="dcAmt63"?(Number(o)||0)===(Number(n)||0):k==="modules"||k==="inverters"?show66(k,o)===show66(k,n):String(o??"")===String(n??"");if(!same&&(p||show66(k,n)))D.push({l,o:p?show66(k,o):"",n:show66(k,n)})});
+ if(ov.hoBy)f.owner=ov.hoBy;
+ const D=[];F66.forEach(([k,l])=>{if(!(k in f))return;const o=p?p[k]:"",n=f[k];const same=k==="amount"||k==="dcAmt63"?(Number(o)||0)===(Number(n)||0):k==="modules"||k==="inverters"?show66(k,o)===show66(k,n):String(o??"")===String(n??"");if(!same&&(p||show66(k,n)))D.push({l,o:p?show66(k,o):"",n:show66(k,n)})});
  // 업체: 같은 업체명 → 같은 구분의 엑셀 업체(업체 바뀜) → 신규 · 이번 엑셀에 없는 엑셀 업체는 삭제 (화면에서 넣은 업체는 그대로)
  const cur=p?subsOf(p.id):[],used=new Set(),rows=s.ct.filter(r=>!/^(발주처|원청)/.test(N66(r.cat))&&(r.vn||Number(r.amt))),out=[];
  rows.forEach(r=>{const vk=r.vn?vKey(r.vn):"";let m=cur.find(x=>!used.has(x)&&vk&&vKey(subName(x))===vk&&(!x.xcat66||x.xcat66===r.cat))||cur.find(x=>!used.has(x)&&vk&&vKey(subName(x))===vk);
@@ -8729,7 +8727,10 @@ function plan66(p,s){const ov=s.ov,cl=s.ct.find(r=>/^원청/.test(N66(r.cat)))||
  const old=p&&p.risk63||[],rk=s.rk.map(r=>{const o=old.find(x=>N66(x.item)===N66(r.item));return{id:o?o.id:"rk"+uid(),item:r.item,m:r.m,s:r.s,r:r.r,st:o?o.st||"확인 필요":"확인 필요"}});
  const sig=l=>JSON.stringify(l.map(x=>[x.item||"",x.m||"",x.s||"",x.r||""]));if(sig(old)!==sig(rk))D.push({l:"특별조건·리스크",o:old.length?old.length+"항목":"",n:rk.length+"항목 (엑셀 기준)"});
  const X=p&&p.xl66||{};[["terms","수금·지급 조건 글"],["eq","주요 기자재 표"],["ho","인수인계 자료 목록"]].forEach(([k,l])=>{if(JSON.stringify(X[k]||(k==="terms"?{}:[]))!==JSON.stringify(s[k]))D.push({l,o:p&&X[k]?"이전 내용":"",n:"엑셀 내용으로"})});
- return{f,subs:out,rk,D,left}}
+ const bud=bud66(s),ob=p&&p.budget||{},tot=o=>Object.values(o||{}).reduce((a,v)=>a+(Number(v)||0),0),bsig=b=>JSON.stringify((b.cats||[]).map(c=>[c,Number((b.lines||{})[c])||0,((b.memo||{})[c])||""]));
+ return{f,subs:out,rk,D,left,bud}}
+function bud66(s){const cats=[],lines={},memo={};s.ct.filter(r=>!/^(발주처|원청)/.test(N66(r.cat))&&(r.vn||Number(r.amt))).forEach(r=>{let c=cat66(r.cat);if(cats.includes(c))c=`${c} (${r.vn||cats.length})`;cats.push(c);lines[c]=Number(r.amt)||0;memo[c]=[r.vn,r.role].filter(Boolean).join(" · ")});
+ if(Number(s.sum.dc)){cats.push("기타 직접비");lines["기타 직접비"]=Number(s.sum.dc);memo["기타 직접비"]=s.sum.dcNote||""}return{cats,lines,memo}}
 
 // ---- 반영
 function apply66(p,s,pl,meta){const now=new Date().toISOString(),created=!p;
@@ -8758,16 +8759,15 @@ function undo66(pid){const p=proj(pid),u=p&&p.xl66&&p.xl66.undo;if(!u)return;con
  p.updatedAt=new Date().toISOString();save();closeModal("v15Backdrop");renderAll();if(detailId===pid)renderDetail();toast("업로드 취소 — 직전 상태로 되돌림")}
 
 // ---- 업로드 창
-let X66=null,xlSkip66=false;
+let X66=null;const XLT66="엑셀 원본 항목 — 엑셀에서 고쳐 [새 버전 올리기]";
 function xlOpen66(pid){X66={pid:pid||""};const p=pid?proj(pid):null;
  v15Modal(`<h2>${p?"새 버전 올리기":"엑셀로 현장 등록"}${p?` <span class="hint" style="font-size:13px;font-weight:400">${esc(p.name)}</span>`:""}</h2>
  <div class="hint" style="margin:-4px 0 10px">사업지원 표준 양식 (PV발전소 구축사업 프로젝트 사업구조 요약) · ${p?"이 현장 시트를 찾아 갱신":"시트 하나 = 현장 하나 · 시트가 여러 개면 한 번에 등록·갱신"} · 올린 파일 원본은 서버에 보관${meName()?"":" · <b>내 정보 이름이 비어 있어 '이름 미설정'으로 기록됨</b>"}</div>
  <label class="xl66-drop" id="xl66Drop"><input type="file" accept=".xlsx,.xlsm,.xls" onchange="xlFile66(this.files[0])"><b>엑셀 파일을 여기로 끌어다 놓거나 눌러서 선택</b><span class="hint" id="xl66Fn">.xlsx</span></label>
  <div id="xl66Prev"></div>
- <div class="modal-actions">${p?"":`<button class="btn btn-secondary" style="margin-right:auto" onclick="xlManual66()">엑셀 없이 직접 입력</button>`}<button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">취소</button><button class="btn" id="xl66Go" disabled onclick="xlGo66()">반영</button></div>`,true);
+ <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">취소</button><button class="btn" id="xl66Go" disabled onclick="xlGo66()">반영</button></div>`,true);
  const d=$("xl66Drop");["dragover","dragenter"].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add("on")}));
  ["dragleave","drop"].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove("on")}));d.addEventListener("drop",ev=>{const f=ev.dataTransfer&&ev.dataTransfer.files[0];if(f)xlFile66(f)})}
-function xlManual66(){xlSkip66=true;closeModal("v15Backdrop");openProjectModal()}
 function xlTarget66(s){const n=N66(s.ov.name).toLowerCase(),nm=p=>N66(p.name).toLowerCase();
  let p=projects.find(p=>p.xl66&&p.xl66.sheet===s.sheet&&nm(p)===n)||projects.find(p=>p.xl66&&p.xl66.sheet===s.sheet);if(p)return{id:p.id,how:"시트명"};
  p=projects.find(p=>nm(p)===n);return p?{id:p.id,how:"현장명"}:null}
@@ -8808,8 +8808,11 @@ function xlBar66(p,tab){const X=p.xl66||{},bt=`<span class="xl66-bt">${(X.log||[
  if(!xlOn66(p))return`<div class="xl66-bar"><b>엑셀 원본 없음</b><span class="hint">화면에서 입력한 현장 · 표준 양식으로 올리면 이후 엑셀 기준으로 관리</span>${bt}</div>`;
  const o=X.ov||{},T=X.terms||{},kv=[["착공 예정",o.start],["영업 담당",o.sales],["작성일",o.wdate],["자금조달",[o.fund,o.fundEtc].filter(Boolean).join(" · ")],["인수 담당",o.hoBy],["인수인계일",o.hoDate]].filter(x=>x[1]);
  const tm=tab==="deal"?[["수금 조건",T.in],["지급 조건",T.out],["자금 부담",T.burden]].filter(x=>x[1]):kv;
+ const st=x=>/미확인|^$/.test(x||"")?`<span class="delay">${esc(x||"미확인")}</span>`:esc(x);
+ const ovp=tab==="overview"?`<div class="xl66-ov"><div><b>주요 기자재</b> <span class="hint">엑셀 4번</span>${(X.eq||[]).length?`<table><tr><th>품목</th><th>제조사</th><th>모델</th><th>수량 / 규격</th><th>공급 업체</th><th>자사제품</th></tr>${X.eq.map(x=>`<tr><td><b>${esc(x.item)}</b></td><td>${esc(x.maker)}</td><td>${esc(x.model)}</td><td>${esc(x.spec)}</td><td>${esc(x.sup)}</td><td>${esc(x.own)}</td></tr>`).join("")}</table>`:'<div class="hint">엑셀에 없음</div>'}</div>
+ <div><b>인수인계 대상 자료</b> <span class="hint">엑셀 6번 · 인수 확인은 엑셀에 기재 후 새 버전 올리기</span>${(X.ho||[]).length?`<table><tr><th>자료</th><th>파일명 / 보관 위치</th><th>인수 확인</th><th>비고</th></tr>${X.ho.map(x=>`<tr><td>${esc(x.doc)}</td><td>${esc(x.loc)}</td><td>${st(x.ok)}</td><td>${esc(x.note)}</td></tr>`).join("")}</table>`:'<div class="hint">엑셀에 없음</div>'}</div></div>`:"";
  return`<div class="xl66-bar"><b>엑셀 원본</b><span>${dt66(X.at)} · ${esc(X.who||"")} · ${esc(X.file||"")} <span class="hint">(시트 ${esc(X.sheet)}${X.mod?` · 파일 저장 ${dt66(X.mod)}`:""})</span></span>${bt}
- <div class="xl66-tm"><span class="hint">개요·업체·금액·조건·리스크는 엑셀 기준 — 고칠 때는 엑셀을 고쳐 [새 버전 올리기] · 회차·상태·마일스톤·Task·메모는 화면</span>${tm.map(x=>`<span>${x[0]} <b>${esc(x[1])}</b></span>`).join("")}</div></div>`}
+ <div class="xl66-tm"><span class="hint">개요·계약 구도·조건·리스크·기자재는 엑셀 기준 — 고칠 때는 엑셀을 고쳐 [새 버전 올리기] · 수금 회차는 엑셀 수금 조건 기준 · 회차의 마일스톤·예정일·상태·청구일, Task·메모·전표는 화면</span>${tm.map(x=>`<span>${x[0]} <b>${esc(x[1])}</b></span>`).join("")}</div></div>${ovp}`}
 function xlLog66(pid){const p=proj(pid);if(!p)return;const X=p.xl66||{},l=X.log||[];
  v15Modal(`<h2>엑셀 업로드 기록 <span class="hint" style="font-size:13px;font-weight:400">${esc(p.name)}</span></h2><div class="hint" style="margin:-4px 0 10px">[원본 받기] = 그 시점에 올린 파일 그대로 · 가장 최근 업로드는 [이 업로드 취소]로 직전 상태 복구</div>
  <div style="overflow-x:auto"><table class="xl66-lt"><tr><th>업로드 일시</th><th>올린 사람</th><th>파일 (시트)</th><th>파일 저장 시각</th><th>변경</th><th></th></tr>${l.map((x,i)=>`<tr><td>${dt66(x.at)}</td><td>${esc(x.who||"")}</td><td>${esc(x.file||"")}${x.sheet?` <span class="hint">(${esc(x.sheet)})</span>`:""}</td><td class="hint">${x.mod?dt66(x.mod):"-"}${x.by?" · "+esc(x.by):""}</td><td>${x.undo?"업로드 취소":x.cx?`<span class=hint>${x.n??""}건 · 취소됨</span>`:x.n!=null?x.n+"건":""}</td>
@@ -8820,12 +8823,12 @@ function lock66(p,c){const T="엑셀 원본 항목 — 엑셀에서 고쳐 [새 
  subsOf(p.id).filter(s=>s.xl66).forEach(s=>{c.querySelectorAll(`[data-f63^="s:${s.id}:"]`).forEach(e=>{e.disabled=true;e.title=T});c.querySelectorAll(`button[onclick*="subEdit('${s.id}')"],button[onclick*="subDel('${s.id}')"]`).forEach(b=>b.remove())});
  c.querySelectorAll('[data-f63^="rk:"]').forEach(e=>{if(!/:st$/.test(e.dataset.f63)){e.readOnly=true;e.classList.add("xl66-ro");e.title=T}});
  c.querySelectorAll(`button[onclick^="dlRkDel64"],.dl64-chips,.ql64,button[onclick^="subEdit('',"]`).forEach(e=>e.remove())}
-{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&(detailTab==="overview"||detailTab==="deal")){c.insertAdjacentHTML("afterbegin",xlBar66(p,detailTab));if(detailTab==="deal"&&xlOn66(p))lock66(p,c)}}catch(e){console.error(e)}return r}}
+{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&["overview","deal"].includes(detailTab)){c.insertAdjacentHTML("afterbegin",xlBar66(p,detailTab));if(xlOn66(p)){if(detailTab==="deal")lock66(p,c);if(detailTab==="cost"){c.querySelectorAll('[onchange^="bgSet("],[onchange^="bgRename("],[onchange^="bgMemo("]').forEach(e=>{e.disabled=true;e.title=XLT66});c.querySelectorAll('[onclick^="bgMove("],[onclick^="bgDel("],[onclick^="bgAdd("]').forEach(e=>e.remove())}}}}catch(e){console.error(e)}return r}}
 // [새 현장] = 엑셀 업로드 창 (엑셀 없이 직접 입력도 가능) · 엑셀 현장은 편집창의 엑셀 항목 잠금
-{const _o=openProjectModal;openProjectModal=function(id){if(!id&&!xlSkip66){xlOpen66();return}xlSkip66=false;const r=_o.apply(this,arguments);
- try{const p=id?proj(id):null,on=xlOn66(p);["fName","fType","fClient","fCapacity","fAmount","fContractDate","fDeadline","fCodDate","fAddr"].forEach(k=>{const e=$(k);if(e){e.disabled=on;e.title=on?"엑셀 원본 항목 — 엑셀에서 고쳐 [새 버전 올리기]":""}});
+{const _o=openProjectModal;openProjectModal=function(id){if(!id){xlOpen66();return}const r=_o.apply(this,arguments);
+ try{const p=id?proj(id):null,on=xlOn66(p);["fName","fType","fClient","fClientContact","fCapacity","fAmount","fContractDate","fDeadline","fCodDate","fAddr","fOwner"].map($).concat([...document.querySelectorAll('#fModRows :is(input,select,button),#fInvRows :is(input,select,button),button[onclick*="eqAdd63"]')]).forEach(e=>{if(e){e.disabled=on;e.title=on?XLT66:""}});
   let h=$("xl66MH");if(!h){const t=$("projectModalTitle");if(t){t.insertAdjacentHTML("afterend",'<div id="xl66MH" class="hint" style="margin:-4px 0 10px"></div>');h=$("xl66MH")}}
-  if(h){h.textContent=on?`엑셀 원본 현장 (${p.xl66.file}) — 현장명·유형·원청·용량·금액·일자·주소는 엑셀에서 고쳐 [새 버전 올리기]`:"";h.style.display=on?"":"none"}}catch(e){console.error(e)}return r}}
+  if(h){h.textContent=on?`엑셀 원본 현장 (${p.xl66.file}) — 현장명·유형·원청·담당·연락처·용량·금액·일자·주소·기자재는 엑셀에서 고쳐 [새 버전 올리기]`:"";h.style.display=on?"":"none"}}catch(e){console.error(e)}return r}}
 {const _e=subEdit;subEdit=function(id){const s=id&&subs.find(x=>x.id===id);if(s&&s.xl66&&xlOn66(proj(s.projectId))){toast("엑셀에서 온 업체 — 엑셀에서 고쳐 [새 버전 올리기]");return}return _e.apply(this,arguments)}}
 
 // ---- 다운로드: 같은 양식 (다시 올려도 읽힘) · 현장 1곳 / 대장(진행 중 또는 종료 전체 + 프로젝트 목록)
@@ -8862,6 +8865,8 @@ function xlBook66(){if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 
   top.push([i+1,nm[i],p.name,p.address||"",p.capacity?Number(p.capacity)||p.capacity:"",p.client||"",sell,buy,pf,sell?Math.round(pf/sell*10000)/10000:"",isClosed(p)?`종료 ${(p.closed&&p.closed.date)||p.completeDate||""}`:stageName(p.stage),l?`${dt66(l.at)} ${l.who} (${l.file})`:"엑셀 원본 없음"])});
  const ws=XLSX.utils.aoa_to_sheet(top);ws["!cols"]=[{wch:5},{wch:18},{wch:34},{wch:24},{wch:10},{wch:20},{wch:15},{wch:15},{wch:15},{wch:8},{wch:16},{wch:40}];XLSX.utils.book_append_sheet(wb,ws,"프로젝트 목록");
  list.forEach((p,i)=>XLSX.utils.book_append_sheet(wb,ws66(p),nm[i]));XLSX.writeFile(wb,`사업구조대장_${cl?"종료":"진행"}_${todayStr().slice(2).replace(/-/g,"")}.xlsx`);toast(`현장 ${list.length}곳 대장 다운로드`)}
+{const _s=v17HoStat;v17HoStat=function(p){const r=_s.apply(this,arguments);return xlOn66(p)?Object.assign({},r,{warn:false}):r}}
+{const _h=v17HoPanel;v17HoPanel=function(p){return xlOn66(p)?"":_h.apply(this,arguments)}}
 function v66Init(){try{if(!$("v66css")){const st=document.createElement("style");st.id="v66css";st.textContent=`
 .xl66-bar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);margin-bottom:14px;font-size:12.5px}
 .xl66-bar>b{font-size:12.5px;color:var(--accent);white-space:nowrap}.xl66-bt{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
@@ -8876,13 +8881,209 @@ function v66Init(){try{if(!$("v66css")){const st=document.createElement("style")
 .xl66-b{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bg-elev2);color:var(--text-dim);margin-left:auto}.xl66-b.new{background:var(--accent-dim);color:var(--accent)}.xl66-b.chg{background:var(--st-progress-bg);color:var(--st-progress-text)}.xl66-b.old{background:var(--danger-dim);color:var(--danger)}
 .xl66-d summary{cursor:pointer;font-size:12px;color:var(--text-dim)}.xl66-d table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}.xl66-d td,.xl66-d th{padding:4px 8px!important;border:0!important;border-bottom:1px solid var(--border)!important;text-align:left!important}.xl66-d td.o{color:var(--text-faint)}
 table.xl66-lt{width:100%;border-collapse:collapse;font-size:12.5px}table.xl66-lt td,table.xl66-lt th{padding:6px 8px;text-align:left}
-textarea.xl66-ro{background:transparent!important;cursor:default}.dl64 [disabled]{opacity:1;color:var(--text);cursor:default}`;document.head.appendChild(st)}
+textarea.xl66-ro{background:transparent!important;cursor:default}.dl64 [disabled]{opacity:1;color:var(--text);cursor:default}
+.xl66-ov{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;margin-bottom:14px}.xl66-ov>div{border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0;overflow-x:auto}.xl66-ov table{font-size:12.5px}`;document.head.appendChild(st)}
  const b=document.querySelector('#tab-projects button[onclick="openProjectModal()"]')||[...document.querySelectorAll('button[onclick="openProjectModal()"]')].find(x=>x.textContent.includes("새 현장")&&!x.closest(".menu-pop"));
  if(b&&!$("xl66Book")){b.textContent="+ 새 현장 (엑셀)";b.insertAdjacentHTML("beforebegin",'<button class="btn btn-secondary btn-sm" id="xl66Book" onclick="xlBook66()" title="지금 보는 목록(진행 중 / 종료)의 현장을 표준 양식 시트로 묶어 내려받기">대장 다운로드</button>')}}catch(e){console.error(e)}}
 
+// ===================== 엑셀 = DB (2026-11-25) — 수금 조건 → 원청 회차 자동 · 엑셀 항목은 어느 경로로도 수정 불가 · 영업 인계 체크리스트 화면 숨김(데이터·다운로드는 유지) =====================
+XT66.sec=/^\s*([1-9])\s*\.\s*\S/; // 7번(시스템 보관) 이후는 읽지 않음
+// "착수 30% / 기성 40% / 준공 30%" → [{label,ratio,cond}]
+function terms66(t){const out=[];String(t||"").split(/\s*(?:\/|;|\n)\s*/).forEach(x=>{(((x.match(/%/g)||[]).length>1)?x.split(/\s*,\s*/):[x]).forEach(z=>{const m=z.match(/^(.*?)(\d+(?:\.\d+)?)\s*%\s*(.*)$/);if(!m)return;const r=Number(m[2]);if(!(r>0&&r<=100))return;
+ out.push({label:m[1].replace(/[:：\-–(]\s*$/,"").trim()||"회차",ratio:r,cond:m[3].replace(/^[(\[]\s*|\s*[)\]]$/g,"").trim()})})});return out}
+const rsig66=l=>l.map(y=>[y.label||"",Number(y.ratio)||0,y.cond||""].join("|")).join("/");
+{const _p=plan66;plan66=function(p,s){const pl=_p.apply(this,arguments);pl.rin=terms66(s.terms&&s.terms.in);
+ if(pl.rin.length){const cur=p?rounds64(p.id,"수금"):[];if(rsig66(cur)!==rsig66(pl.rin)||cur.some(y=>!y.x66))pl.D.push({l:"원청 수금 회차 (수금 조건)",o:cur.length?termsTxt64(cur):"",n:pl.rin.map(t=>`${t.label} ${t.ratio}%${t.cond?" "+t.cond:""}`).join(" / ")})}return pl}}
+function rinApply66(p,list){const cur=rounds64(p.id,"수금"),bs=base64(p,{dir:"수금"}),ms=msOf(p.id);
+ const mm=lb=>{const k=/착수|착공/.test(lb)?/^착공(?!계)/:/준공|잔금/.test(lb)?/^준공/:/계약|선급/.test(lb)?/계약/:null;const m=k&&ms.find(x=>k.test(x.name));return m?m.id:""};
+ list.forEach((t,i)=>{let y=cur[i];if(!y){y={id:"y"+uid(),projectId:p.id,dir:"수금",planDate:"",reqDate:"",paidDate:"",status:"예정",msId:mm(t.label)};payments.push(y)}else if(!y.msId)y.msId=mm(t.label);
+  Object.assign(y,{label:t.label,ratio:t.ratio,amount:bs?Math.round(bs*t.ratio/100):"",cond:t.cond,ord64:i+1,x66:1});const m=ms64(y);if(m&&y.status!=="완료")y.planDate=m.planDate||y.planDate});
+ cur.slice(list.length).forEach(y=>{if(y.status==="예정"&&!y.reqDate&&!y.paidDate)payments=payments.filter(z=>z!==y);else y.x66=0})}
+{const _a=apply66;apply66=function(p,s,pl){const pay=p?JSON.parse(JSON.stringify(payments.filter(y=>y.projectId===p.id&&y.dir==="수금"))):null;const r=_a.apply(this,arguments);
+ if(pay&&r.xl66&&r.xl66.undo)r.xl66.undo.pay=pay;if(pl.rin&&pl.rin.length)rinApply66(r,pl.rin);return r}}
+{const _u=undo66;undo66=function(pid){const p=proj(pid),u=p&&p.xl66&&p.xl66.undo,pay=u&&u.pay;_u.apply(this,arguments);const q=proj(pid);
+ if(pay&&q&&q.xl66&&!q.xl66.undo){payments=payments.filter(y=>!(y.projectId===pid&&y.dir==="수금")).concat(pay);save();renderAll();if(detailId===pid)renderDetail()}}}
+
+// 엑셀 항목 — 화면 어느 경로로도 못 고침 (잠긴 칸 + 함수 자체에서 거절)
+const xlNo66=()=>{toast(XLT66);return true};
+const xpay66=y=>!!(y&&y.x66&&y.dir==="수금"&&xlOn66(proj(y.projectId)));
+const xsub66=s=>!!(s&&s.xl66&&xlOn66(proj(s.projectId)));
+{const P=new Set(F66.map(x=>x[0]));const _p=dlP64;dlP64=function(pid,f){if(xlOn66(proj(pid))&&P.has(f)){xlNo66();dlR64();return}return _p.apply(this,arguments)}}
+{const _s=dlS64;dlS64=function(sid,f){if(xsub66(sub64(sid))&&f in SF66){xlNo66();dlR64();return}return _s.apply(this,arguments)}}
+{const _y=dlY64;dlY64=function(yid,f){if(xpay66(payments.find(x=>x.id===yid))&&["label","ratio","amount","cond","dir"].includes(f)){xlNo66();dlR64();return}return _y.apply(this,arguments)}}
+{const _d=dlYDel64;dlYDel64=function(yid){if(xpay66(payments.find(x=>x.id===yid))){xlNo66();return}return _d.apply(this,arguments)}}
+const xrin66=pid=>rounds64(pid,"수금").some(xpay66);
+{const _a=dlYAdd64;dlYAdd64=function(pid,dir){if(dir==="수금"&&xrin66(pid)){xlNo66();return}return _a.apply(this,arguments)}}
+{const _q=dlQuick64;dlQuick64=function(pid,dir){if(dir==="수금"&&xrin66(pid)){xlNo66();return}return _q.apply(this,arguments)}}
+{const _m=DND63.pay64;DND63.pay64=function(g,src){if(xpay66(payments.find(x=>x.id===src))){xlNo66();return}return _m.apply(this,arguments)}}
+{const _r=dlRk64;dlRk64=function(pid,rid,f){if(xlOn66(proj(pid))&&f!=="st"){xlNo66();dlR64();return}return _r.apply(this,arguments)}}
+{const _r=dlRkAdd64;dlRkAdd64=function(pid){if(xlOn66(proj(pid))){xlNo66();return}return _r.apply(this,arguments)}}
+{const _r=dlRkDel64;dlRkDel64=function(pid){if(xlOn66(proj(pid))){xlNo66();return}return _r.apply(this,arguments)}}
+{const _m=DND63.rk64;DND63.rk64=function(g){if(xlOn66(proj(g.split(":")[1]))){xlNo66();return}return _m.apply(this,arguments)}}
+["bgSet","bgRename","bgMemo","bgAdd","bgDel","bgMove"].forEach(n=>{const _f=window[n];if(typeof _f!=="function")return;window[n]=function(pid){if(xlOn66(proj(pid))){xlNo66();renderDetail();return}return _f.apply(this,arguments)}});
+{const _d=subDel;subDel=function(id){if(xsub66(subs.find(x=>x.id===id))){xlNo66();return}return _d.apply(this,arguments)}}
+// 금액 항목 창(수금·지급 탭)에서 엑셀 회차 열 때
+{const _o=openPayModal;openPayModal=function(pid,yid){const r=_o.apply(this,arguments);const on=xpay66(yid&&payments.find(x=>x.id===yid));
+ ["yDir","yLabel","yRatio","yAmount","yCond"].forEach(k=>{const e=$(k);if(e){e.disabled=on;e.title=on?XLT66:""}});if(on&&$("yDeleteBtn"))$("yDeleteBtn").style.display="none";return r}}
+{const _d=deletePay;deletePay=function(){if(xpay66(payments.find(x=>x.id===$("yId").value))){xlNo66();return}return _d.apply(this,arguments)}}
+// 계약구도 화면: 엑셀 회차의 회차명·비율·금액·조건 잠금, 삭제·추가·순서 이동 숨김
+{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&detailTab==="deal"&&xlOn66(p)){const xr=rounds64(p.id,"수금").filter(xpay66);
+ xr.forEach(y=>{["label","ratio","amount","cond"].forEach(f=>{const e=c.querySelector('[data-f63="y:'+y.id+':'+f+'"]');if(e){e.disabled=true;e.title=XLT66}});const tr=c.querySelector('tr[data-k="'+y.id+'"]');
+  if(tr){tr.removeAttribute("data-dnd");tr.querySelectorAll('button[onclick^="dlYDel64"]').forEach(b=>b.remove());const h=tr.querySelector(".dnd63-h");if(h){h.textContent="";h.title=""}}});
+ if(xr.length)c.querySelectorAll('button[onclick^="dlYAdd64(\''+p.id+'\',\'수금\'"]').forEach(b=>b.remove())}}catch(e){console.error(e)}return r}}
+
+// 영업 인계 체크리스트: 화면·홈 알림에서 숨김 · 데이터(p.handoff)는 보관 · 엑셀 다운로드 7번에 표기
+v17HoPanel=function(){return""};
+{const _s=v17HoStat;v17HoStat=function(){return Object.assign({},_s.apply(this,arguments),{warn:false})}}
+{const _a=aoa66;aoa66=function(p){const r=_a.apply(this,arguments),h=p.handoff||{},it=h.items||{};
+ r.push([],["7. 영업 인계 체크리스트 (시스템 보관 · 화면 미표시 · 다시 올려도 읽지 않음)"],["인계자",h.by||"","","","인계일",h.date||"","","점검 제외",h.skip?"예":""],["항목","","상태","","메모 (조건·근거)","","","확인 일시"],
+  ...HO_ITEMS.map(([k,l])=>{const x=it[k]||{};return[l,"",x.st||"미확인","",x.memo||"","","",x.at?dt66(x.at):""]}));return r}}
+// ===================== 실행예산 = ERP 실행예산대비실적 엑셀 업로드로만 (2026-11-25) — 화면 수정 불가 · 업로드 기록·원본 보관·직전 업로드 취소 =====================
+// 데이터: p.budget.cats/lines(공종별 합계)/rows68(줄) · p.bud68={file,fid,mod,by,at,who,n,total,log[],undo}
+const BGT68="실행예산은 ERP '실행예산대비실적' 엑셀 업로드로만 바뀜 — 원가 탭 [실행예산 올리기]";
+function parseBud68(wb,code){let best=null;
+ wb.SheetNames.forEach(n=>{const R=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:false});
+  const hi=R.findIndex(r=>r&&r.some(c=>/공종/.test(N66(c)))&&r.some(c=>/금액/.test(N66(c))));if(hi<0)return;const h=R[hi].map(c=>N66(c));
+  const col=re=>h.findIndex(c=>re.test(c)),cat=col(/공종/),biz=col(/^비목/),item=col(/^품명|^품목/),unit=col(/^단위/),qty=col(/^수량/),note=col(/^비고/),pc=col(/프로젝트(코드|번호)/);
+  let amt=h.findIndex((c,i)=>i>cat&&/금액/.test(c)&&/[\\₩원]/.test(c));if(amt<0)amt=h.findIndex((c,i)=>i>cat&&/금액/.test(c));if(cat<0||amt<0)return;
+  const rows=[];let b="",cc="";R.slice(hi+1).forEach(r=>{if(!r)return;const g=i=>i>=0?tx66(r[i]):"";if(pc>=0&&g(pc))cc=g(pc).toUpperCase();
+   if(g(biz)&&!/합계|소계/.test(N66(g(biz))))b=g(biz);const c=g(cat);if(!c||/합계|소계/.test(N66(c))||/합계|소계/.test(N66(g(biz))))return;
+   if(pc>=0&&code&&cc&&cc!==String(code).toUpperCase())return;const a=Number(nv66(r[amt]))||0;
+   rows.push({biz:b,cat:c,item:g(item),unit:g(unit),qty:qty>=0?Number(nv66(r[qty]))||0:0,amt:a,note:g(note)})});
+  if(rows.length&&(!best||rows.length>best.rows.length))best={sheet:n,rows}});
+ const P=wb.Props||{},md=P.ModifiedDate?new Date(P.ModifiedDate):null;return Object.assign(best||{sheet:"",rows:[]},{mod:md&&!isNaN(md)?md.toISOString():"",by:P.LastAuthor||""})}
+function sumBud68(rows){const cats=[],lines={},biz={};rows.forEach(r=>{if(!cats.includes(r.cat)){cats.push(r.cat);lines[r.cat]=0}lines[r.cat]+=r.amt;biz[r.cat]=biz[r.cat]||r.biz});return{cats,lines,biz}}
+let B68=null;
+function bgOpen68(pid){const p=proj(pid);if(!p)return;B68={pid};const u=p.bud68||{},l=(u.log||[]).find(x=>!x.undo&&!x.cx);
+ v15Modal(`<h2>실행예산 올리기 <span class="hint" style="font-size:13px;font-weight:400">${esc(p.name)}</span></h2>
+ <div class="hint" style="margin:-4px 0 10px">ERP [실행예산대비실적] 엑셀 (또는 통합 양식 2_실행예산 시트) · 공종명·금액 머리글로 찾아 읽음 · 공종별 합계가 원가 탭 실행예산이 됨 · 원본은 서버에 보관${p.code?` · 프로젝트코드 ${esc(p.code)} 줄만`:""}</div>
+ <label class="xl66-drop" id="bg68Drop"><input type="file" accept=".xlsx,.xlsm,.xls" onchange="bgFile68(this.files[0])"><b>엑셀 파일을 여기로 끌어다 놓거나 눌러서 선택</b><span class="hint" id="bg68Fn">.xlsx</span></label>
+ <div id="bg68Prev">${l?`<div class="xl66-last" style="margin-top:10px">현재 <b>${dt66(l.at)}</b>에 <b>${esc(l.who||"이름 미설정")}</b>이(가) <b>${esc(l.file)}</b>을(를) 업로드하였습니다.</div>`:""}</div>
+ <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">취소</button><button class="btn" id="bg68Go" disabled onclick="bgGo68()">반영</button></div>`,true);
+ const d=$("bg68Drop");["dragover","dragenter"].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add("on")}));["dragleave","drop"].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove("on")}));d.addEventListener("drop",ev=>{const f=ev.dataTransfer&&ev.dataTransfer.files[0];if(f)bgFile68(f)})}
+async function bgFile68(f){if(!f)return;if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패 (인터넷 연결 확인)");return}const p=proj(B68.pid);$("bg68Fn").textContent=f.name;
+ try{const buf=await f.arrayBuffer(),r=parseBud68(XLSX.read(buf,{type:"array"}),p.code);Object.assign(B68,{file:f.name,buf,r});
+  if(!r.rows.length){$("bg68Prev").innerHTML='<div class="xl66-err">실행예산 표를 찾지 못함 — "공종명"과 "금액" 머리글이 있는 표가 없음'+(p.code?` (또는 프로젝트코드 ${esc(p.code)} 줄이 없음)`:"")+"</div>";$("bg68Go").disabled=true;return}
+  const S=sumBud68(r.rows),b=p.budget||{},oc=b.cats||Object.keys(b.lines||{}),ol=b.lines||{},T=o=>Object.values(o).reduce((a,v)=>a+(Number(v)||0),0),tot=T(S.lines),ct=Number(p.amount)||0;
+  const all=[...S.cats,...oc.filter(c=>!S.cats.includes(c)&&Number(ol[c]))],u=p.bud68||{},l=(u.log||[]).find(x=>!x.undo&&!x.cx),old=!!(u.mod&&r.mod&&r.mod<u.mod);B68.old=old;
+  $("bg68Prev").innerHTML=`<div class="xl66-meta">시트 <b>${esc(r.sheet)}</b> · ${r.rows.length}줄 · 공종 ${S.cats.length}개 · 파일 저장 시각 <b>${r.mod?dt66(r.mod):"알 수 없음"}</b>${r.by?` · 마지막 저장 ${esc(r.by)}`:""}</div>
+  ${l?`<div class="xl66-last">현재 <b>${dt66(l.at)}</b>에 <b>${esc(l.who||"이름 미설정")}</b>이(가) <b>${esc(l.file)}</b>을(를) 업로드하였습니다. 새로 업로드하시겠습니까?</div>`:""}
+  ${old?`<div class="xl66-err">옛 파일 — 마지막 업로드 파일(저장 ${dt66(u.mod)})보다 이전에 저장된 파일</div>`:""}
+  <div class="xl66-row"><table class="bg68-t"><tr><th>공종</th><th class="r">지금</th><th class="r">엑셀</th><th class="r">차이</th></tr>${all.map(c=>{const o=Number(ol[c])||0,n=Number(S.lines[c])||0,d=n-o;return`<tr><td>${esc(c)}${S.biz[c]?` <span class="hint">${esc(S.biz[c])}</span>`:""}</td><td class="r o">${o?n64(o):"-"}</td><td class="r">${S.cats.includes(c)?n64(n):'<span class="hint">(없음)</span>'}</td><td class="r ${d?"chg":""}">${d?(d>0?"+":"")+n64(d):""}</td></tr>`}).join("")}
+  <tr class="tot"><td>합계${ct?` <span class="hint">계약 ${n64(ct)} · 실행률 ${(tot/ct*100).toFixed(1)}%</span>`:""}</td><td class="r o">${n64(T(ol))}</td><td class="r">${n64(tot)}</td><td class="r">${tot-T(ol)?(tot-T(ol)>0?"+":"")+n64(tot-T(ol)):""}</td></tr></table></div>`;
+  $("bg68Go").disabled=false}
+ catch(e){console.error(e);$("bg68Prev").innerHTML=`<div class="xl66-err">파일을 읽지 못함: ${esc(e.message)}</div>`;$("bg68Go").disabled=true}}
+async function bgGo68(){const p=proj(B68.pid);if(!p||!B68.r)return;if(B68.old&&!confirm("마지막 업로드보다 이전에 저장된 파일입니다. 그래도 덮어쓸까요?"))return;
+ const go=$("bg68Go");go.disabled=true;go.textContent="올리는 중…";const who=meName()||"이름 미설정";let fid="";
+ try{const r=await fetch("/api/xfile?name="+encodeURIComponent(B68.file)+"&who="+encodeURIComponent(who),{method:"POST",body:B68.buf});const j=await r.json().catch(()=>({}));if(!j.ok)throw new Error(j.error||("HTTP "+r.status));fid=j.fid}
+ catch(e){if(!confirm(`원본 파일을 서버에 보관하지 못함 (${e.message}).\n원본 보관 없이 내용만 반영할까요?`)){go.disabled=false;go.textContent="반영";return}}
+ const rows=B68.r.rows,S=sumBud68(rows),e=erpLinkOf(p),now=new Date().toISOString(),tot=rows.reduce((a,r)=>a+r.amt,0);
+ const undo={at:now,budget:JSON.parse(JSON.stringify(p.budget||null)),erp:e?JSON.parse(JSON.stringify({lines:e.lines||[],budgetRows:e.budgetRows||[],budget:e.budget||0})):null};
+ p.budget=p.budget||{status:"작성중",approvedAt:"",changes:[]};p.budget.cats=S.cats;p.budget.lines=S.lines;p.budget.memo=Object.fromEntries(S.cats.map(c=>[c,[S.biz[c],rows.filter(r=>r.cat===c).length+"줄"].filter(Boolean).join(" · ")]));p.budget.rows68=rows;
+ if(e)erpMut30(e.id,x=>{x.budgetRows=rows.map(r=>Object.assign({},r));const old=new Map((x.lines||[]).map(l=>[l.cat,l]));x.lines=S.cats.map(c=>Object.assign({},old.get(c)||{},{cat:c,amt:S.lines[c],biz:S.biz[c]||"외주비"}));x.budget=tot;delete x.budgetManual});
+ const log=(p.bud68&&p.bud68.log)||[];p.bud68={file:B68.file,fid,mod:B68.r.mod,by:B68.r.by,at:now,who,n:rows.length,total:tot,log:[{at:now,who,file:B68.file,fid,mod:B68.r.mod,by:B68.r.by,n:rows.length,total:tot}].concat(log).slice(0,30),undo};
+ p.updatedAt=now;save();closeModal("v15Backdrop");renderAll();if(detailId===p.id)renderDetail();toast(`실행예산 반영 — ${S.cats.length}개 공종 · ${n64(tot)}원${fid?" · 원본 보관":""}`)}
+function bgUndo68(pid){const p=proj(pid),u=p&&p.bud68&&p.bud68.undo;if(!u)return;const l=p.bud68.log[0]||{};if(!confirm(`가장 최근 실행예산 업로드(${dt66(l.at)} · ${l.who} · ${l.file})를 취소하고 직전 실행예산으로 되돌릴까요?`))return;
+ p.budget=u.budget||{status:"작성중",approvedAt:"",lines:{},changes:[]};const e=erpLinkOf(p);if(e&&u.erp)erpMut30(e.id,x=>Object.assign(x,u.erp));
+ const log=p.bud68.log.map((x,i)=>i===0?Object.assign({},x,{cx:1}):x),pv=log.find(x=>!x.undo&&!x.cx);
+ p.bud68=Object.assign({},pv||{},{log:[{at:new Date().toISOString(),who:meName()||"이름 미설정",file:l.file,undo:1}].concat(log).slice(0,30),undo:null});if(!pv){delete p.bud68.file;delete p.bud68.at}
+ p.updatedAt=new Date().toISOString();save();closeModal("v15Backdrop");renderAll();if(detailId===pid)renderDetail();toast("실행예산 업로드 취소 — 직전 값으로 되돌림")}
+function bgLog68(pid){const p=proj(pid);if(!p)return;const X=p.bud68||{},l=X.log||[];
+ v15Modal(`<h2>실행예산 업로드 기록 <span class="hint" style="font-size:13px;font-weight:400">${esc(p.name)}</span></h2>
+ <div style="overflow-x:auto"><table class="xl66-lt"><tr><th>업로드 일시</th><th>올린 사람</th><th>파일</th><th>파일 저장 시각</th><th class="r">합계</th><th></th></tr>${l.map((x,i)=>`<tr><td>${dt66(x.at)}</td><td>${esc(x.who||"")}</td><td>${esc(x.file||"")}</td><td class="hint">${x.mod?dt66(x.mod):"-"}</td><td class="r">${x.undo?"업로드 취소":x.cx?`<span class=hint>${n64(x.total)} · 취소됨</span>`:n64(x.total)}</td>
+ <td style="white-space:nowrap">${x.fid&&!x.undo?`<a class="btn btn-secondary btn-sm" href="/api/xfile?fid=${encodeURIComponent(x.fid)}">원본 받기</a>`:""}${i===0&&X.undo&&!x.undo?` <button class="btn btn-sm" onclick="bgUndo68('${p.id}')">이 업로드 취소</button>`:""}</td></tr>`).join("")}</table></div>
+ <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">닫기</button></div>`,true)}
+function bgBar68(p){const X=p.bud68||{},has=!!X.at,bt=`<span class="xl66-bt">${(X.log||[]).length?`<button class="btn btn-secondary btn-sm" onclick="bgLog68('${p.id}')">업로드 기록 ${X.log.length}</button>`:""}${X.fid?`<a class="btn btn-secondary btn-sm" href="/api/xfile?fid=${encodeURIComponent(X.fid)}">원본 받기</a>`:""}<button class="btn btn-sm" onclick="bgOpen68('${p.id}')">실행예산 올리기</button></span>`;
+ return`<div class="xl66-bar">${has?`<b>실행예산 원본</b><span>${dt66(X.at)} · ${esc(X.who||"")} · ${esc(X.file||"")} <span class="hint">(${X.n}줄 · ${n64(X.total)}원${X.mod?` · 파일 저장 ${dt66(X.mod)}`:""})</span></span>`:`<b>실행예산 원본 없음</b><span class="hint">ERP [실행예산대비실적] 엑셀을 올리면 공종별 실행예산이 채워짐</span>`}${bt}
+ <div class="xl66-tm"><span class="hint">실행예산(공종·금액·비고)은 ERP 엑셀 업로드로만 바뀜 · 사업관리팀이 ERP에 등록한 실행예산 기준 · 직접 원가·변경 이력·펀치리스트는 화면</span></div></div>`}
+// 화면 수정 경로 전부 막음 (원가 탭 칸·버튼, 관리 › 결산·실행예산 입력의 [실행예산])
+["bgSet","bgRename","bgMemo","bgAdd","bgDel","bgMove"].forEach(n=>{const _f=window[n];if(typeof _f!=="function")return;window[n]=function(){toast(BGT68);if(detailId)renderDetail()}});
+if(typeof bgEdit32==="function")bgEdit32=function(eid){const p=projects.find(x=>x.erpId===eid);if(p)bgOpen68(p.id);else toast("연결된 현장이 없음 — 현장 › 원가 탭에서 실행예산 올리기")};
+{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&detailTab==="cost"){
+ c.querySelectorAll('[onchange^="bgSet("],[onchange^="bgRename("],[onchange^="bgMemo("]').forEach(e=>{e.disabled=true;e.title=BGT68});c.querySelectorAll('[onclick^="bgMove("],[onclick^="bgDel("],[onclick^="bgAdd("]').forEach(e=>e.remove());
+ c.querySelectorAll('.erp32bar button[onclick^="bgEdit32"]').forEach(e=>e.remove());if(!c.querySelector(".bg68-bar")){c.insertAdjacentHTML("afterbegin",bgBar68(p));c.firstElementChild.classList.add("bg68-bar")}}}catch(e){console.error(e)}return r}}
+
+// ===================== 홈 › 현장 지도 (보고용) — 주소(시·군) → 위치 · 진행 중 전체 / 계약 전 / 착공 중 / 완료 =====================
+const SIDO68={서울:[37.57,126.98],부산:[35.18,129.08],대구:[35.87,128.6],인천:[37.46,126.71],광주:[35.16,126.85],대전:[36.35,127.38],울산:[35.54,129.31],세종:[36.48,127.29],경기:[37.4,127.3],강원:[37.75,128.3],충북:[36.75,127.75],충남:[36.55,126.85],전북:[35.75,127.1],전남:[34.9,126.9],경북:[36.35,128.75],경남:[35.3,128.25],제주:[33.38,126.55]};
+const SIDORE68=[["서울",/^서울/],["부산",/^부산/],["대구",/^대구/],["인천",/^인천/],["광주",/^광주(광역|\s*(동|서|남|북|광산)구)/],["대전",/^대전/],["울산",/^울산/],["세종",/^세종/],["경기",/^경기/],["강원",/^강원/],["충북",/^충청?북/],["충남",/^충청?남/],["전북",/^전라?북/],["전남",/^전라?남/],["경북",/^경상?북/],["경남",/^경상?남/],["제주",/^제주/]];
+const CITY68={경기:"수원 37.26 127.03,성남 37.42 127.13,고양 37.66 126.83,용인 37.24 127.18,부천 37.5 126.78,안산 37.32 126.83,안양 37.39 126.95,남양주 37.64 127.22,화성 37.2 126.83,평택 36.99 127.11,의정부 37.74 127.05,시흥 37.38 126.8,파주 37.76 126.78,김포 37.62 126.72,광명 37.48 126.86,광주 37.43 127.26,군포 37.36 126.94,하남 37.54 127.21,오산 37.15 127.07,이천 37.27 127.44,안성 37.01 127.28,의왕 37.34 126.97,양주 37.79 127.05,구리 37.59 127.13,포천 37.89 127.2,여주 37.3 127.64,동두천 37.9 127.06,과천 37.43 126.99,가평 37.83 127.51,양평 37.49 127.49,연천 38.1 127.07",
+ 강원:"춘천 37.88 127.73,원주 37.34 127.92,강릉 37.75 128.88,동해 37.52 129.11,태백 37.16 128.99,속초 38.21 128.59,삼척 37.45 129.17,홍천 37.69 127.89,횡성 37.49 127.98,영월 37.18 128.46,평창 37.37 128.39,정선 37.38 128.66,철원 38.15 127.31,화천 38.11 127.71,양구 38.11 127.99,인제 38.07 128.17,고성 38.38 128.47,양양 38.08 128.62",
+ 충북:"청주 36.64 127.49,충주 36.99 127.93,제천 37.13 128.19,보은 36.49 127.73,옥천 36.31 127.57,영동 36.18 127.78,증평 36.79 127.58,진천 36.86 127.44,괴산 36.81 127.79,음성 36.94 127.69,단양 36.98 128.37",
+ 충남:"천안 36.81 127.11,공주 36.45 127.12,보령 36.33 126.61,아산 36.79 127,서산 36.78 126.45,논산 36.19 127.1,계룡 36.27 127.25,당진 36.89 126.63,금산 36.11 127.49,부여 36.28 126.91,서천 36.08 126.69,청양 36.46 126.8,홍성 36.6 126.66,예산 36.68 126.85,태안 36.75 126.3",
+ 전북:"전주 35.82 127.15,군산 35.97 126.74,익산 35.95 126.96,정읍 35.57 126.86,남원 35.42 127.39,김제 35.8 126.88,완주 35.9 127.16,진안 35.79 127.42,무주 36.01 127.66,장수 35.65 127.52,임실 35.62 127.29,순창 35.37 127.14,고창 35.44 126.7,부안 35.73 126.73",
+ 전남:"목포 34.81 126.39,여수 34.76 127.66,순천 34.95 127.49,나주 35.02 126.71,광양 34.94 127.7,담양 35.32 126.99,곡성 35.28 127.29,구례 35.2 127.46,고흥 34.61 127.29,보성 34.77 127.08,화순 35.06 126.99,장흥 34.68 126.91,강진 34.64 126.77,해남 34.57 126.6,영암 34.8 126.7,무안 34.99 126.48,함평 35.07 126.52,영광 35.28 126.51,장성 35.3 126.78,완도 34.31 126.75,진도 34.49 126.26,신안 34.83 126.35",
+ 경북:"포항 36.02 129.34,경주 35.86 129.22,김천 36.14 128.11,안동 36.57 128.73,구미 36.12 128.34,영주 36.81 128.62,영천 35.97 128.94,상주 36.41 128.16,문경 36.59 128.19,경산 35.83 128.74,의성 36.35 128.7,청송 36.44 129.06,영양 36.67 129.11,영덕 36.42 129.37,청도 35.65 128.73,고령 35.73 128.26,성주 35.92 128.28,칠곡 35.99 128.4,예천 36.66 128.45,봉화 36.89 128.73,울진 36.99 129.4,울릉 37.48 130.9,군위 36.24 128.57",
+ 경남:"창원 35.23 128.68,마산 35.2 128.57,진해 35.13 128.71,진주 35.18 128.11,통영 34.85 128.43,사천 35 128.06,김해 35.23 128.89,밀양 35.5 128.75,거제 34.88 128.62,양산 35.34 129.04,의령 35.32 128.26,함안 35.27 128.41,창녕 35.54 128.49,고성 34.97 128.32,남해 34.84 127.89,하동 35.07 127.75,산청 35.42 127.87,함양 35.52 127.73,거창 35.69 127.91,합천 35.57 128.17",
+ 제주:"제주 33.5 126.53,서귀포 33.25 126.56",대구:"군위 36.24 128.57"};
+const CITYL68=[];Object.entries(CITY68).forEach(([sd,t])=>t.split(",").forEach(x=>{const[n,a,b]=x.trim().split(" ");CITYL68.push({sd,n,lat:+a,lon:+b})}));
+function geo68(addr){const a=String(addr||"").replace(/[()\[\],]/g," ").trim();if(!a)return null;const sdE=SIDORE68.find(x=>x[1].test(a)),sd=sdE&&sdE[0];
+ const tk=a.split(/\s+/).map(t=>t.replace(/(특별자치시|특별자치도|광역시|특별시|시|군|구|도)$/,""));
+ for(const t of tk){if(!t)continue;const c=CITYL68.find(x=>x.n===t&&(!sd||x.sd===sd))||(!sd&&CITYL68.find(x=>x.n===t));if(c)return{lat:c.lat,lon:c.lon,sd:c.sd==="대구"?"대구":c.sd,city:c.n}}
+ if(sd)return{lat:SIDO68[sd][0],lon:SIDO68[sd][1],sd,city:"",rough:!["서울","부산","대구","인천","광주","대전","울산","세종"].includes(sd)};const s2=Object.keys(SIDO68).find(k=>tk.includes(k));return s2?{lat:SIDO68[s2][0],lon:SIDO68[s2][1],sd:s2,city:"",rough:1}:null}
+const loc68=p=>String(p.address||p.site||"").trim();
+function sub68(t){t=String(t||"");if(!t)return null;const sdE=SIDORE68.find(x=>x[1].test(t)),sd=sdE&&sdE[0];const c=CITYL68.find(x=>x.n.length>=2&&t.includes(x.n)&&(!sd||x.sd===sd));if(c)return{lat:c.lat,lon:c.lon,sd:c.sd,city:c.n,guess:1};
+ const k=sd||Object.keys(SIDO68).find(k=>t.includes(k));return k?{lat:SIDO68[k][0],lon:SIDO68[k][1],sd:k,city:"",guess:1,rough:1}:null}
+function geoP68(p){const a=loc68(p);return geo68(a)||sub68(a)||(()=>{const g=sub68(p.name);if(g)g.byName=1;return g})()}
+// 남한 윤곽 (단순화 모형, 경위도)
+const KR68=[[126.55,37.75],[126.68,37.95],[127,38.1],[127.3,38.3],[127.6,38.33],[127.9,38.32],[128.1,38.3],[128.3,38.45],[128.37,38.62],[128.45,38.45],[128.6,38.2],[128.75,38],[128.9,37.8],[129.05,37.65],[129.15,37.45],[129.3,37.25],[129.4,37],[129.42,36.7],[129.45,36.4],[129.42,36.15],[129.37,36.03],[129.57,36.08],[129.53,35.9],[129.47,35.7],[129.42,35.5],[129.35,35.35],[129.22,35.18],[129.05,35.08],[128.95,35.05],[128.8,35.1],[128.72,34.98],[128.7,34.75],[128.55,34.75],[128.4,34.82],[128.25,34.85],[128.05,34.9],[127.9,34.72],[127.75,34.75],[127.7,34.62],[127.5,34.65],[127.4,34.5],[127.2,34.55],[127.05,34.6],[126.9,34.45],[126.75,34.32],[126.55,34.3],[126.45,34.45],[126.35,34.62],[126.3,34.8],[126.4,34.95],[126.35,35.1],[126.42,35.3],[126.48,35.45],[126.6,35.6],[126.55,35.75],[126.65,35.9],[126.6,36.05],[126.55,36.25],[126.5,36.4],[126.38,36.55],[126.15,36.7],[126.2,36.85],[126.35,36.98],[126.5,36.92],[126.7,36.98],[126.85,37],[126.75,37.12],[126.65,37.25],[126.7,37.38],[126.6,37.45],[126.55,37.6]];
+const ISL68=[[[126.36,37.78],[126.54,37.79],[126.55,37.62],[126.4,37.6]],[[126.15,33.3],[126.3,33.45],[126.55,33.53],[126.8,33.52],[126.95,33.46],[126.92,33.33],[126.65,33.22],[126.4,33.22],[126.2,33.25]],[[126.12,34.52],[126.35,34.55],[126.33,34.38],[126.15,34.38]],[[128.55,34.95],[128.75,34.98],[128.72,34.72],[128.58,34.75]]];
+const PX68=(lon,lat)=>[((lon-124.9)*0.8*92).toFixed(1),((38.75-lat)*92).toFixed(1)];
+const ptsS68=l=>l.map(([x,y])=>PX68(x,y).join(",")).join(" ");
+const MAPC68={pre:["계약 전","#d99a1e"],ready:["착공 전","#3b82f6"],build:["착공 중","#16a34a"],done:["완료","#8b93a1"]};
+function cls68(p){if(isClosed(p))return"done";const cst=p.cst64||(p.contractDate?"계약완료":"협의중");if(cst!=="계약완료")return"pre";const i=STAGES.findIndex(s=>s[0]===p.stage),j=STAGES.findIndex(s=>s[0]==="start");return i>=j&&j>=0?"build":"ready"}
+const MAPT68=[["all","진행 중 전체",p=>!isClosed(p)],["pre","계약 전",p=>cls68(p)==="pre"],["build","착공 중",p=>cls68(p)==="build"],["done","완료",p=>cls68(p)==="done"]];
+let M68={tab:"all",sel:""};try{M68.tab=localStorage.getItem("map68tab")||"all"}catch(e){}
+function mapTab68(t){M68.tab=t;M68.sel="";try{localStorage.setItem("map68tab",t)}catch(e){}renderMap68()}
+function mapSel68(id){M68.sel=M68.sel===id?"":id;renderMap68()}
+const kw68=v=>{const n=Number(v)||0;return n>=1000?(n/1000).toFixed(n%1000?2:0)+" MW":n?n.toLocaleString()+" kW":"-"};
+function mapSide68(list,pts){const sel=M68.sel&&proj(M68.sel);
+ if(sel){const p=sel,g=geoP68(p),c=MAPC68[cls68(p)],ms=msOf(p.id),md=ms.filter(m=>m.status==="완료").length,col=payments.filter(y=>y.projectId===p.id&&y.dir==="수금"),cd=col.filter(y=>y.status==="완료").reduce((a,y)=>a+(Number(y.amount)||0),0),ct=col.reduce((a,y)=>a+(Number(y.amount)||0),0),nx=ms.find(m=>m.status!=="완료");
+  const kv=[["사업지",esc(loc68(p)||"주소 없음")+(g&&g.byName?' <span class="hint">(현장명으로 위치 추정)</span>':g&&g.rough?' <span class="hint">(시·도 위치로 표시)</span>':"")],...((ss=>ss.length>1?[["사업장",ss.length+"곳 · "+ss.map(z=>esc(z.name)).join(", ")]]:[])(typeof sites!=="undefined"?sites.filter(z=>z.projectId===p.id):[])),["유형",esc(typeLabel(p.type)||"")],["용량",kw68(p.capacity)],["원청",esc(p.client||"-")],["계약금액",p.amount?n64(p.amount)+"원":"-"],["단계",esc(stageName(p.stage)||"")],["준공 예정",esc(p.deadline||"-")],["다음 마일스톤",nx?`${esc(nx.name)} <span class="hint">${esc(nx.planDate||"")}</span>`:"-"],["마일스톤",ms.length?`${md}/${ms.length} 완료`:"-"],["수금",ct?`${n64(cd)} / ${n64(ct)}원 (${Math.round(cd/ct*100)}%)`:"-"],["협력업체",subsOf(p.id).length+"곳"],["담당",esc(p.owner||"-")]];
+  return`<div class="mp68-h"><button class="btn btn-secondary btn-sm" onclick="mapSel68('')">← 요약</button><span class="mp68-tag" style="--c:${c[1]}">${c[0]}</span></div><div class="mp68-nm">${esc(p.name)}</div>
+  <table class="mp68-kv">${kv.map(x=>`<tr><th>${x[0]}</th><td>${x[1]}</td></tr>`).join("")}</table>${(p.statusLine||"").trim()?`<div class="mp68-st">${esc(p.statusLine)}</div>`:""}<button class="btn btn-sm" style="width:100%;margin-top:8px" onclick="openDetail('${p.id}')">현장 열기</button>`}
+ const by={};list.forEach(p=>{const g=geoP68(p);const k=g?g.sd:"위치 미상";(by[k]=by[k]||{n:0,kw:0,amt:0,ps:[]});by[k].n++;by[k].kw+=Number(p.capacity)||0;by[k].amt+=Number(p.amount)||0;by[k].ps.push(p)});
+ const T=list.reduce((a,p)=>({kw:a.kw+(Number(p.capacity)||0),amt:a.amt+(Number(p.amount)||0)}),{kw:0,amt:0}),rows=Object.entries(by).sort((a,b)=>(a[0]==="위치 미상")-(b[0]==="위치 미상")||b[1].kw-a[1].kw||b[1].n-a[1].n);
+ return`<div class="mp68-sum"><div><span>현장</span><b>${list.length}곳</b></div><div><span>용량</span><b>${kw68(T.kw)}</b></div><div><span>계약금액</span><b>${won(T.amt)}</b></div></div>
+ ${rows.length?`<table class="mp68-rg"><tr><th>지역</th><th class="r">현장</th><th class="r">용량</th><th class="r">계약금액</th></tr>${rows.map(([k,v])=>`<tr title="${esc(v.ps.map(p=>p.name).join(", "))}"><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${kw68(v.kw)}</td><td class="r">${won(v.amt)}</td></tr>`).join("")}</table>`:'<div class="hint">해당 현장 없음</div>'}
+ ${by["위치 미상"]?`<div class="hint" style="margin-top:6px">위치 미상 = 사업지 주소가 없고 현장명으로도 못 찾음: ${by["위치 미상"].ps.map(p=>esc(p.name)).join(", ")}</div>`:""}<div class="hint" style="margin-top:6px">점을 누르면 현장 정보 · 점 크기 = 용량</div>`}
+function renderMap68(){const el=$("map68");if(!el)return;const T=MAPT68.find(x=>x[0]===M68.tab)||MAPT68[0],list=projects.filter(T[2]);if(M68.sel&&!list.some(p=>p.id===M68.sel))M68.sel="";
+ const pts=[],seen={};const put=(p,g,sn,cap)=>{const k=g.lat+","+g.lon,i=seen[k]=(seen[k]||0)+1;let[x,y]=PX68(g.lon,g.lat).map(Number);if(i>1){const a=i*2.4,r=7*Math.sqrt(i-1);x+=r*Math.cos(a);y+=r*Math.sin(a)}pts.push({p,x,y,c:cls68(p),sn,cap})};
+ list.forEach(p=>{const ss=typeof sites!=="undefined"?sites.filter(z=>z.projectId===p.id):[],gs=ss.map(z=>({z,g:geo68(z.address||z.addr||"")||sub68([z.address||z.addr||"",z.name].join(" "))})).filter(x=>x.g);
+  if(ss.length>1&&gs.length){const cs=ss.reduce((a,z)=>a+(Number(z.capacity)||0),0);gs.forEach(x=>put(p,x.g,x.z.name,cs?Number(x.z.capacity)||0:(Number(p.capacity)||0)/ss.length));return}const g=geoP68(p);if(g)put(p,g,"",Number(p.capacity)||0)});
+ const mx=Math.max(1,...pts.map(o=>o.cap)),R=o=>4.5+7*Math.sqrt(o.cap/mx);pts.sort((a,b)=>R(b)-R(a));
+ const lab=["서울","경기","강원","충북","충남","전북","전남","경북","경남","제주"].map(k=>{const[x,y]=PX68(SIDO68[k][1]+(k==="경기"?0.25:0),SIDO68[k][0]+(k==="경기"?0.2:0));return`<text x="${x}" y="${y}" class="mp68-lb">${k}</text>`}).join("");
+ const leg=M68.tab==="all"?Object.entries(MAPC68).filter(([k])=>k!=="done").map(([k,v])=>`<span><i style="background:${v[1]}"></i>${v[0]} ${list.filter(p=>cls68(p)===k).length}</span>`).join(""):"";
+ el.innerHTML=`<div class="mp68-top"><b>현장 지도</b><div class="mp68-tabs">${MAPT68.map(t=>`<button class="${t[0]===M68.tab?"on":""}" onclick="mapTab68('${t[0]}')">${t[1]} <em>${projects.filter(t[2]).length}</em></button>`).join("")}</div><span class="mp68-leg">${leg}</span></div>
+ <div class="mp68-body"><div class="mp68-map"><svg viewBox="0 0 470 520" role="img" aria-label="현장 지도"><g class="mp68-land"><polygon points="${ptsS68(KR68)}"/>${ISL68.map(l=>`<polygon points="${ptsS68(l)}"/>`).join("")}<circle cx="${PX68(130.87,37.5)[0]}" cy="${PX68(130.87,37.5)[1]}" r="4"/></g>${lab}
+ ${pts.map(o=>`<g class="mp68-pt ${o.p.id===M68.sel?"sel":""}" onclick="mapSel68('${o.p.id}')"><title>${esc(o.p.name)}${o.sn?" · "+esc(o.sn):""} · ${kw68(o.cap)} · ${MAPC68[o.c][0]}</title><circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${R(o).toFixed(1)}" fill="${MAPC68[o.c][1]}"/></g>`).join("")}
+ ${M68.sel?(l=>l.map((o,i)=>`<text x="${(o.x+R(o)+4).toFixed(1)}" y="${(o.y+4).toFixed(1)}" class="mp68-sl">${esc(l.length>1?o.sn:(o.p.short||o.p.name))}</text>`).join(""))(pts.filter(o=>o.p.id===M68.sel)):""}</svg></div>
+ <div class="mp68-side">${mapSide68(list,pts)}</div></div>`}
+// 사업부 현황(관리자용) 화면에만 — mgr.js 가 renderHome 뒤에 h57 을 그리므로 그 다음에 끼움
+function place68(){const m=document.querySelector("#h57 .m59");let el=$("map68");if(!m){if(el)el.remove();return}if(!el){el=document.createElement("div");el.id="map68";el.className="panel m59-p mp68"}
+ const ps=[...m.querySelectorAll(":scope > .m59-p")],at=ps.find(x=>/현장별 현황/.test((x.querySelector(".m59-h b")||{}).textContent||""))||ps[ps.length-1];if(at){if(at.nextElementSibling!==el)at.after(el)}else m.appendChild(el);renderMap68()}
+{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);setTimeout(()=>{try{place68()}catch(e){console.error("[map68]",e)}},0);return r}}
+function v68Init(){try{if($("v68css"))return;const st=document.createElement("style");st.id="v68css";st.textContent=`
+table.bg68-t{width:100%;border-collapse:collapse;font-size:12.5px}table.bg68-t td,table.bg68-t th{padding:5px 8px!important;border:0!important;border-bottom:1px solid var(--border)!important;text-align:left!important}table.bg68-t .r{text-align:right!important;font-variant-numeric:tabular-nums}table.bg68-t td.o{color:var(--text-faint)}table.bg68-t td.chg{color:var(--accent);font-weight:600}table.bg68-t tr.tot td{font-weight:700;border-bottom:0!important}
+.mp68.panel{padding:14px 16px}
+.mp68-top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:10px}.mp68-top>b{font-size:15px}
+.mp68-tabs{display:flex;gap:2px;background:var(--bg-elev2);border-radius:9px;padding:3px}.mp68-tabs button{font:inherit;font-size:12.5px;border:0;background:transparent;color:var(--text-dim);padding:5px 12px;border-radius:7px;cursor:pointer}.mp68-tabs button em{font-style:normal;font-weight:700;margin-left:2px}.mp68-tabs button.on{background:var(--bg-elev);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.mp68-leg{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--text-dim)}.mp68-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.mp68-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.mp68-map svg{width:100%;max-height:560px;display:block}.mp68-land polygon,.mp68-land circle{fill:var(--bg-elev2);stroke:var(--border-strong);stroke-width:1;stroke-linejoin:round}
+.mp68-lb{font-size:11px;fill:var(--text-faint);text-anchor:middle;pointer-events:none;font-weight:600;letter-spacing:.5px}
+.mp68-pt{cursor:pointer}.mp68-pt circle{fill-opacity:.82;stroke:var(--bg-elev);stroke-width:1.5;transition:fill-opacity .15s}.mp68-pt:hover circle{fill-opacity:1}.mp68-pt.sel circle{fill-opacity:1;stroke:var(--text);stroke-width:2.5}
+.mp68-sl{font-size:12px;font-weight:700;fill:var(--text);paint-order:stroke;stroke:var(--bg-elev);stroke-width:3px;pointer-events:none}
+.mp68-side{border-left:1px solid var(--border);padding-left:16px;min-width:0;font-size:12.5px}
+.mp68-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.mp68-sum div{background:var(--bg-elev2);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.mp68-sum span{font-size:11.5px;color:var(--text-dim)}.mp68-sum b{font-size:15px;font-variant-numeric:tabular-nums}
+table.mp68-rg,table.mp68-kv{width:100%;border-collapse:collapse}table.mp68-rg td,table.mp68-rg th,table.mp68-kv td,table.mp68-kv th{padding:5px 6px!important;border:0!important;border-bottom:1px solid var(--border)!important;text-align:left!important;font-size:12.5px;background:transparent!important}table.mp68-rg .r{text-align:right!important;font-variant-numeric:tabular-nums}table.mp68-rg th{color:var(--text-dim);font-weight:600}
+table.mp68-kv th{color:var(--text-dim);font-weight:500;width:92px;white-space:nowrap;vertical-align:top}
+.mp68-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mp68-tag{margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.mp68-nm{font-size:15px;font-weight:700;margin-bottom:6px}.mp68-st{margin-top:8px;padding:8px 10px;background:var(--bg-elev2);border-radius:8px;font-size:12px;color:var(--text-dim)}
+@media(max-width:900px){.mp68-body{grid-template-columns:1fr}.mp68-side{border-left:0;padding-left:0;border-top:1px solid var(--border);padding-top:12px}.mp68-leg{margin-left:0}}`;document.head.appendChild(st)}catch(e){console.error(e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
