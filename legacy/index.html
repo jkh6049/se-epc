@@ -9182,9 +9182,136 @@ function v69Init(){try{if($("v69css"))return;const st=document.createElement("st
 .mp68-sz{display:flex;align-items:center;gap:8px}.mp68-sz circle.s{fill:var(--text-faint);fill-opacity:.5}
 @media(max-width:900px){.mp68-body{grid-template-columns:1fr!important}.mp68-map{height:480px}}`;document.head.appendChild(st)}catch(e){console.error(e)}}
 
+// ===================== 2026-11-25 v70 — 업로드 때 구분(공공 입찰/민간) 선택 · ERP 양식(실행예산·전표) 받기 · 전표 탭 ERP 업로드·수기 전표 · 공정표 양식 · 지도 사업장 묶음 =====================
+const BIZ70=[["pub","공공 · 입찰"],["pri","민간 · 직접 수행"],["ptn","민간 · 파트너 수행"]];
+function setBiz70(p,k){if(!p||!k)return;let tags=String(p.tags||"").split(/[,\s]+/).filter(t=>t&&t!=="공공"&&t!=="민간");
+ if(k==="pub"){p.source="입찰";tags.unshift("공공");if(p.mode==="partner")p.mode=""}else{if(p.source==="입찰")p.source=L("sources").includes("영업")?"영업":"기타";tags.unshift("민간");if(k==="ptn")p.mode="partner";else if(p.mode==="partner")p.mode=""}
+ p.tags=tags.join(" ");const e=erpLinkOf(p);if(e)erpMut30(e.id,x=>{x.kind=k==="pub"?"입찰":"민간"})}
+{const _p=xlPrev66;xlPrev66=function(){_p.apply(this,arguments);try{const els=[...document.querySelectorAll("#xl66Prev .xl66-row:not(.xl69-miss)")];
+ X66.rows.forEach((r,i)=>{const el=els[i],h=el&&el.querySelector(".xl66-rh"),b=h&&h.querySelector(".xl66-b");if(!b)return;const p=r.pid?proj(r.pid):null;if(!r.bizSet)r.biz=p?bizOf(p).k:"";
+  b.insertAdjacentHTML("beforebegin",`<select class="ms-in xl70-biz ${!r.biz?"need":""}" title="엑셀에 없는 값 — 올릴 때 고름" onchange="X66.rows[${i}].biz=this.value;X66.rows[${i}].bizSet=1;this.classList.toggle('need',!this.value)"><option value="">구분 선택</option>${BIZ70.map(([k,l])=>`<option value="${k}" ${r.biz===k?"selected":""}>${l}</option>`).join("")}</select>`)})}catch(e){console.error(e)}}}
+{const _g=xlGo66;xlGo66=async function(){const R=(X66&&X66.rows||[]).filter(r=>r.on&&!r.biz);if(R.length){toast(`구분(공공 입찰 / 민간)을 골라 주세요: ${R.map(r=>r.s.sheet).join(", ")}`);document.querySelectorAll("#xl66Prev .xl70-biz.need").forEach(x=>x.classList.add("flash"));return}return _g.apply(this,arguments)}}
+{const _a=apply66;apply66=function(p,s){const r=_a.apply(this,arguments);try{const row=X66&&X66.rows&&X66.rows.find(x=>x.s===s);if(row&&row.biz)setBiz70(r,row.biz)}catch(e){console.error(e)}return r}}
+
+// ---- 공통: 양식 시트 만들기
+function ws70(aoa,cols,pct){const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=cols.map(w=>({wch:w}));if(pct){const R=XLSX.utils.decode_range(ws["!ref"]);for(let r=R.s.r;r<=R.e.r;r++)for(let c=R.s.c;c<=R.e.c;c++){const k=XLSX.utils.encode_cell({r,c});if(ws[k]&&pct(r,c)&&typeof ws[k].v==="number")ws[k].z="0.0%"}}return ws}
+const ymd70=()=>todayStr().slice(2).replace(/-/g,"");
+
+// ---- 실행예산 양식 (ERP [실행예산대비실적] 왼쪽 '실행예산' 표와 같은 열)
+function bgTpl70(pid){const p=proj(pid);if(!p)return;if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패");return}const e=erpLinkOf(p),rows=(p.budget&&p.budget.rows68)||(e&&e.budgetRows)||[],tot=rows.reduce((a,r)=>a+(Number(r.amt)||0),0);
+ const A=[["실행예산 — ERP [실행예산대비실적] 왼쪽 '실행예산' 표와 같은 열"],["프로젝트",p.name,"","프로젝트코드",(e&&e.code)||p.code||""],["계약금액",Number(p.amount)||""],
+  ["※ ERP 화면의 '실행예산' 표를 복사해 아래 머리글 밑에 붙여넣기 · 비목은 묶음 첫 줄만 있어도 됨 · [합 계] 줄은 읽지 않음 · 다시 올리면 이 현장 실행예산이 이 파일 기준으로 바뀜"],[],
+  ["비목","공종명","품명","단위","수량","금액","금액(₩)","비고사항"],["[합 계]","","","","",tot||"",tot||"",""],
+  ...rows.map((r,i)=>[i&&rows[i-1].biz===r.biz?"":r.biz||"",r.cat||"",r.item||"",r.unit||"",r.qty||"",Number(r.amt)||0,Number(r.amt)||0,r.note||""])];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws70(A,[10,16,30,7,9,16,16,36]),"실행예산");XLSX.writeFile(wb,`실행예산_${fn66(p.short||p.name)}_${ymd70()}.xlsx`)}
+{const _b=bgBar68;bgBar68=function(p){return _b.apply(this,arguments).replace(`<button class="btn btn-sm" onclick="bgOpen68('${p.id}')">`,`<button class="btn btn-secondary btn-sm" onclick="bgTpl70('${p.id}')" title="ERP 실행예산 표와 같은 열 · 지금 실행예산이 채워진 상태로 받음">양식 받기</button><button class="btn btn-sm" onclick="bgOpen68('${p.id}')">`)}}
+{const _o=bgOpen68;bgOpen68=function(pid){_o.apply(this,arguments);const d=$("bg68Drop");if(d)d.insertAdjacentHTML("afterend",`<div class="hint" style="margin-top:6px">양식이 없으면 <a href="#" onclick="bgTpl70('${pid}');return false">실행예산 양식 받기</a> (ERP 화면 '실행예산' 표와 같은 열)</div>`)}}
+
+// ---- 전표: 양식 받기 · ERP 전표 올리기(실적 + 미승인 원가) · 수기 전표 — 실적관리 › 전표·원가 분류와 같은 데이터
+const VNO70=/^\d{2}-\d{8}-\d{4}-\d{4}$/;
+function vchTpl70(pid){const p=proj(pid),e=erpLinkOf(p);if(!p||!e)return;if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패");return}
+ const sh=(un)=>{const V=(e.vouchers||[]).filter(v=>v.src!=="수기"&&v.src!=="지급결의"&&!!v.unappr===un).sort((a,b)=>String(a.biz).localeCompare(String(b.biz))||String(a.no).localeCompare(String(b.no))),tot=V.reduce((a,v)=>a+(Number(v.amt)||0),0);
+  return[[un?"미승인 원가 — ERP [실행예산대비실적] 오른쪽 아래 '미승인 원가' 표와 같은 열":"실적 (승인 전표) — ERP [실행예산대비실적] 오른쪽 '실적' 표와 같은 열"],["프로젝트",p.name,"","프로젝트코드",e.code||""],
+   ["※ ERP 화면의 표를 복사해 아래 머리글 밑에 붙여넣기 · 전표번호(01-20261028-0017-0001 형식)가 있는 줄만 읽음 · 다시 올리면 이 현장 ERP 전표가 이 파일 기준으로 바뀜 (수기 전표는 유지)"],[],
+   ["비목","전표번호","계정과목","금액","금액(₩)","적요"],["[합 계]","","",tot||"",tot||"",""],...V.map((v,i)=>[i&&V[i-1].biz===v.biz?"":v.biz||"",v.no,v.acc||"",Number(v.amt)||0,Number(v.amt)||0,v.memo||""])]};
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws70(sh(false),[10,24,26,16,16,44]),"실적");XLSX.utils.book_append_sheet(wb,ws70(sh(true),[10,24,26,16,16,44]),"미승인원가");XLSX.writeFile(wb,`전표_${fn66(p.short||p.name)}_${ymd70()}.xlsx`)}
+let V70=null;
+function vchUp70(pid){const p=proj(pid),e=erpLinkOf(p);if(!e)return;V70={pid};const u=e.vchUp70;
+ v15Modal(`<h2>ERP 전표 올리기 <span class="hint" style="font-size:13px;font-weight:400">${esc(p.name)}</span></h2>
+ <div class="hint" style="margin:-4px 0 10px">ERP [실행예산대비실적]의 '실적'·'미승인 원가' 표 (양식의 두 시트, 또는 한 시트에 두 표를 위아래로) · 전표번호가 있는 줄만 읽음 · 이 현장 ERP 전표를 파일 기준으로 바꾸고 공종 분류·원가 제외 표시는 같은 전표번호면 유지 · 수기 전표는 그대로 (같은 금액 ERP 전표가 들어오면 자동 대체)</div>
+ <label class="xl66-drop" id="vch70Drop"><input type="file" accept=".xlsx,.xlsm,.xls" onchange="vchFile70(this.files[0])"><b>엑셀 파일을 여기로 끌어다 놓거나 눌러서 선택</b><span class="hint" id="vch70Fn">.xlsx</span></label>
+ <div class="hint" style="margin-top:6px">양식이 없으면 <a href="#" onclick="vchTpl70('${pid}');return false">전표 양식 받기</a></div>
+ <div id="vch70Prev">${u?`<div class="xl66-last" style="margin-top:10px">현재 <b>${dt66(u.at)}</b>에 <b>${esc(u.who||"")}</b>이(가) <b>${esc(u.file||"")}</b>을(를) 업로드하였습니다.</div>`:""}</div>
+ <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">취소</button><button class="btn" id="vch70Go" disabled onclick="vchGo70()">반영</button></div>`,true);
+ const d=$("vch70Drop");["dragover","dragenter"].forEach(x=>d.addEventListener(x,ev=>{ev.preventDefault();d.classList.add("on")}));["dragleave","drop"].forEach(x=>d.addEventListener(x,ev=>{ev.preventDefault();d.classList.remove("on")}));d.addEventListener("drop",ev=>{const f=ev.dataTransfer&&ev.dataTransfer.files[0];if(f)vchFile70(f)})}
+function vchParse70(wb){const ap=[],un=[];wb.SheetNames.forEach(n=>{let mode=/미승인/.test(n)?"un":"ap",biz="";XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""}).forEach(r=>{const t=(r||[]).map(c=>String(c??"").trim()),vi=t.findIndex(c=>VNO70.test(c));
+  if(vi<0){if(!/미승인/.test(n)){if(t.some(c=>/미승인/.test(c)))mode="un";else if(t.some(c=>/^실\s*적$/.test(c)))mode="ap"}if(t.some(c=>/^비\s*목$/.test(c)))biz="";return}
+  if(vi>0&&t[vi-1]&&!/합\s*계/.test(t[vi-1]))biz=t[vi-1];const row=["",biz,...r.slice(vi)];(mode==="un"?un:ap).push(row)})});
+ const amt=r=>{const v=r[4];return typeof v==="number"?v:Number(String(v).replace(/[^\d.-]/g,""))||0};return{ap,un,sa:ap.reduce((a,r)=>a+amt(r),0),su:un.reduce((a,r)=>a+amt(r),0)}}
+async function vchFile70(f){if(!f)return;if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패");return}const p=proj(V70.pid),e=erpLinkOf(p);$("vch70Fn").textContent=f.name;
+ try{const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:"array"}),r=vchParse70(wb);Object.assign(V70,{file:f.name,buf,r});
+  const V=(e.vouchers||[]).filter(v=>v.src!=="수기"&&v.src!=="지급결의"),ca=V.filter(v=>!v.unappr),cu=V.filter(v=>v.unappr),S=a=>a.reduce((t,v)=>t+(Number(v.amt)||0),0),man=(e.vouchers||[]).filter(v=>v.src==="수기").length;
+  if(!r.ap.length&&!r.un.length){$("vch70Prev").innerHTML='<div class="xl66-err">전표번호(01-20261028-0017-0001 형식)가 있는 줄을 찾지 못함</div>';$("vch70Go").disabled=true;return}
+  $("vch70Prev").innerHTML=`<div class="xl66-row" style="margin-top:10px"><table class="bg68-t"><tr><th>구분</th><th class="r">지금</th><th class="r">파일</th></tr>
+   <tr><td>실적 (승인)</td><td class="r o">${ca.length}건 · ${n64(S(ca))}</td><td class="r">${r.ap.length}건 · ${n64(r.sa)}</td></tr><tr><td>미승인 원가</td><td class="r o">${cu.length}건 · ${n64(S(cu))}</td><td class="r">${r.un.length}건 · ${n64(r.su)}</td></tr></table>
+   <div class="hint">${man?`수기 전표 ${man}건은 그대로 둠 · `:""}${e.code?`프로젝트코드 ${esc(e.code)}`:'<span class="delay">ERP 프로젝트코드가 없음 — 실적관리에서 코드를 먼저 넣어야 반영 가능</span>'}</div></div>`;$("vch70Go").disabled=!e.code}
+ catch(x){console.error(x);$("vch70Prev").innerHTML=`<div class="xl66-err">파일을 읽지 못함: ${esc(x.message)}</div>`;$("vch70Go").disabled=true}}
+async function vchGo70(){const p=proj(V70.pid),e=erpLinkOf(p);if(!e||!e.code||!V70.r)return;const go=$("vch70Go");go.disabled=true;go.textContent="반영 중…";const who=meName()||"이름 미설정";
+ const A=await erpEnsureFrame();if(!A){toast("실적관리 화면을 불러오지 못함");go.disabled=false;go.textContent="반영";return}let fid="";
+ try{const r=await fetch("/api/xfile?name="+encodeURIComponent(V70.file)+"&who="+encodeURIComponent(who),{method:"POST",body:V70.buf});const j=await r.json().catch(()=>({}));if(j.ok)fid=j.fid}catch(x){}
+ const code=e.code,pre=rows=>rows.map(r=>{const x=r.slice();x[0]=code;return x});
+ const P=A.parseTemplate([{name:"3_승인전표",rows:[["프로젝트코드","비목","전표번호","계정과목","금액","금액(\\)","적요"],...pre(V70.r.ap)]},{name:"4_미승인원가",rows:[["프로젝트코드","비목","전표번호","계정과목","금액","금액(\\)","적요"],...pre(V70.r.un)]}]);
+ if(P.errs&&P.errs.length){alert("일부 줄을 읽지 못함:\n"+P.errs.slice(0,8).join("\n"))}
+ const db=A.getDB(),out=A.applyTemplate(db,P,todayStr()),ep=db.projects.find(x=>s70(x.code)===s70(code));
+ if(ep)ep.vchUp70={at:new Date().toISOString(),who,file:V70.file,fid,ap:V70.r.ap.length,un:V70.r.un.length};A.save();closeModal("v15Backdrop");renderDetail();
+ const m=(out[0]&&out[0].msgs||[]).filter(x=>x[0]==="ok").map(x=>x[1]).join(" · ");toast(`ERP 전표 반영 — 실적 ${V70.r.ap.length}건 · 미승인 ${V70.r.un.length}건${m?" · "+m:""}`)}
+const s70=v=>String(v||"").trim().toUpperCase();
+async function vchMan70(pid,no){const p=proj(pid),e=erpLinkOf(p);if(!e)return;const v=no?(e.vouchers||[]).find(x=>x.no===no&&x.src==="수기"):null;
+ const tags=[...new Set([...TAGS30,...(e.lines||[]).map(l=>l.cat)])],d=v||{date:todayStr(),biz:"외주비",acc:"",memo:"",amt:"",unappr:false,tag:"",tagManual:false,exclude:false};
+ v15Modal(`<h2>${v?"수기 전표 수정":"수기 전표 등록"} <span class="hint" style="font-size:13px;font-weight:400">${esc(p.name)}${v?" · "+esc(v.no):""}</span></h2>
+ <div class="hint" style="margin:-4px 0 12px">ERP에 아직 없는 전표만 · ERP 전표를 올릴 때 같은 금액·같은 비목·±45일 전표가 들어오면 그 전표로 자동 대체 (지정한 공종은 넘겨줌)</div>
+ <div class="form-grid"><div class="form-row"><label>구분</label><select id="vm70U"><option value="0" ${!d.unappr?"selected":""}>실적 (승인)</option><option value="1" ${d.unappr?"selected":""}>미승인 원가</option></select></div>
+ <div class="form-row"><label>일자</label><input type="date" id="vm70D" value="${esc(d.date)}"></div>
+ <div class="form-row"><label>비목</label><select id="vm70B">${["외주비","재료비","경비","노무비"].concat(d.biz&&!["외주비","재료비","경비","노무비"].includes(d.biz)?[d.biz]:[]).map(b=>`<option ${d.biz===b?"selected":""}>${esc(b)}</option>`).join("")}</select></div>
+ <div class="form-row"><label>금액 (원)</label><input id="vm70A" value="${d.amt?n64(d.amt):""}" placeholder="350만 · 1.2억 가능" style="text-align:right"></div>
+ <div class="form-row"><label>계정과목</label><input id="vm70C" value="${esc(d.acc||"")}" placeholder="(공)외주용역비(기자재)"></div>
+ <div class="form-row"><label>공종</label><select id="vm70T"><option value="">자동 분류</option>${tags.map(t=>`<option ${d.tagManual&&d.tag===t?"selected":""}>${esc(t)}</option>`).join("")}</select></div></div>
+ <div class="form-row"><label>적요</label><input id="vm70M" value="${esc(d.memo||"")}" placeholder="ERP 전표와 맞춰보는 기준 (예: 모듈 선급금 30%)"></div>
+ <label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="vm70X" ${d.exclude?"checked":""}> 원가 제외</label>
+ <div class="modal-actions">${v?`<button class="btn btn-secondary" style="margin-right:auto;color:var(--danger)" onclick="vchManDel70('${pid}','${esc(v.no)}')">삭제</button>`:""}<button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">취소</button><button class="btn" onclick="vchManSave70('${pid}','${v?esc(v.no):""}')">저장</button></div>`,true);setTimeout(()=>{const a=$("vm70A");if(a)a.focus()},50)}
+async function vchManSave70(pid,no){const p=proj(pid),e=erpLinkOf(p);if(!e)return;const date=$("vm70D").value,amt=parseWon($("vm70A").value),memo=$("vm70M").value.trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast("일자 입력");return}if(!amt||isNaN(amt)){toast("금액 입력");return}if(!memo){toast("적요 입력 (ERP 전표와 맞춰보는 기준)");return}
+ const A=await erpEnsureFrame(),W=$("erpFrame").contentWindow;if(!A||!W){toast("실적관리 화면을 불러오지 못함");return}const ep=A.getDB().projects.find(x=>x.id===e.id);if(!ep){toast("ERP 현장을 찾지 못함");return}ep.vouchers=ep.vouchers||[];
+ let v=no?ep.vouchers.find(x=>x.no===no&&x.src==="수기"):null;const tag=$("vm70T").value,d={date,ym:date.slice(0,7),biz:$("vm70B").value,acc:$("vm70C").value.trim(),memo,amt,unappr:$("vm70U").value==="1",exclude:$("vm70X").checked,src:"수기"};
+ if(v)Object.assign(v,d);else{v=Object.assign({no:typeof W.manNo==="function"?W.manNo(ep,date):"수기-"+date.replace(/-/g,"")+"-"+String(ep.vouchers.length+1).padStart(2,"0"),createdAt:new Date().toISOString(),by:meName()||""},d);ep.vouchers.push(v)}
+ v.splits=null;if(tag){v.tag=tag;v.tagManual=true;v.why="수동"}else{v.tagManual=false;try{W.retagV(v,ep)}catch(x){v.tag=v.tag||"미분류"}}
+ A.save();closeModal("v15Backdrop");renderDetail();toast(`${no?"수정":"등록"} · ${v.no} (${v.tag||"미분류"})`)}
+async function vchManDel70(pid,no){const p=proj(pid),e=erpLinkOf(p);if(!e||!confirm(no+" 수기 전표를 삭제하시겠습니까?"))return;const A=await erpEnsureFrame();if(!A)return;const ep=A.getDB().projects.find(x=>x.id===e.id);if(!ep)return;ep.vouchers=(ep.vouchers||[]).filter(v=>!(v.no===no&&v.src==="수기"));A.save();closeModal("v15Backdrop");renderDetail();toast("삭제됨")}
+{const _v=vchView30;vchView30=function(p){const h=_v.apply(this,arguments),e=erpLinkOf(p);if(!e)return h;const u=e.vchUp70,man=(e.vouchers||[]).filter(v=>v.src==="수기").length;
+ return`<div class="xl66-bar"><b>${u?"ERP 전표 원본":"ERP 전표"}</b>${u?`<span>${dt66(u.at)} · ${esc(u.who||"")} · ${esc(u.file||"")} <span class="hint">(실적 ${u.ap}건 · 미승인 ${u.un}건)</span></span>`:`<span class="hint">ERP [실행예산대비실적]의 실적·미승인 원가 표를 올리거나, ERP에 아직 없는 전표는 수기로 등록${e.importedAt?` · 마지막 ERP 통합 업로드 ${esc(String(e.importedAt).slice(0,10))}`:""}</span>`}
+ <span class="xl66-bt">${u&&u.fid?`<a class="btn btn-secondary btn-sm" href="/api/xfile?fid=${encodeURIComponent(u.fid)}">원본 받기</a>`:""}<button class="btn btn-secondary btn-sm" onclick="vchTpl70('${p.id}')" title="ERP 실적·미승인 원가 표와 같은 열 · 지금 전표가 채워진 상태로 받음">양식 받기</button><button class="btn btn-secondary btn-sm" onclick="vchMan70('${p.id}')">+ 수기 전표${man?` (${man})`:""}</button><button class="btn btn-sm" onclick="vchUp70('${p.id}')">ERP 전표 올리기</button></span></div>`+h}}
+{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),e=p&&erpLinkOf(p),c=$("dContent");if(e&&c&&detailTab==="vch"){(e.vouchers||[]).filter(v=>v.src==="수기").forEach(v=>{const k=vk30(v),i=c.querySelector(`input[onchange="vSel30('${k}',this.checked)"]`),tr=i&&i.closest("tr");if(tr&&tr.cells[4]&&!tr.querySelector(".vm70"))tr.cells[4].insertAdjacentHTML("beforeend",` <span class="badge st-wait vm70" title="화면에서 등록 (ERP 미반영)">수기</span> <button class="btn btn-secondary btn-sm vm70" onclick="vchMan70('${p.id}','${esc(v.no)}')">수정</button>`)})}}catch(x){console.error(x)}return r}}
+
+// ---- 공정표 양식 (엑셀 공정표 올리기가 읽는 형식: 연도 줄 · 'n월' 머리글 · 공종 줄 · '월 공정률' 줄)
+function schTpl70(pid){const p=proj(pid);if(!p)return;if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패");return}const ss=typeof sites!=="undefined"?sites.filter(z=>z.projectId===pid):[];
+ const mk=(o,title)=>{const sc=schedOf(o)||{},M=Object.keys(sc.months||{}).sort();let a=(M[0]||p.contractDate||todayStr()).slice(0,7),b=(M[M.length-1]||p.deadline||"").slice(0,7);if(!b||b<a){const d=new Date(a+"-01");d.setMonth(d.getMonth()+11);b=d.toISOString().slice(0,7)}
+  const ms=[];for(let d=new Date(a+"-01");d.toISOString().slice(0,7)<=b&&ms.length<48;d.setMonth(d.getMonth()+1))ms.push(d.toISOString().slice(0,7));
+  const yr=["","",""].concat(ms.map((m,i)=>i===0||m.slice(5)==="01"?m.slice(0,4)+"년":"")),hd=["구분","공종","가중치(%)"].concat(ms.map(m=>+m.slice(5)+"월"));
+  const rows=(sc.rows&&sc.rows.length?sc.rows.map(r=>[r.g||"",r.n||"",r.w==null?"":r.w]):[["설계·인허가","설계·인허가",""],["조달","모듈·인버터",""],["조달","구조물·수배전반",""],["시공","구조물 공사",""],["시공","전기 공사",""],["준공","사용전검사·준공",""]]).map(r=>r.concat(ms.map(()=>"")));
+  const d=todayStr().split("-");return[[`예상공정표 — ${title}`],[`작성일 ${d[0]}년 ${+d[1]}월 ${+d[2]}일`,"","※ 월 공정률 줄만 있어도 됨 · 공종 줄은 참고(가중치·월별 %) · 값은 % 숫자 (예: 5 = 5%) · 누계 줄은 읽지 않음"],yr,hd,...rows,
+   ["","월 공정률",""].concat(ms.map(m=>sc.months&&sc.months[m]!=null?sc.months[m]:"")),["","누계",""].concat(ms.map((m,i)=>{const v=ms.slice(0,i+1).reduce((t,x)=>t+(Number(sc.months&&sc.months[x])||0),0);return sc.months&&Object.keys(sc.months).length?v:""}))]};
+ const wb=XLSX.utils.book_new(),pf=(aoa)=>(r,c)=>c>=3&&r>=aoa.length-2;
+ if(ss.length>1)ss.forEach(z=>{const a=mk(z,`${p.name} · ${z.name}`);XLSX.utils.book_append_sheet(wb,ws70(a,[12,22,10].concat(Array(60).fill(7))),String(z.name||"사이트").replace(/[\[\]:*?\/\\]/g," ").slice(0,31))});
+ else{const a=mk(p,p.name);XLSX.utils.book_append_sheet(wb,ws70(a,[12,22,10].concat(Array(60).fill(7))),"공정표")}
+ XLSX.writeFile(wb,`공정표_${fn66(p.short||p.name)}_${ymd70()}.xlsx`)}
+{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c)c.querySelectorAll(`button[onclick="$('sch20f').click()"],button[onclick="$('sch24f').click()"]`).forEach(b=>{if(b.previousElementSibling&&b.previousElementSibling.classList.contains("sch70"))return;b.insertAdjacentHTML("beforebegin",`<button class="btn btn-sm btn-secondary sch70" onclick="schTpl70('${p.id}')" title="엑셀 공정표 올리기가 읽는 양식 (지금 공정률이 채워진 상태)">공정표 양식 받기</button>`)})}catch(x){console.error(x)}return r}}
+
+// ---- 지도: 사업장이 여러 곳인 현장 = 카드 1장 + 사업장마다 선 · 사업장 점은 작게(테두리)
+{const _rm=renderMap68;renderMap68=function(){_rm.apply(this,arguments);try{const box=$("mp68Box");if(!box)return;const P=M68.pts||[],G=[];P.forEach((o,i)=>{let g=G.find(x=>x.p===o.p);if(!g){g={p:o.p,c:o.c,ix:[],cap:0};G.push(g)}g.ix.push(i);g.cap+=o.cap});M68.grp=G;
+ G.forEach(g=>{if(g.ix.length>1)g.ix.forEach(i=>{const e=box.querySelector(`.mp68-pt[data-i="${i}"]`);if(e){e.classList.add("ms70");const c=e.querySelector("circle");c.dataset.r="4.2";c.setAttribute("r","4.2")}})});
+ const cw=box.querySelector(".mp68-cards");if(cw&&M68.cards)cw.innerHTML=G.map((g,k)=>`<div class="mp68-cd ${g.p.id===M68.sel?"sel":""}" data-g="${k}" style="--c:${MAPC68[g.c][1]}" onclick="mapSel68('${g.p.id}')" onmouseenter="mapHi70(${k},1)" onmouseleave="mapHi70(${k},0)"><b>${esc(g.p.short||g.p.name)}</b><span>${g.ix.length>1?`사업장 ${g.ix.length}곳 · `:""}${kw68(g.ix.length>1?(Number(g.p.capacity)||g.cap):g.cap)} · ${esc(stageName(g.p.stage)||"")}</span></div>`).join("");mapApply68()}catch(e){console.error(e)}}}
+function mapHi70(k,on){const g=(M68.grp||[])[k];if(!g)return;g.ix.forEach(i=>{const e=document.querySelector(`#map68 .mp68-pt[data-i="${i}"]`);if(e)e.classList.toggle("hi",!!on)});document.querySelectorAll(`#map68 .mp68-ln [data-g="${k}"]`).forEach(x=>x.classList.toggle("hi",!!on))}
+mapCardsLay68=function(){const box=$("mp68Box"),g=$("mp68g"),ln=box&&box.querySelector(".mp68-ln");if(!box||!g||!ln)return;const R=box.getBoundingClientRect(),W=R.width,H=R.height,M=g.getScreenCTM();if(!M)return;
+ const cds=[...box.querySelectorAll(".mp68-cd")],G=M68.grp||[];if(!cds.length||W<620||!G.length){ln.innerHTML="";cds.forEach(c=>c.style.display="none");return}
+ const cw=Math.min(190,Math.max(140,W*0.2)),ch=38,gap=6,cap=Math.floor((H-16)/(ch+gap));
+ const it=G.map((gr,k)=>{const ps=gr.ix.map(i=>{const o=M68.pts[i];return{i,o,px:o.x*M.a+M.e-R.left,py:o.y*M.d+M.f-R.top}}).filter(x=>x.px>4&&x.px<W-4&&x.py>4&&x.py<H-4);if(!ps.length)return null;
+  return{k,gr,ps,px:ps.reduce((a,x)=>a+x.px,0)/ps.length,py:ps.reduce((a,x)=>a+x.py,0)/ps.length}}).filter(Boolean);
+ const Lf=[],Rt=[];it.forEach(x=>(x.px<W*0.47?Lf:Rt).push(x));
+ const fit=A=>{A.sort((a,b)=>b.gr.cap-a.gr.cap);const keep=A.slice(0,cap);keep.sort((a,b)=>a.py-b.py);let y=8;keep.forEach(x=>{x.y=Math.max(x.py-ch/2,y);y=x.y+ch+gap});let lim=H-8;for(let j=keep.length-1;j>=0;j--){if(keep[j].y+ch>lim)keep[j].y=lim-ch;lim=keep[j].y-gap}return keep};
+ const show=new Map();fit(Lf).forEach(x=>show.set(x.k,Object.assign(x,{x:12,side:"l"})));fit(Rt).forEach(x=>show.set(x.k,Object.assign(x,{x:W-12-cw,side:"r"})));
+ let paths="";cds.forEach(c=>{const s=show.get(+c.dataset.g);if(!s){c.style.display="none";return}c.style.display="";c.style.width=cw+"px";c.style.left=s.x+"px";c.style.top=s.y+"px";
+  const sx=s.side==="l"?s.x+cw:s.x,sy=s.y+ch/2,ex=s.side==="l"?sx+14:sx-14,col=MAPC68[s.gr.c][1],sel=s.gr.p.id===M68.sel?"sel":"";
+  s.ps.forEach(q=>{paths+=`<path data-g="${s.k}" class="${sel}" d="M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${sy.toFixed(1)} L${q.px.toFixed(1)} ${q.py.toFixed(1)}" stroke="${col}"/><circle data-g="${s.k}" cx="${q.px.toFixed(1)}" cy="${q.py.toFixed(1)}" r="2" fill="${col}"/>`})});ln.innerHTML=paths};
+// 시트명이 같은 현장이 여럿이면 종료되지 않은 현장 우선
+{const _t=xlTarget66;xlTarget66=function(s){const r=_t.apply(this,arguments);if(r&&isClosed(proj(r.id))){const alt=projects.find(p=>!isClosed(p)&&p.xl66&&p.xl66.sheet===s.sheet&&N66(p.name)===N66(s.ov.name))||projects.find(p=>!isClosed(p)&&p.xl66&&p.xl66.sheet===s.sheet);if(alt)return{id:alt.id,how:"시트명"}}return r}}
+function v70Init(){try{if($("v70css"))return;const st=document.createElement("style");st.id="v70css";st.textContent=`
+.xl70-biz{width:auto!important;max-width:170px;font-size:12.5px}.xl70-biz.need{border-color:var(--danger)!important;color:var(--danger)}.xl70-biz.flash{animation:xl70f .5s 2}@keyframes xl70f{50%{box-shadow:0 0 0 3px var(--danger-dim)}}
+.mp68-pt.ms70 circle{stroke:var(--text);stroke-width:1.5;fill-opacity:.95}
+.mp68-ln path[data-g]{fill:none}`;document.head.appendChild(st)}catch(e){console.error(e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
