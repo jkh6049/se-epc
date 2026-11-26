@@ -10350,9 +10350,135 @@ function v89Init(){try{if($("v89css"))return;const st=document.createElement("st
 .sf89{margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bg-elev2);color:var(--text-dim)}.sf89.s1{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}.sf89.s2{color:#16a34a;background:color-mix(in srgb,#16a34a 12%,transparent)}
 .i86 .i86-mi{margin:0;font-size:12px;gap:4px 12px}.ty86.mat,.ty86.permit,.ty86.civil{background:#d97706}`;document.head.appendChild(st)}catch(e){console.error(e)}}
 
+// ===================== v90 O&M 하자 조치계획·일정표 (발전소 상세 탭) =====================
+// 발전소(plants) 기록 안에 fix90 = {date, items[], notes[]} 로 저장 → 기존 동기화·변경 이력 그대로
+// 양식 = 이원호 조치계획 (No·구분·하자 내용·발생·지적 시기·조치 주체·처리 방법·조치 일정·상태·비고) + 금액·비용 부담·일정표 묶음·시작/종료일
+const FXS90=["예정","진행","완료"],FXP90=["미정","당사","시공사(하자)","제조·납품사(하자)","발주처","보험"];
+const FXN90=["※ 일정 미확정 항목은 확정 즉시 별도 통보 예정","※ 현장 작업 시 작업계획서·위험성평가표 사전 제출 및 출입 승인 협조 요청","※ 업체별 현장 방문은 최소 1일 전 통보 예정"];
+let fxV90="list",fxAll90=true;
+function fxGet90(pl){return pl.fix90||{date:"",items:[],notes:FXN90.slice()}}
+function fxMut90(pl){if(!pl.fix90)pl.fix90={date:todayStr(),items:[],notes:FXN90.slice()};return pl.fix90}
+function fxNoK90(n){return String(n||"").split(/[^0-9]+/).filter(Boolean).map(x=>x.padStart(4,"0")).join(".")||"9999"}
+function fxSort90(L){return L.slice().sort((a,b)=>fxNoK90(a.no).localeCompare(fxNoK90(b.no)))}
+const fxW90=v=>v?Math.round(Number(v)).toLocaleString("ko-KR"):"";
+// 일정 글 → 날짜 (26.05.11~05.15 / 26.10.13~10.14 / 26.12월 중 / 27.04월 / 26.09.10)
+function fxDt90(t){t=String(t||"");const Y=y=>2000+ +y,P=n=>String(n).padStart(2,"0"),L=(y,m)=>new Date(y,m,0).getDate();let m;
+ if(m=t.match(/(\d{2})\.(\d{1,2})\.(\d{1,2})\s*~\s*(?:(\d{2})\.)?(\d{1,2})\.(\d{1,2})/)){const y=Y(m[1]);return[`${y}-${P(m[2])}-${P(m[3])}`,`${m[4]?Y(m[4]):y}-${P(m[5])}-${P(m[6])}`]}
+ if(m=t.match(/(\d{2})\.(\d{1,2})\s*월/)){const y=Y(m[1]),mo=+m[2];return[`${y}-${P(mo)}-01`,`${y}-${P(mo)}-${L(y,mo)}`]}
+ if(m=t.match(/(\d{2})\.(\d{1,2})\.(\d{1,2})/)){const d=`${Y(m[1])}-${P(m[2])}-${P(m[3])}`;return[d,d]}
+ return null}
+function fxSum90(F){const L=F.items,c=s=>L.filter(x=>(x.st||"예정")===s).length,A=L.reduce((s,x)=>s+(Number(x.amt)||0),0),O=L.filter(x=>x.pay==="당사").reduce((s,x)=>s+(Number(x.amt)||0),0);
+ const P={};L.forEach(x=>{const a=Number(x.amt)||0;if(a){const k=x.pay&&x.pay!=="미정"?x.pay:"부담 미정";P[k]=(P[k]||0)+a}});const pt=Object.entries(P).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+fxW90(v)).join(" · ");
+ return{n:L.length,done:c("완료"),ing:c("진행"),plan:c("예정"),A,O,pt,txt:`총 ${L.length}건 : 완료 ${c("완료")}건 · 진행 ${c("진행")}건 · 예정 ${c("예정")}건`}}
+// 일정표 열: 작성일 달의 주(월~금) + 다음 4개월
+function fxCols90(base){const b=new Date((base||todayStr())+"T00:00:00"),y=b.getFullYear(),mo=b.getMonth(),P=n=>String(n).padStart(2,"0"),f=d=>`${d.getFullYear()}-${P(d.getMonth()+1)}-${P(d.getDate())}`,md=d=>`${P(d.getMonth()+1)}.${P(d.getDate())}`;
+ const first=new Date(y,mo,1),last=new Date(y,mo+1,0),C=[];let s=new Date(first);s.setDate(s.getDate()-((s.getDay()+6)%7));let k=1;
+ while(s<=last){const e=new Date(s);e.setDate(e.getDate()+4);const ee=e>last?last:e;if(ee>=first)C.push({l:`${mo+1}월 ${k++}주`,s2:`(${md(s)}~${md(ee)})`,a:f(s),b:f(ee)});s.setDate(s.getDate()+7)}
+ for(let i=1;i<=4;i++){const a=new Date(y,mo+i,1),z=new Date(y,mo+i+1,0);C.push({l:`${String(a.getFullYear()).slice(2)}.${P(a.getMonth()+1)}`,s2:"",a:f(a),b:f(z)})}return C}
+function fxRows90(F){const G=new Map();fxSort90(F.items).filter(x=>(x.st||"예정")!=="완료").forEach(x=>{const k=(x.who||"-")+"|"+(x.grp||("#"+x.id));if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
+ return[...G.values()].map(L=>{const fr=L.map(x=>x.from).filter(Boolean).sort(),to=L.map(x=>x.to||x.from).filter(Boolean).sort();const pl=[...new Set(L.map(x=>x.plan).filter(Boolean))];
+  return{nos:L.map(x=>x.no).join(" · "),t:L[0].grp||L[0].body||"",who:L[0].who||"-",a:fr[0]||"",b:to[to.length-1]||"",plan:pl.length>1?pl[0]:(pl[0]||""),amt:L.reduce((s,x)=>s+(Number(x.amt)||0),0)}})}
+function fxChip90(s){s=s||"예정";return`<span class="fx90s ${s==="완료"?"d":s==="진행"?"i":"p"}">${s}</span>`}
+function fxHtml90(pl){const F=fxGet90(pl),S=fxSum90(F),L=fxSort90(F.items).filter(x=>fxAll90||(x.st||"예정")!=="완료");
+ const top=`<div class="fx90-h"><div><b>${esc(pl.name)} 하자 조치계획 및 일정표</b><div class="hint">작성일 <input type="date" class="fx90d" value="${F.date||""}" onchange="fxDate90('${pl.id}',this.value)"> · ${S.txt}${S.A?` · 견적·비용 합계 <b>${fxW90(S.A)}원</b> (${esc(S.pt)})`:""}</div></div>
+  <div class="fx90-b"><span class="seg90"><button class="${fxV90==="list"?"on":""}" onclick="fxV90='list';renderPlantDetail()">조치계획</button><button class="${fxV90==="gantt"?"on":""}" onclick="fxV90='gantt';renderPlantDetail()">일정표</button></span>
+  <button class="btn btn-sm" onclick="fxEd90('${pl.id}')">+ 항목</button><button class="btn btn-secondary btn-sm" onclick="fxImp90('${pl.id}')" title="조치계획 엑셀(No·구분·하자 내용… 머리줄)을 읽어 항목으로 등록 · 같은 No는 금액·부담·날짜 유지">엑셀 불러오기</button><button class="btn btn-secondary btn-sm" onclick="fxXls90('${pl.id}')" title="조치계획 + 일정표 2개 시트">엑셀 다운로드</button></div></div>`;
+ if(fxV90==="gantt"){const C=fxCols90(F.date),R=fxRows90(F);
+  return top+`<div class="fx90-lg hint"><span class="fx90-bar"></span> 조치 예정 기간 &nbsp; □ 일정 확정 시 통보 · 완료 항목 제외 · 같은 조치 주체 + 같은 '일정표 묶음'은 한 줄 · 날짜는 항목의 시작/종료일 (일정 글에서 자동)</div>
+  <div style="overflow-x:auto"><table class="fx90-g"><tr><th>No</th><th>항목</th><th>조치 주체</th>${C.map(c=>`<th class="c">${c.l}${c.s2?`<br><span class="hint">${c.s2}</span>`:""}</th>`).join("")}<th>일정</th></tr>
+  ${R.map(r=>`<tr><td class="nw">${esc(r.nos)}</td><td>${esc(r.t)}</td><td class="nw">${esc(r.who)}</td>${C.map(c=>`<td class="c">${r.a&&r.a<=c.b&&(r.b||r.a)>=c.a?'<span class="fx90-bar"></span>':""}</td>`).join("")}<td>${r.a?"":"□ "}${esc(r.plan||"-")}</td></tr>`).join("")||`<tr><td colspan="${C.length+4}" class="empty">미완료 항목 없음</td></tr>`}</table></div>
+  <div class="form-row" style="margin-top:10px"><label>하단 안내 문구 (엑셀 일정표 아래에 들어감)</label><textarea rows="3" onchange="fxNotes90('${pl.id}',this.value)">${esc((F.notes||[]).join("\n"))}</textarea></div>`}
+ return top+`<div class="fx90-f"><label class="hint"><input type="checkbox" ${fxAll90?"":"checked"} onchange="fxAll90=!this.checked;renderPlantDetail()"> 완료 숨기기</label></div>
+ <div style="overflow-x:auto"><table class="fx90-t"><tr><th>No</th><th>구분</th><th>하자 내용</th><th>발생·지적 시기</th><th>조치 주체</th><th>처리 방법</th><th>조치 일정</th><th>상태</th><th class="r">견적·비용(원)</th><th>비용 부담</th><th>비고</th></tr>
+ ${L.map(x=>`<tr class="clickable" onclick="fxEd90('${pl.id}','${x.id}')"><td class="nw">${esc(x.no||"")}</td><td class="nw">${esc(x.cat||"")}</td><td>${esc(x.body||"")}</td><td class="nw">${esc(x.found||"-")}</td><td class="nw">${esc(x.who||"-")}</td><td>${esc(x.how||"")}</td><td>${esc(x.plan||"")}${x.from?`<div class="hint">${x.from.slice(2).replace(/-/g,".")}${x.to&&x.to!==x.from?"~"+x.to.slice(5).replace("-","."):""}</div>`:""}</td><td>${fxChip90(x.st)}</td><td class="r"><span class="nw">${fxW90(x.amt)||'<span class="hint">-</span>'}</span>${x.qf?`<div class="hint" style="text-align:left">${esc(x.qf)}</div>`:""}</td><td class="nw">${x.amt||x.pay&&x.pay!=="미정"?esc(x.pay||"미정"):'<span class="hint">-</span>'}</td><td>${esc(x.note||"")}</td></tr>`).join("")||`<tr><td colspan="11" class="empty">항목 없음 — '+ 항목' 또는 '엑셀 불러오기'</td></tr>`}
+ ${S.A?`<tr class="fx90-sum"><td colspan="8">합계</td><td class="r nw">${fxW90(S.A)}</td><td colspan="2" class="hint">${esc(S.pt)}</td></tr>`:""}</table></div>`}
+function fxDate90(pid,v){const pl=plant(pid);if(!pl)return;fxMut90(pl).date=v;save();renderPlantDetail()}
+function fxNotes90(pid,v){const pl=plant(pid);if(!pl)return;fxMut90(pl).notes=v.split("\n").map(s=>s.trim()).filter(Boolean);save();toast("안내 문구 저장")}
+function fxEd90(pid,id){const pl=plant(pid);if(!pl)return;const F=fxGet90(pl),x=id?F.items.find(y=>y.id===id):{st:"예정",pay:"미정"};if(!x)return;
+ const dl=(n,k)=>`<datalist id="${n}">${[...new Set(F.items.map(y=>y[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
+ v15Modal(`<h2>${id?"조치 항목 수정":"조치 항목 추가"} <span class="hint" style="font-size:13px;font-weight:400">${esc(pl.name)}</span></h2>${dl("fx90dc","cat")}${dl("fx90dw","who")}${dl("fx90dg","grp")}
+ <div class="form-grid3"><div class="form-row"><label>No</label><input id="fx_no" value="${esc(x.no||"")}" placeholder="예: 8-13"></div><div class="form-row"><label>구분</label><input id="fx_cat" list="fx90dc" value="${esc(x.cat||"")}" placeholder="인버터·모듈·수상…"></div><div class="form-row"><label>상태</label><select id="fx_st">${FXS90.map(s=>`<option ${(x.st||"예정")===s?"selected":""}>${s}</option>`).join("")}</select></div></div>
+ <div class="form-row"><label>하자 내용 *</label><textarea id="fx_body" rows="2">${esc(x.body||"")}</textarea></div>
+ <div class="form-grid"><div class="form-row"><label>발생·지적 시기</label><input id="fx_found" value="${esc(x.found||"")}" placeholder="26.09.22 / 25.11 연차점검"></div><div class="form-row"><label>조치 주체</label><input id="fx_who" list="fx90dw" value="${esc(x.who||"")}"></div></div>
+ <div class="form-row"><label>처리 방법</label><textarea id="fx_how" rows="2">${esc(x.how||"")}</textarea></div>
+ <div class="form-row"><label>조치 일정</label><input id="fx_plan" value="${esc(x.plan||"")}" placeholder="26.12월 중 / 26.05.11~05.15 조치 완료 / 협의 후 일정 통보" oninput="fxAuto90()"></div>
+ <div class="form-grid3"><div class="form-row"><label>시작일 <span class="hint">일정표 막대</span></label><input type="date" id="fx_from" value="${x.from||""}" onchange="this.dataset.m=1"></div><div class="form-row"><label>종료일</label><input type="date" id="fx_to" value="${x.to||""}" onchange="this.dataset.m=1"></div><div class="form-row"><label>일정표 묶음 <span class="hint">같은 주체끼리 한 줄</span></label><input id="fx_grp" list="fx90dg" value="${esc(x.grp||"")}" placeholder="비우면 항목별 한 줄"></div></div>
+ <div class="fx90-q"><div class="fx90-ql">비용 <span class="hint">견적을 받으면 적기 · 금액은 VAT 별도</span></div><div class="form-grid3"><div class="form-row"><label>견적·비용 금액 (원)</label><input id="fx_amt" inputmode="numeric" value="${fxW90(x.amt)}" placeholder="예: 12,000,000 / 1200만"></div><div class="form-row"><label>견적 내용 <span class="hint">업체·일자·범위</span></label><input id="fx_qf" value="${esc(x.qf||"")}" placeholder="예: 윌링스 26.11.20 견적 (Power Stack 18EA)"></div><div class="form-row"><label>비용 부담 주체</label><input id="fx_pay" list="fx90dp" value="${esc(x.pay&&x.pay!=="미정"?x.pay:"")}" placeholder="당사 / 시공사(하자) / 업체명"></div></div></div>
+ <datalist id="fx90dp">${[...new Set([...FXP90.slice(1),...F.items.map(y=>y.pay).filter(Boolean)])].map(v=>`<option value="${esc(v)}">`).join("")}</datalist>
+ <div class="form-row"><label>비고</label><input id="fx_note" value="${esc(x.note||"")}"></div>
+ <div class="hint" id="fx_hint"></div>
+ <div class="modal-actions">${id?`<button class="btn btn-danger" style="margin-right:auto" onclick="fxDel90('${pid}','${id}')">삭제</button>`:""}<button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">취소</button><button class="btn" onclick="fxSave90('${pid}','${id||""}')">저장</button></div>`,true);fxAuto90(true)}
+function fxAuto90(first){const r=fxDt90($("fx_plan").value),a=$("fx_from"),b=$("fx_to"),h=$("fx_hint");if(!a)return;
+ if(r&&!a.dataset.m&&!(first&&a.value)){a.value=r[0];b.value=r[1]}h.textContent=r?`일정 글에서 읽은 기간 ${r[0]} ~ ${r[1]} (시작·종료일을 직접 바꾸면 그 값 유지)`:"일정 글에 날짜(26.12월 / 26.05.11~05.15)가 있으면 시작·종료일 자동 · 없으면 일정표에 □ 표시"}
+function fxSave90(pid,id){const pl=plant(pid);if(!pl)return;const v=k=>$("fx_"+k).value.trim();if(!v("body")){alert("하자 내용 입력 필요");return}
+ const o={no:v("no"),cat:v("cat"),st:v("st"),body:v("body"),found:v("found"),who:v("who"),how:v("how"),plan:v("plan"),from:v("from"),to:v("to")||v("from"),grp:v("grp"),amt:num86(v("amt"))||"",qf:v("qf"),pay:v("pay")||"미정",note:v("note")};
+ if(o.from&&o.to<o.from){alert("종료일이 시작일보다 빠름");return}
+ const F=fxMut90(pl);if(id){const x=F.items.find(y=>y.id===id);if(x)Object.assign(x,o)}else F.items.push(Object.assign({id:"fx"+Date.now().toString(36)},o));
+ save();closeModal("v15Backdrop");renderPlantDetail();toast(id?"조치 항목 수정":"조치 항목 추가")}
+function fxDel90(pid,id){const pl=plant(pid);if(!pl||!confirm("이 조치 항목을 삭제하시겠습니까?"))return;const F=fxMut90(pl),i=F.items.findIndex(y=>y.id===id);if(i<0)return;const [x]=F.items.splice(i,1);
+ save();closeModal("v15Backdrop");renderPlantDetail();toast("조치 항목 삭제",()=>{F.items.splice(i,0,x);save();renderPlantDetail()})}
+// ---- 엑셀 불러오기 (조치계획 양식: 머리줄 글자로 칸 찾기 · 일정표 시트의 묶음·하단 ※ 문구)
+function fxTx90(c){let v=c&&c.value;if(v==null)return"";if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==="object"){if(v.richText)v=v.richText.map(t=>t.text).join("");else if("result" in v)v=v.result;else if(v.text)v=v.text;else v=""}return String(v==null?"":v).trim()}
+function fxImp90(pid){const pl=plant(pid);if(!pl)return;const i=document.createElement("input");i.type="file";i.accept=".xlsx";
+ i.onchange=()=>{if(i.files[0])fxImpF90(pid,i.files[0])};i.click()}
+async function fxImpF90(pid,f){const pl=plant(pid);if(!pl)return;try{await xj72();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+  const MAP=[["no",/^no\.?$|^번호$/i],["cat",/^구분$/],["body",/하자|내용/],["found",/시기|발생/],["who",/주체/],["how",/처리|방법/],["plan",/일정/],["st",/상태/],["pay",/부담/],["qf",/견적s*내용|견적처/],["amt",/금액|비용|견적/],["note",/비고/]];
+  let items=null,date="",grp={},notes=[];
+  wb.eachSheet(ws=>{ws.eachRow(r=>{r.eachCell(c=>{const t=fxTx90(c);const m=t.match(/작성일\s*[:：]?\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/);if(m&&!date)date=`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`})});
+   let hr=0,col={};ws.eachRow((r,ri)=>{if(hr)return;const H={};r.eachCell((c,ci)=>{H[ci]=fxTx90(c)});const vals=Object.values(H);
+    if(vals.some(v=>/^no\.?$/i.test(v))&&vals.some(v=>/하자/.test(v))&&!items){hr=ri;Object.entries(H).forEach(([ci,t])=>{const k=MAP.find(([k,re])=>!Object.values(col).includes(+ci)&&!col[k]&&re.test(t));if(k)col[k[0]]=+ci})}
+    else if(vals.some(v=>/^항목$/.test(v))&&vals.some(v=>/주체/.test(v))){hr=-ri;Object.entries(H).forEach(([ci,t])=>{if(/^no/i.test(t))col.no=+ci;else if(/^항목$/.test(t))col.t=+ci})}});
+   if(hr>0){items=[];ws.eachRow((r,ri)=>{if(ri<=hr)return;const g=k=>col[k]?fxTx90(r.getCell(col[k])):"";const o={};MAP.forEach(([k])=>o[k]=g(k));if(!o.body&&!o.no)return;if(/^※/.test(o.no))return;
+     o.amt=num86(o.amt)||"";o.st=FXS90.includes(o.st)?o.st:(/완료/.test(o.st)?"완료":/진행/.test(o.st)?"진행":"예정");o.pay=o.pay||"미정";const d=fxDt90(o.plan);o.from=d?d[0]:"";o.to=d?d[1]:"";items.push(o)})}
+   else if(hr<0){ws.eachRow((r,ri)=>{if(ri<=-hr)return;const n=col.no?fxTx90(r.getCell(col.no)):"",t=col.t?fxTx90(r.getCell(col.t)):"";if(/^※/.test(n)){notes.push(n);return}if(!n||!t)return;n.split(/[·,]/).map(s=>s.trim()).filter(Boolean).forEach(k=>grp[k]=t)})}});
+  if(!items||!items.length){alert("조치계획 표를 못 찾음 — 'No'와 '하자 내용' 머리줄이 있는 시트가 필요");return}
+  const F=fxMut90(pl),old=new Map(F.items.map(x=>[x.no,x]));
+  if(F.items.length&&!confirm(`기존 ${F.items.length}건을 엑셀 ${items.length}건으로 바꾸시겠습니까?\n같은 No 항목의 금액·비용 부담·시작/종료일은 엑셀에 없으면 그대로 유지`))return;
+  const prev=JSON.parse(JSON.stringify(F));
+  F.items=items.map((o,k)=>{const p=old.get(o.no)||{};if(grp[o.no])o.grp=grp[o.no];else if(p.grp)o.grp=p.grp;if(!o.amt&&p.amt)o.amt=p.amt;if(!o.qf&&p.qf)o.qf=p.qf;if(o.pay==="미정"&&p.pay)o.pay=p.pay;if(p.from&&(p.from!==fxDt90(p.plan||"")?.[0])){o.from=p.from;o.to=p.to}return Object.assign({id:p.id||("fx"+Date.now().toString(36)+k)},o)});
+  if(date)F.date=date;if(notes.length)F.notes=notes;save();renderPlantDetail();toast(`엑셀 ${items.length}건 불러옴 (${f.name})`,()=>{pl.fix90=prev;save();renderPlantDetail()})}catch(e){console.error(e);alert("엑셀 읽기 실패: "+e.message)}}
+// ---- 엑셀 다운로드 (조치계획 + 일정표)
+async function fxXls90(pid){const pl=plant(pid);if(!pl)return;try{await xj72();const F=fxGet90(pl),S=fxSum90(F),wb=new ExcelJS.Workbook();
+ const thin={style:"thin",color:{argb:"FF9AA4B2"}},B={top:thin,left:thin,bottom:thin,right:thin},HF={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE3EE"}},font="맑은 고딕";
+ const dt=(F.date||todayStr()).split("-"),dS=`작성일 : ${dt[0]}. ${dt[1]}. ${dt[2]}.`;
+ const ws=wb.addWorksheet("조치계획",{pageSetup:{orientation:"landscape",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+ const W=[7,10,45,14,18,35,27,8,14,26,16,19];ws.columns=W.map(w=>({width:w}));const nC=W.length;
+ ws.mergeCells(1,1,1,nC);ws.getCell(1,1).value=`${pl.name} 발전설비 하자 조치계획 및 일정표`;ws.getCell(1,1).font={name:font,size:16,bold:true};ws.getCell(1,1).alignment={horizontal:"center",vertical:"middle"};ws.getRow(1).height=30;
+ ws.mergeCells(2,1,2,nC);ws.getCell(2,1).value=dS;ws.getCell(2,1).alignment={horizontal:"right"};ws.getCell(2,1).font={name:font,size:10};
+ ws.mergeCells(3,1,3,nC);ws.getCell(3,1).value=S.txt+(S.A?` · 견적·비용 합계 ${fxW90(S.A)}원 (${S.pt})`:"");ws.getCell(3,1).font={name:font,size:10,bold:true};
+ const H=["No","구분","하자 내용","발생·지적 시기","조치 주체","처리 방법","조치 일정","상태","견적·비용(원)","견적 내용","비용 부담","비고"];const hr=ws.getRow(5);H.forEach((h,i)=>{const c=hr.getCell(i+1);c.value=h;c.fill=HF;c.border=B;c.font={name:font,size:10,bold:true};c.alignment={horizontal:"center",vertical:"middle",wrapText:true}});hr.height=22;
+ const STC={"완료":"FF15803D","진행":"FFB45309","예정":"FF475569"};
+ fxSort90(F.items).forEach((x,k)=>{const r=ws.getRow(6+k);[x.no,x.cat,x.body,x.found||"-",x.who||"-",x.how,x.plan,x.st||"예정",Number(x.amt)||null,x.qf||"",x.amt||(x.pay&&x.pay!=="미정")?x.pay||"미정":"",x.note].forEach((v,i)=>{const c=r.getCell(i+1);c.value=v==null?"":v;c.border=B;c.font={name:font,size:10,color:i===7?{argb:STC[x.st||"예정"]}:undefined,bold:i===7};c.alignment={vertical:"middle",wrapText:true,horizontal:[0,1,3,4,7,10].includes(i)?"center":i===8?"right":"left"};if(i===8)c.numFmt="#,##0"})});
+ const end=6+F.items.length;if(S.A){const r=ws.getRow(end);ws.mergeCells(end,1,end,8);r.getCell(1).value="합계";r.getCell(9).value=S.A;r.getCell(9).numFmt="#,##0";r.getCell(11).value=S.pt;for(let i=1;i<=nC;i++){const c=r.getCell(i);c.border=B;c.fill=HF;c.font={name:font,size:10,bold:true};c.alignment={horizontal:i===9?"right":"center",vertical:"middle"}}}
+ ws.views=[{state:"frozen",ySplit:5}];
+ // 일정표
+ const C=fxCols90(F.date),R=fxRows90(F),g=wb.addWorksheet("일정표",{pageSetup:{orientation:"landscape",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});const gN=3+C.length+1;
+ g.columns=[{width:17},{width:33},{width:19},...C.map(()=>({width:12})),{width:27}];
+ g.mergeCells(1,1,1,gN);g.getCell(1,1).value=`${pl.name} 하자 조치 일정표`;g.getCell(1,1).font={name:font,size:16,bold:true};g.getCell(1,1).alignment={horizontal:"center",vertical:"middle"};g.getRow(1).height=30;
+ g.mergeCells(2,1,2,gN);g.getCell(2,1).value="■ 조치 예정 기간   □ 일정 확정 시 통보";g.getCell(2,1).font={name:font,size:10};g.getCell(2,1).alignment={horizontal:"right"};
+ const gh=g.getRow(4);["No","항목","조치 주체",...C.map(c=>c.l+(c.s2?"\n"+c.s2:"")),"일정"].forEach((h,i)=>{const c=gh.getCell(i+1);c.value=h;c.fill=HF;c.border=B;c.font={name:font,size:10,bold:true};c.alignment={horizontal:"center",vertical:"middle",wrapText:true}});gh.height=34;
+ const BAR={type:"pattern",pattern:"solid",fgColor:{argb:"FF2F5597"}};
+ R.forEach((r,k)=>{const row=g.getRow(5+k);row.height=30;[r.nos,r.t,r.who].forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.border=B;c.font={name:font,size:10};c.alignment={vertical:"middle",wrapText:true,horizontal:i===1?"left":"center"}});
+  C.forEach((cc,i)=>{const c=row.getCell(4+i);c.border=B;if(r.a&&r.a<=cc.b&&(r.b||r.a)>=cc.a)c.fill=BAR});const e=row.getCell(gN);e.value=(r.a?"":"□ ")+(r.plan||"-");e.border=B;e.font={name:font,size:10};e.alignment={vertical:"middle",wrapText:true}});
+ (F.notes||[]).forEach((t,k)=>{const n=5+R.length+1+k;g.mergeCells(n,1,n,gN);g.getCell(n,1).value=t;g.getCell(n,1).font={name:font,size:10}});
+ const buf=await wb.xlsx.writeBuffer(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+ a.download=`${String(pl.name).replace(/[\\/:*?"<>|\s]+/g,"").slice(0,10)}_조치계획_${(F.date||todayStr()).replace(/-/g,"").slice(2)}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){console.error(e);alert("엑셀 만들기 실패: "+e.message)}}
+{const _rp=renderPlantDetail;renderPlantDetail=function(){const r=_rp.apply(this,arguments);try{if(plantTab==="fix"){const pl=plant(plantDetailId),c=$("pdContent");if(pl&&c)c.innerHTML=fxHtml90(pl)}}catch(e){console.error("[v90]",e)}return r}}
+function v90Init(){try{const t=$("pdTabs");if(t&&!t.querySelector('[data-pd="fix"]')){const a=t.querySelector('[data-pd="as"]');(a||t.lastElementChild).insertAdjacentHTML("afterend",'<button class="subtab" data-pd="fix" onclick="switchPlantTab(\'fix\')">조치계획·일정표</button>')}
+ if($("v90css"))return;const st=document.createElement("style");st.id="v90css";st.textContent=`
+.fx90-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}.fx90-h b{font-size:15px}.fx90-b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fx90d{padding:2px 6px;font-size:12px;width:auto}
+.seg90{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-right:4px}.seg90 button{background:transparent;border:0;padding:5px 12px;font-size:12.5px;color:var(--text-dim,inherit);cursor:pointer}.seg90 button.on{background:var(--primary,#2f6fed);color:#fff}
+.fx90-f{margin-bottom:6px}.fx90-t,.fx90-g{width:100%;font-size:12.5px}.fx90-t td,.fx90-g td{vertical-align:top}.fx90-t .nw,.fx90-g .nw{white-space:nowrap}.fx90-t .r{text-align:right}
+.fx90-sum td{font-weight:700;background:var(--th,rgba(127,127,127,.08))}
+.fx90s{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}.fx90s.d{background:rgba(22,163,74,.15);color:#16a34a}.fx90s.i{background:rgba(217,119,6,.15);color:#d97706}.fx90s.p{background:rgba(100,116,139,.15);color:#64748b}
+.fx90-g th.c,.fx90-g td.c{text-align:center;min-width:64px;padding-left:2px;padding-right:2px}.fx90-g td.c{vertical-align:middle}
+.fx90-bar{display:inline-block;width:100%;min-width:24px;height:12px;border-radius:3px;background:#2f5597;vertical-align:middle}.fx90-lg .fx90-bar{width:22px}
+.fx90-lg{margin:0 0 8px}.fx90-q{border:1px solid var(--border);border-radius:10px;padding:8px 10px 2px;margin:4px 0 10px}.fx90-ql{font-weight:600;font-size:13px;margin-bottom:4px}`;document.head.appendChild(st)}catch(e){console.error("[v90 init]",e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
