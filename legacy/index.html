@@ -10163,7 +10163,7 @@ function card86(x){const p=issP86(x),ty=TY86.find(t=>t[0]===(x.ty86||"etc"))||TY
  ${x.act86||x.note?`<div class="i86-l"><span>사업부 대응</span>${esc(x.act86||x.note)}</div>`:""}
  ${dec?`<div class="i86-l dec"><span>결정 ${md86(dec.at)}${dec.by?" · "+esc(dec.by):""}</span>${esc(dec.res||"")}</div>`:`<div class="i86-l ask"><span>결정 요청</span><div>${esc(x.ask86||x.need||"")}</div>${dday86(x.due)}</div>`}
  <div class="i86-f"><span class="hint">${x.by86?esc(x.by86)+" · ":""}${x.at86?md86(x.at86.slice(0,10)):"주간보고 5번"}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="issEd86(${x._i})">수정</button>${dec?"":`<button class="btn btn-sm" onclick="issDec86(${x._i})">결정 기록</button>`}</span></div></div>`}
-function cards86(){const A=((ERPDB||{}).issues||[]).map((x,i)=>Object.assign(x,{_i:i}));const tab=window._i86t||"ceo";
+function cards86(){const A=((ERPDB||{}).issues||[]).map((x,i)=>Object.assign(x,{_i:i}));const tab=window._i86t||(A.some(x=>tg86(x)==="ceo"&&!x.dec86&&x.state!=="완료")?"ceo":"exec");
  const open=A.filter(x=>tg86(x)!=="head"&&!x.dec86&&x.state!=="완료"),done=A.filter(x=>tg86(x)!=="head"&&x.dec86).sort((a,b)=>String(b.dec86.at||"").localeCompare(String(a.dec86.at||"")));
  const L=open.filter(x=>tg86(x)===tab).sort((a,b)=>(a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:0);
  const n=k=>open.filter(x=>tg86(x)===k).length;
