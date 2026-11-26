@@ -10258,9 +10258,27 @@ function issMatch87(c){const p=proj(c.projectId);if(!p||typeof issOf86!=="functi
   const old=L.map(x=>[x,x.state]);L.forEach(x=>{x.state="완료";if(typeof issLog86==="function")issLog86(x,"클레임 완료로 현안 완료");delete x._i});issKeep86();renderDetail();
   toast(`주간보고 현안 ${L.length}건도 완료 처리 (${L.map(x=>x.block).join(", ").slice(0,40)})`,()=>{old.forEach(([x,s])=>x.state=s);issKeep86();renderDetail()})}catch(e){console.error("[v87]",e)}}}
 
+// ===================== v88: 폰 지도 — 카드 대신 점에 번호 + 지도 아래 번호 카드 목록 (2026-11-26) =====================
+// 폭 620px 미만이면 지도 위 카드가 숨겨져 점만 보이던 문제 → 점마다 현장 번호, 지도 아래 같은 번호의 카드(누르면 현장 정보)
+{const _ml=mapCardsLay68;mapCardsLay68=function(){_ml.apply(this,arguments);try{const box=$("mp68Box"),g=$("mp68g"),ln=box&&box.querySelector(".mp68-ln");if(!box||!g||!ln)return;
+ const R=box.getBoundingClientRect(),W=R.width,H=R.height,M=g.getScreenCTM(),G=M68.grp||[];let L=box.parentElement.querySelector(":scope > .mp88l");
+ if(W>=620||!M||!G.length||!M68.cards){if(L)L.remove();return}
+ let t="";G.forEach((gr,k)=>{const col=MAPC68[gr.c][1];const ps=gr.ix.map(i=>{const o=M68.pts[i];return{px:o.x*M.a+M.e-R.left,py:o.y*M.d+M.f-R.top}}).filter(q=>q.px>2&&q.px<W-2&&q.py>2&&q.py<H-2);if(!ps.length)return;
+  const big=ps.length===1;ps.forEach(q=>{const r=big?7.5:6,d=big?9:7;t+=`<g class="mp88n ${gr.p.id===M68.sel?"sel":""}"><circle cx="${(q.px+d).toFixed(1)}" cy="${(q.py-d).toFixed(1)}" r="${r}" fill="${col}"/><text x="${(q.px+d).toFixed(1)}" y="${(q.py-d+3.4).toFixed(1)}" style="font-size:${big?10:8.5}px">${k+1}</text></g>`})});
+ ln.innerHTML=t;
+ const key=G.map(gr=>gr.p.id+(gr.p.id===M68.sel?"*":"")).join(",");if(L&&L.dataset.k===key)return;if(!L){L=document.createElement("div");L.className="mp88l";box.after(L)}L.dataset.k=key;
+ L.innerHTML=G.map((gr,k)=>`<button class="mp88c ${gr.p.id===M68.sel?"sel":""}" style="--c:${MAPC68[gr.c][1]}" onclick="mapSel68('${gr.p.id}')"><i>${k+1}</i><span><b>${esc(gr.p.short||gr.p.name)}</b><em>${gr.ix.length>1?`사업장 ${gr.ix.length}곳 · `:""}${kw68(gr.ix.length>1?(Number(gr.p.capacity)||gr.cap):gr.cap)} · ${esc(stageName(gr.p.stage)||"")}</em></span></button>`).join("")}catch(e){console.error("[v88]",e)}}}
+function v88Init(){try{if($("v88css"))return;const st=document.createElement("style");st.id="v88css";st.textContent=`
+.mp88n text{font-size:10px;font-weight:800;fill:#fff;text-anchor:middle;pointer-events:none}.mp88n circle{stroke:var(--bg-elev);stroke-width:1.5}.mp88n.sel circle{stroke:var(--text);stroke-width:2}
+.mp88l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.mp88c{font:inherit;text-align:left;display:flex;gap:8px;align-items:center;padding:7px 9px;border-radius:8px;border:1px solid var(--border);border-left:3px solid var(--c);background:var(--bg-elev);color:var(--text);cursor:pointer;min-width:0}
+.mp88c i{font-style:normal;flex:none;width:18px;height:18px;border-radius:50%;background:var(--c);color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center}
+.mp88c span{display:flex;flex-direction:column;min-width:0}.mp88c b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp88c em{font-style:normal;font-size:10.5px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp88c.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 40%,transparent);border-color:var(--c)}`;document.head.appendChild(st)}catch(e){console.error(e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
