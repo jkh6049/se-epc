@@ -9956,20 +9956,25 @@ function v79Init(){try{const t=$("dTabs");if(t&&!t.querySelector('[data-d="daily
 window._ly82=window._ly82||{};
 // 수상 공종 인식 (부유체·계류·진수)
 (()=>{const g=k=>KD79.find(x=>x[0]===k);g("struct")[2]=/^(?!.*진수).*(구조물|가대|프레임|부유체|플로트|float)/i;g("found")[2]=/기초|천공|파일|항타|앵커|계류|아일렛/;g("found")[1]="기초·천공·계류";g("earth")[1]="토목";g("earth")[2]=/벌목|절토|성토|토공|토목|사석|저류지|전단|쇄석|배수|포장|터파기|되메우기|정지|진입로|옹벽|법면|준설|가설/})();
-function lyDetect82(img){const MW=1300,s=Math.min(1,MW/img.naturalWidth),W=Math.round(img.naturalWidth*s),H=Math.round(img.naturalHeight*s);
- const cv=document.createElement("canvas");cv.width=W;cv.height=H;const cx=cv.getContext("2d",{willReadFrequently:true});cx.fillStyle="#fff";cx.fillRect(0,0,W,H);cx.drawImage(img,0,0,W,H);const d=cx.getImageData(0,0,W,H).data,N=W*H;
- const dk=new Uint8Array(N);for(let i=0;i<N;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],L=.299*r+.587*g+.114*b,S=Math.max(r,g,b)-Math.min(r,g,b);dk[i]=L<95&&S<70?1:0}
+function lyDet82(img,LT){const MW=1300,s=Math.min(1,MW/img.naturalWidth),W=Math.round(img.naturalWidth*s),H=Math.round(img.naturalHeight*s);
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;const cx=cv.getContext("2d",{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality="high";cx.fillStyle="#fff";cx.fillRect(0,0,W,H);cx.drawImage(img,0,0,W,H);const d=cx.getImageData(0,0,W,H).data,N=W*H;
+ // 줄여 그릴 때 평균을 내면 칸칸이 그린 모듈(PDF 도면)도 회색 띠가 됨 → 밝기 150 미만
+ const dk=new Uint8Array(N);for(let i=0;i<N;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],L=.299*r+.587*g+.114*b,S=Math.max(r,g,b)-Math.min(r,g,b);dk[i]=L<LT&&S<70?1:0}
  const th=new Uint8Array(N);for(let y=1;y<H-1;y++)for(let x=0;x<W;x++){const i=y*W+x;if(dk[i]&&(dk[i-W]||dk[i+W]))th[i]=1}
  const M=new Uint8Array(N);for(let y=0;y<H;y++){let x=0;while(x<W){if(!th[y*W+x]){x++;continue}let e=x;while(e<W&&th[y*W+e])e++;if(e-x>=10)for(let k=x;k<e;k++)M[y*W+k]=1;x=e}}
  const dil=(src,R)=>{const T=new Uint8Array(N),D=new Uint8Array(N);for(let y=0;y<H;y++){let c=0;for(let x=-R;x<W;x++){if(x+R<W&&src[y*W+x+R])c++;if(x-R-1>=0&&src[y*W+x-R-1])c--;if(x>=0&&c>0)T[y*W+x]=1}}
   for(let x=0;x<W;x++){let c=0;for(let y=-R;y<H;y++){if(y+R<H&&T[(y+R)*W+x])c++;if(y-R-1>=0&&T[(y-R-1)*W+x])c--;if(y>=0&&c>0)D[y*W+x]=1}}return D};
  const D=dil(M,4);const lab=new Int32Array(N);let nl=0;const st=[];for(let i=0;i<N;i++){if(!D[i]||lab[i])continue;nl++;lab[i]=nl;st.push(i);while(st.length){const j=st.pop(),x=j%W;[j-W,j+W,x>0?j-1:-1,x<W-1?j+1:-1].forEach(k=>{if(k>=0&&k<N&&D[k]&&!lab[k]){lab[k]=nl;st.push(k)}})}}
- const cnt=new Int32Array(nl+1);let tot=0;for(let i=0;i<N;i++)if(M[i]){cnt[lab[i]]++;tot++}
- const keep=[];for(let l=1;l<=nl;l++)if(cnt[l]>=Math.max(250,tot*.025))keep.push(l);keep.sort((a,b)=>cnt[b]-cnt[a]);const kset=new Set(keep);
+ const cnt=new Int32Array(nl+1),bx0=new Int32Array(nl+1).fill(1e9),bx1=new Int32Array(nl+1),by0=new Int32Array(nl+1).fill(1e9),by1=new Int32Array(nl+1);let tot=0;for(let i=0;i<N;i++)if(M[i]){const l=lab[i],x=i%W,y=(i-x)/W;cnt[l]++;tot++;if(x<bx0[l])bx0[l]=x;if(x>bx1[l])bx1[l]=x;if(y<by0[l])by0[l]=y;if(y>by1[l])by1[l]=y}
+ // 도면틀·긴 선(가늘고 긴 모양)은 제외
+ const thin=l=>{const w=bx1[l]-bx0[l]+1,h=by1[l]-by0[l]+1;return(h<H*.03&&w>W*.2)||(w<W*.03&&h>H*.2)};
+ const keep=[];for(let l=1;l<=nl;l++)if(!thin(l)&&cnt[l]>=Math.max(250,W*H*.0006))keep.push(l);const kt=keep.reduce((a,l)=>a+cnt[l],0);for(let i=keep.length-1;i>=0;i--)if(cnt[keep[i]]<kt*.02)keep.splice(i,1);keep.sort((a,b)=>cnt[b]-cnt[a]);const kset=new Set(keep);
  const regs=keep.map(l=>{const px=new Int32Array(cnt[l]);let k=0,sx=0,sy=0;for(let i=0;i<N;i++)if(M[i]&&lab[i]===l){px[k++]=i;sx+=i%W;sy+=Math.floor(i/W)}return{px,n:k,cx:sx/k,cy:sy/k}});
  // 토목 범위(추정): 남은 구역의 모듈 열 주변 넓게 — 왼쪽→오른쪽 순서로 칠함
  const MK=new Uint8Array(N);for(let i=0;i<N;i++)if(M[i]&&kset.has(lab[i]))MK[i]=1;const E=dil(MK,Math.round(Math.max(W,H)*.022));const ev=[];for(let x=0;x<W;x++)for(let y=0;y<H;y++){const i=y*W+x;if(E[i]&&!MK[i])ev.push(i)}
  return{W,H,regs,tot,cv,env:Int32Array.from(ev)}}
+// 캡처(검은 막대)는 엄격한 기준, PDF(칸칸이 그린 모듈)는 느슨한 기준 — 구역을 더 잘 나누는 쪽 사용
+function lyDetect82(img){const a=lyDet82(img,95),b=lyDet82(img,150);return b.regs.length>a.regs.length?b:a}
 function lyRows82(rep){return(rep.rows||[]).filter(r=>kind79(r)==="struct"&&r.qty>0).sort((a,b)=>b.qty-a.qty)}
 function lyMap82(p,L,rep){const rows=lyRows82(rep),m=(p.lay79&&p.lay79.map)||{};return L.regs.map((g,i)=>{const nm=m[i]!=null?m[i]:(rows[i]?rows[i].n:"");return nm==="-"?null:rows.find(r=>r.n===nm)||null})}
 function earth82(rep){const L=(rep.rows||[]).filter(r=>kind79(r)==="earth"),v=L.filter(r=>/㎥|m3|m³/i.test(r.unit||"")&&r.qty>0);const q=v.reduce((a,r)=>a+r.qty,0),a=v.reduce((a,r)=>a+(r.act||0),0);
