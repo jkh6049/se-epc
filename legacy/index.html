@@ -10254,7 +10254,7 @@ function v86Init(){try{if($("v86css"))return;const st=document.createElement("st
 const cn87=s=>String(s||"").replace(/\[[^\]]*\]|\s|[·\-—–()]/g,"");
 function issMatch87(c){const p=proj(c.projectId);if(!p||typeof issOf86!=="function")return[];const t=cn87(c.content);return issOf86(p).filter(x=>live86(x)&&cn87(x.block).length>=4&&t.includes(cn87(x.block)))}
 {const _s=saveClaim;saveClaim=function(){const id=$("cId").value,was=id?(claims.find(c=>c.id===id)||{}).status:"";const n0=claims.length;_s.apply(this,arguments);
- try{const c=id?claims.find(x=>x.id===id):(claims.length>n0?claims[claims.length-1]:null);if(!c||c.status!=="완료"||was==="완료")return;const L=issMatch87(c);if(!L.length)return;
+ try{const c=id?claims.find(x=>x.id===id):(claims.length>n0?claims[claims.length-1]:null);if(!c||c.status!=="완료")return;const L=issMatch87(c);if(!L.length)return;
   const old=L.map(x=>[x,x.state]);L.forEach(x=>{x.state="완료";if(typeof issLog86==="function")issLog86(x,"클레임 완료로 현안 완료");delete x._i});issKeep86();renderDetail();
   toast(`주간보고 현안 ${L.length}건도 완료 처리 (${L.map(x=>x.block).join(", ").slice(0,40)})`,()=>{old.forEach(([x,s])=>x.state=s);issKeep86();renderDetail()})}catch(e){console.error("[v87]",e)}}}
 
