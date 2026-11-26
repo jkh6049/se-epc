@@ -9696,88 +9696,89 @@ function title78(ws,r,t,n,sub){ws.mergeCells(r,1,r,n);const c=ws.getCell(r,1);c.
 function head78(ws,r,hs){hs.forEach((h,i)=>{const c=ws.getCell(r,i+1);c.value=h;st78(c,{f:C78.dk,c:C78.wh,b:1,h:"center",w:1})});ws.getRow(r).height=28}
 function line78(ws,r,vals,o){vals.forEach((v,i)=>{const c=ws.getCell(r,i+1);c.value=v;const num=typeof v==="number"||(v&&v.formula);st78(c,Object.assign({h:num?"right":"left",nf:num?NF78:undefined},o||{},(o&&o.pc||[]).includes(i+1)?{nf:"0.0%",h:"right"}:{}))});ws.getRow(r).height=o&&o.hh||23}
 function cap78(p){return Number(String(p.capacity||"").replace(/[^\d.]/g,""))||0}
-// ---- 2_실행예산(WBS) — 대장에서도 같은 함수로 시트 하나 만듦
-function wbs78(wb,p,name){const ws=wb.addWorksheet(name);const R=rows78(p),K=cap78(p),A=+p.amount||0,e=erpLinkOf(p);
- [18,24,17,34,8,9,15,16,10,13,28,24].forEach((w,i)=>ws.getColumn(i+1).width=w);
- title78(ws,1,`${p.name} — Mother EPC 표준 실행예산 내역서 (WBS)`,12);
- [["프로젝트명",p.name],["설치용량 (kWp)",K],["원청 계약금액 (원)",A],["ERP 코드",(e&&e.code)||p.code||""]].forEach(([k,v],i)=>{const c1=ws.getCell(3,1+i*3),c2=ws.getCell(3,2+i*3);c1.value=k;st78(c1,{f:C78.lt,b:1,h:"center"});c2.value=v;st78(c2,{f:C78.in,b:1,nf:typeof v==="number"?NF78:undefined,h:typeof v==="number"?"right":"left"});if(i<3){ws.mergeCells(3,2+i*3,3,3+i*3)}});
- ws.mergeCells(3,11,3,12);ws.getRow(3).height=30;
- ws.mergeCells(4,1,4,12);const n4=ws.getCell(4,1);n4.value=`※ 단위: 원 (VAT 별도) · URL 자동 작성 ${todayStr()} · 원본 = ERP 실행예산 · 협력사·지급조건 = 계약구도 · 수정은 ERP 실행예산 재업로드 후 다시 받기`;st78(n4,{f:C78.lt,c:C78.dim,sz:9});
- head78(ws,6,["대분류","중분류 (공종)","협력사명","규격 / 계약 범위","단위","수량","단가 (원)","실행예산 (원)","매출 대비","kWp당 단가","지급 조건 요약","비고 (ERP 비목)"]);
- let r=7;const subR=[];const pos={};
- G78.forEach(([gn],gi)=>{const L=R.filter(x=>x.g===gi);if(!L.length)return;const s=r;L.forEach(x=>{pos[x.cat+"|"+x.item+"|"+x.amt]=r;line78(ws,r,[gn,x.cat,x.vend,x.spec,x.unit,x.qty,{formula:`IFERROR(H${r}/F${r},0)`},x.amt,{formula:`IFERROR(H${r}/$H$3,0)`},{formula:`IFERROR(H${r}/$E$3,0)`},x.pay,x.note],{pc:[9],w:1});r++});
-  line78(ws,r,[gn.slice(3)+" 소계","","","","","","",{formula:`SUM(H${s}:H${r-1})`},{formula:`IFERROR(H${r}/$H$3,0)`},{formula:`IFERROR(H${r}/$E$3,0)`},"",""],{f:C78.lt,b:1,pc:[9]});subR.push(r);r++});
- const tot=r;line78(ws,r,["직접비 총계","","","","","","",{formula:subR.length?subR.map(x=>"H"+x).join("+"):"0"},{formula:`IFERROR(H${r}/$H$3,0)`},{formula:`IFERROR(H${r}/$E$3,0)`},"총 실행원가",""],{f:C78.sub,b:1,pc:[9]});r++;
- line78(ws,r,["예상 영업이익 (원청 계약금액 − 직접비 총계)","","","","","","",{formula:`$H$3-H${tot}`},{formula:`IFERROR(H${r}/$H$3,0)`},{formula:`IFERROR(H${r}/$E$3,0)`},"",""],{f:C78.lt,b:1,pc:[9]});r++;
- line78(ws,r,["합계 검증 (직접비 + 영업이익 = 계약금액)","","","","","","",{formula:`H${tot}+H${tot+1}`},{formula:`IFERROR(H${r}/$H$3,0)`},"",{formula:`IF(ROUND(H${r}-$H$3,0)=0,"OK (일치)","확인 필요")`},""],{f:C78.gr,b:1,pc:[9]});
- [tot,tot+1,tot+2].forEach(x=>ws.mergeCells(x,1,x,7));if(!R.length){ws.getCell(7,1).value="ERP 실행예산이 아직 없음 — 실행예산 탭에서 ERP 실행예산을 올리면 채워짐"}
- ws.views=[{state:"frozen",xSplit:2,ySplit:6}];return{ws,R,tot,subR,pos}}
-// ---- 1_갑지
-function gap78(ws,p,W,F){const K=cap78(p),A=+p.amount||0,S="'2_실행예산(WBS)'!";
- [18,36,17,11,14,17,30].forEach((w,i)=>ws.getColumn(i+1).width=w);
- title78(ws,1,`${p.name} 실행예산서 (갑지)`,7,"※ 자동 집계 시트 — 숫자는 '2_실행예산(WBS)' 시트를 따라감 (원본 = ERP 실행예산)");
- [["설치용량 (kWp)",K],["원청 계약금액",A],["작성 기준",`ERP 실행예산 · ${todayStr()}`]].forEach(([k,v],i)=>{const a=ws.getCell(4,1+i*2+(i?0:0)),b=ws.getCell(4,2+i*2);a.value=k;st78(a,{f:C78.lt,b:1,h:"center"});b.value=v;st78(b,{f:C78.in,b:1,nf:typeof v==="number"?NF78:undefined,h:typeof v==="number"?"right":"left"})});ws.getRow(4).height=24;
- head78(ws,6,["대분류","세부 항목","실행예산 (원)","매출 대비","kWp당 단가","EAC 추정원가","비고"]);let r=7;
- W.R.forEach(x=>{const wr=W.pos[x.cat+"|"+x.item+"|"+x.amt];line78(ws,r,[G78[x.g][0],`${x.cat}${x.vend?" ("+x.vend+")":""}`,{formula:`${S}H${wr}`},{formula:`IFERROR(C${r}/$D$4,0)`},{formula:`IFERROR(C${r}/$B$4,0)`},{formula:`'4_변경관리(EAC)'!G${W.eacRow[wr]||5}`},x.pay||""],{pc:[4],w:1});r++});
- const t=r;line78(ws,r,["직접비 총계","실행원가 합계 (1~4)",{formula:`${S}H${W.tot}`},{formula:`IFERROR(C${r}/$D$4,0)`},{formula:`IFERROR(C${r}/$B$4,0)`},{formula:`'4_변경관리(EAC)'!G${W.eacTot}`},{formula:`TEXT(D${r},"0.0%")&" (계약금액 대비)"`}],{f:C78.sub,b:1,pc:[4]});r++;
- line78(ws,r,["예상 영업이익","계약금액 − 직접비 총계",{formula:`$D$4-C${t}`},{formula:`IFERROR(C${r}/$D$4,0)`},{formula:`IFERROR(C${r}/$B$4,0)`},{formula:`$D$4-F${t}`},""],{f:C78.lt,b:1,pc:[4]});r++;
- line78(ws,r,["합계 (계약금액)","직접비 총계 + 예상 영업이익",{formula:`C${t}+C${t+1}`},{formula:`IFERROR(C${r}/$D$4,0)`},"","",{formula:`IF(ROUND(C${r}-$D$4,0)=0,"일치 (OK)","확인 필요")`}],{f:C78.lt,b:1,pc:[4]});r+=2;
- ws.mergeCells(r,1,r,7);const h=ws.getCell(r,1);h.value="Mother EPC 마진 핵심 통제 지표 (자동 계산)";st78(h,{f:C78.md,c:C78.wh,b:1,sz:11});ws.getRow(r).height=24;r++;
- const kp=[["손익분기 원가초과 한계",{formula:`IFERROR(C${t+1}/C${t},0)`},"0.00%",`총 원가가 이 비율만큼 초과하면 영업이익 0`],
-  ["지체상금 0.1%/일 기준 마진소멸 일수",{formula:`IFERROR(C${t+1}/($D$4*0.001),0)`},"0.0",`1일 지체상금 = 계약금액 × 0.1%`],
-  ["최대 자금 선부담 피크",{formula:`'3_월별자금수지'!${F&&F.peakCell||"C5"}`},NF78,F?"월별 누적 현금흐름의 최저값 (음수 = 선부담)":"자금 운영계획 계산 불가 — 실적관리 화면을 한 번 연 뒤 다시 받기"],
-  ["현재 EAC 마진 상태",{formula:`IF(IFERROR(($D$4-F${t})/$D$4,0)>=0.04,"정상 (4% 이상)",IF(IFERROR(($D$4-F${t})/$D$4,0)>=0.03,"주의 (4% 미만)","위험 (3% 미만)"))`},"@","4% 미만 주의 / 3% 미만 위험"]];
- kp.forEach(([k,f,nf,d])=>{ws.mergeCells(r,1,r,2);const a=ws.getCell(r,1);a.value=k;st78(a,{f:C78.lt,b:1});const b=ws.getCell(r,3);b.value=f;st78(b,{f:C78.gr,b:1,nf,h:"right"});ws.mergeCells(r,4,r,7);const c=ws.getCell(r,4);c.value=d;st78(c,{c:C78.dim,sz:9});ws.getRow(r).height=24;r++});
- ws.views=[{state:"frozen",ySplit:6}];return ws}
-// ---- 3_월별자금수지
-function cash78(ws,p,F){if(!F){ws.getCell(1,1).value="자금 운영계획 계산 불가 — 실적관리(ERP) 화면을 한 번 연 뒤 다시 받기";return null}
+// ---- 시트 블록 작성기: 시트 하나에 현장 여러 개를 위→아래로 (o = 블록 시작 행) · 현장 1곳 받기는 o=1 블록 하나
+const SN78=["1_갑지","2_실행예산(WBS)","3_월별자금수지","4_변경관리(EAC)"];
+function band78(ws,r,n,t){ws.mergeCells(r,1,r,n);const c=ws.getCell(r,1);c.value=t;st78(c,{f:C78.dk,c:C78.wh,b:1,sz:14});ws.getRow(r).height=28}
+function note78(ws,r,n,t){ws.mergeCells(r,1,r,n);const c=ws.getCell(r,1);c.value=t;st78(c,{f:C78.lt,c:C78.dim,sz:9});ws.getRow(r).height=20}
+function wbsB78(ws,p,o,lb){const R=rows78(p),K=cap78(p),A=+p.amount||0,e=erpLinkOf(p);band78(ws,o,12,`${lb}${p.name} — 실행예산 내역서 (WBS)`);
+ const ir=o+1;[["프로젝트명",p.name],["설치용량 (kWp)",K],["원청 계약금액 (원)",A],["ERP 코드",(e&&e.code)||p.code||""]].forEach(([k,v],i)=>{const c1=ws.getCell(ir,1+i*3),c2=ws.getCell(ir,2+i*3);c1.value=k;st78(c1,{f:C78.lt,b:1,h:"center"});c2.value=v;st78(c2,{f:C78.in,b:1,nf:typeof v==="number"?NF78:undefined,h:typeof v==="number"?"right":"left"});ws.mergeCells(ir,2+i*3,ir,3+i*3)});ws.getRow(ir).height=28;
+ const aR=`$H$${ir}`,kR=`$E$${ir}`;note78(ws,o+2,12,`※ 단위: 원 (VAT 별도) · URL 자동 작성 ${todayStr()} · 원본 = ERP 실행예산 · 협력사·지급조건 = 계약구도 · 수정은 ERP 실행예산 재업로드 후 다시 받기`);
+ head78(ws,o+3,["대분류","중분류 (공종)","협력사명","규격 / 계약 범위","단위","수량","단가 (원)","실행예산 (원)","매출 대비","kWp당 단가","지급 조건 요약","비고 (ERP 비목)"]);
+ let r=o+4;const subR=[],pos={};
+ G78.forEach(([gn],gi)=>{const L=R.filter(x=>x.g===gi);if(!L.length)return;const s=r;L.forEach(x=>{pos[x.cat+"|"+x.item+"|"+x.amt]=r;line78(ws,r,[gn,x.cat,x.vend,x.spec,x.unit,x.qty,{formula:`IFERROR(H${r}/F${r},0)`},x.amt,{formula:`IFERROR(H${r}/${aR},0)`},{formula:`IFERROR(H${r}/${kR},0)`},x.pay,x.note],{pc:[9],w:1});r++});
+  line78(ws,r,[gn.slice(3)+" 소계","","","","","","",{formula:`SUM(H${s}:H${r-1})`},{formula:`IFERROR(H${r}/${aR},0)`},{formula:`IFERROR(H${r}/${kR},0)`},"",""],{f:C78.lt,b:1,pc:[9]});subR.push(r);r++});
+ const tot=r;line78(ws,r,["직접비 총계","","","","","","",{formula:subR.length?subR.map(x=>"H"+x).join("+"):"0"},{formula:`IFERROR(H${r}/${aR},0)`},{formula:`IFERROR(H${r}/${kR},0)`},"총 실행원가",""],{f:C78.sub,b:1,pc:[9]});r++;
+ line78(ws,r,["예상 영업이익 (원청 계약금액 − 직접비 총계)","","","","","","",{formula:`${aR}-H${tot}`},{formula:`IFERROR(H${r}/${aR},0)`},{formula:`IFERROR(H${r}/${kR},0)`},"",""],{f:C78.lt,b:1,pc:[9]});r++;
+ line78(ws,r,["합계 검증 (직접비 + 영업이익 = 계약금액)","","","","","","",{formula:`H${tot}+H${tot+1}`},{formula:`IFERROR(H${r}/${aR},0)`},"",{formula:`IF(ROUND(H${r}-${aR},0)=0,"OK (일치)","확인 필요")`},""],{f:C78.gr,b:1,pc:[9]});
+ [tot,tot+1,tot+2].forEach(x=>ws.mergeCells(x,1,x,7));return{R,pos,tot,head:o+3,end:r+1}}
+function eacB78(ws,p,o,W,lb){const S="'2_실행예산(WBS)'!";band78(ws,o,10,`${lb}${p.name} — 실행예산 변경관리 및 최종추정원가(EAC)`);
+ note78(ws,o+1,10,"※ 기집행액 = ERP 전표(승인분) 공종별 합계 (같은 공종이 여러 줄이면 예산 비율로 나눔) · 잔여예상 = 변경예산 − 기집행 · 변경예산 = ERP 실행예산 현재값");
+ head78(ws,o+2,["대분류","항목 / 업체명","최초예산 (Rev.0)","변경예산 (현재)","기집행액 (Actual)","잔여예상 (ETC)","최종추정원가 (EAC)","최초대비 증감","집행률","변경 사유 / 리스크 메모"]);
+ let r=o+3;const s0=r;W.eacRow={};W.R.forEach(x=>{const wr=W.pos[x.cat+"|"+x.item+"|"+x.amt];W.eacRow[wr]=r;line78(ws,r,[G78[x.g][0],`${x.cat}${x.vend?" ("+x.vend+")":""}`,x.amt,{formula:`${S}H${wr}`},x.act,{formula:`MAX(D${r}-E${r},0)`},{formula:`E${r}+F${r}`},{formula:`G${r}-C${r}`},{formula:`IFERROR(E${r}/G${r},0)`},""],{pc:[9],w:1});r++});
+ W.eacTot=r;line78(ws,r,["직접비 합계 (EAC)",""].concat(["C","D","E","F","G","H"].map(c=>({formula:`SUM(${c}${s0}:${c}${r-1})`})),[{formula:`IFERROR(E${r}/G${r},0)`},""]),{f:C78.sub,b:1,pc:[9]});ws.mergeCells(r,1,r,2);r+=2;
+ ws.mergeCells(r,1,r,10);const h=ws.getCell(r,1);h.value="마진 방어 경보 (자동 계산)";st78(h,{f:C78.md,c:C78.wh,b:1,sz:11});ws.getRow(r).height=24;r++;const A=+p.amount||0;
+ [["원청 계약금액 (매출)",A,A,NF78],["추정 최종 영업이익 (매출 − EAC)",{formula:`C${r}-C${W.eacTot}`},{formula:`D${r}-G${W.eacTot}`},NF78],["추정 최종 이익률",{formula:`IFERROR(C${r+1}/C${r},0)`},{formula:`IFERROR(D${r+1}/D${r},0)`},"0.00%"],
+  ["마진 방어 경보 상태","",{formula:`IF(D${r+2}>=0.04,"정상 (4% 이상)",IF(D${r+2}>=0.03,"주의 (4% 미만)","위험 (3% 미만)"))`},"@"]].forEach(([k,a,b,nf],i)=>{ws.mergeCells(r+i,1,r+i,2);const c=ws.getCell(r+i,1);c.value=k;st78(c,{f:C78.lt,b:1});
+  [[3,a],[4,b]].forEach(([j,vv])=>{const x=ws.getCell(r+i,j);x.value=vv;st78(x,{f:C78.gr,b:1,nf,h:"right"})});ws.mergeCells(r+i,5,r+i,10);const d=ws.getCell(r+i,5);d.value=i===0?"C열 = 최초예산 기준 · D열 = 현재(EAC) 기준":i===2?"목표 5.0% · 4.0% 미만 주의 · 3.0% 미만 위험":"";st78(d,{c:C78.dim,sz:9});ws.getRow(r+i).height=24});
+ return{head:o+2,end:r+5}}
+function cashB78(ws,p,o,F,lb){band78(ws,o,F?6+F.months.length:8,`${lb}${p.name} — 월별 자금수지 및 자금 선부담`);
+ if(!F){note78(ws,o+1,8,"자금 운영계획 계산 불가 — 실적관리(ERP) 화면을 한 번 연 뒤 다시 받기");return{peak:null,head:o+1,end:o+3}}
  const M=F.months,n=M.length,cm=thisYm20(),col=i=>XLSX.utils.encode_col(4+i),last=XLSX.utils.encode_col(4+n);
- [15,30,17,20].concat(M.map(()=>14),[16,30]).forEach((w,i)=>ws.getColumn(i+1).width=w);
- title78(ws,1,`${p.name} — 월별 자금수지 및 자금 선부담`,6+n,`※ 단위: 원 (VAT 별도) · ${cm} 이전 = 실적(ERP 수금·전표) · 이후 = 자금 운영계획 배분(계획) · URL 자동 작성 ${todayStr()}`);
- head78(ws,4,["구분","항목 / 업체명","계약총액","지급조건"].concat(M.map(m=>m+(m<cm?" (실적)":m===cm?" (이번 달)":"")),["월별 합계","비고"]));
- let r=5;const rv=cells=>{const a=M.map(m=>cells[m]&&cells[m].v||0),t=Math.round(a.reduce((x,y)=>x+y,0)),o=a.map(Math.round);o[o.length-1]+=t-o.reduce((x,y)=>x+y,0);return o};const vn=x=>String(x||"").split(/[,·\s]/)[0];
+ note78(ws,o+1,6+n,`※ 단위: 원 (VAT 별도) · ${cm} 이전 = 실적(ERP 수금·전표) · 이후 = 자금 운영계획 배분(계획) · URL 자동 작성 ${todayStr()}`);
+ head78(ws,o+2,["구분","항목 / 업체명","계약총액","지급조건"].concat(M.map(m=>m+(m<cm?" (실적)":m===cm?" (이번 달)":"")),["월별 합계","비고"]));
+ let r=o+3;const rv=cells=>{const a=M.map(m=>cells[m]&&cells[m].v||0),t=Math.round(a.reduce((x,y)=>x+y,0)),q=a.map(Math.round);q[q.length-1]+=t-q.reduce((x,y)=>x+y,0);return q};const vn=x=>String(x||"").split(/[,·\s]/)[0];
  const inR=r;line78(ws,r,["수금 (Cash-In)","원청 수금",Math.round(F.in.total||0),""].concat(rv(F.in.cells),[{formula:`SUM(E${r}:${col(n-1)}${r})`},""]));r++;
  line78(ws,r,["수금 합계 (A)","",{formula:`C${inR}`},""].concat(M.map((m,i)=>({formula:`SUM(${col(i)}${inR}:${col(i)}${r-1})`})),[{formula:`SUM(E${r}:${col(n-1)}${r})`},""]),{f:C78.sub,b:1});const A=r;r++;
  const o0=r;F.out.forEach(x=>{line78(ws,r,[`지출 (${x.biz||""})`,`${x.cat}${x.vend?" ("+vn(x.vend)+")":""}`,Math.round(x.total||0),""].concat(rv(x.cells),[{formula:`SUM(E${r}:${col(n-1)}${r})`},""]),{w:1});r++});
  line78(ws,r,["지출 합계 (B)","",{formula:`SUM(C${o0}:C${r-1})`},""].concat(M.map((m,i)=>({formula:`SUM(${col(i)}${o0}:${col(i)}${r-1})`})),[{formula:`SUM(E${r}:${col(n-1)}${r})`},""]),{f:C78.sub,b:1});const B=r;r++;
  line78(ws,r,["월별 순현금흐름 (A − B)","","",""].concat(M.map((m,i)=>({formula:`${col(i)}${A}-${col(i)}${B}`})),[{formula:`SUM(E${r}:${col(n-1)}${r})`},""]),{f:C78.gr,b:1});const N=r;r++;
  line78(ws,r,["누적 현금흐름 (음수 = 자금 선부담)","","",""].concat(M.map((m,i)=>({formula:i?`${col(i-1)}${r}+${col(i)}${N}`:`${col(i)}${N}`})),[{formula:`MIN(E${r}:${col(n-1)}${r})`},"← 최대 선부담(피크)"]),{f:C78.sub,b:1});
- [A,B,N,r].forEach(x=>ws.mergeCells(x,1,x,2));ws.views=[{state:"frozen",xSplit:4,ySplit:4}];F.peakCell=`${last}${r}`;return ws}
-// ---- 4_변경관리(EAC)
-function eac78(wb,p,W){const ws=wb.addWorksheet("4_변경관리(EAC)");const S="'2_실행예산(WBS)'!";[15,34,16,16,16,16,17,15,10,30].forEach((w,i)=>ws.getColumn(i+1).width=w);
- title78(ws,1,`${p.name} — 실행예산 변경관리 및 최종추정원가(EAC)`,10,"※ 기집행액 = ERP 전표(승인분) 공종별 합계 (같은 공종이 여러 줄이면 예산 비율로 나눔) · 잔여예상 = 변경예산 − 기집행 · 변경예산은 ERP 실행예산 현재값");
- head78(ws,4,["대분류","항목 / 업체명","최초예산 (Rev.0)","변경예산 (현재)","기집행액 (Actual)","잔여예상 (ETC)","최종추정원가 (EAC)","최초대비 증감","집행률","변경 사유 / 리스크 메모"]);
- let r=5;W.eacRow={};const base=(p.bud68&&p.bud68.base)||null;
- W.R.forEach(x=>{const wr=W.pos[x.cat+"|"+x.item+"|"+x.amt];W.eacRow[wr]=r;line78(ws,r,[G78[x.g][0],`${x.cat}${x.vend?" ("+x.vend+")":""}`,x.amt,{formula:`${S}H${wr}`},x.act,{formula:`MAX(D${r}-E${r},0)`},{formula:`E${r}+F${r}`},{formula:`G${r}-C${r}`},{formula:`IFERROR(E${r}/G${r},0)`},""],{pc:[9],w:1});r++});
- W.eacTot=r;line78(ws,r,["직접비 합계 (EAC)",""].concat(["C","D","E","F","G","H"].map(c=>({formula:`SUM(${c}5:${c}${r-1})`})),[{formula:`IFERROR(E${r}/G${r},0)`},""]),{f:C78.sub,b:1,pc:[9]});ws.mergeCells(r,1,r,2);r+=2;
- ws.mergeCells(r,1,r,10);const h=ws.getCell(r,1);h.value="마진 방어 경보 (자동 계산)";st78(h,{f:C78.md,c:C78.wh,b:1,sz:11});ws.getRow(r).height=24;r++;const A=+p.amount||0;
- [["원청 계약금액 (매출)",A,A,NF78],["추정 최종 영업이익 (매출 − EAC)",{formula:`C${r}-C${W.eacTot}`},{formula:`D${r}-G${W.eacTot}`},NF78],["추정 최종 이익률",{formula:`IFERROR(C${r+1}/C${r},0)`},{formula:`IFERROR(D${r+1}/D${r},0)`},"0.00%"],
-  ["마진 방어 경보 상태","",{formula:`IF(D${r+2}>=0.04,"정상 (4% 이상)",IF(D${r+2}>=0.03,"주의 (4% 미만)","위험 (3% 미만)"))`},"@"]].forEach(([k,a,b,nf],i)=>{ws.mergeCells(r+i,1,r+i,2);const c=ws.getCell(r+i,1);c.value=k;st78(c,{f:C78.lt,b:1});
-  [[3,a],[4,b]].forEach(([j,vv])=>{const x=ws.getCell(r+i,j);x.value=vv;st78(x,{f:C78.gr,b:1,nf,h:"right"})});ws.mergeCells(r+i,5,r+i,10);const d=ws.getCell(r+i,5);d.value=i===0?"C열 = 최초예산 기준 · D열 = 현재(EAC) 기준":i===2?"목표 5.0% · 4.0% 미만 주의 · 3.0% 미만 위험":"";st78(d,{c:C78.dim,sz:9});ws.getRow(r+i).height=24});
- ws.views=[{state:"frozen",xSplit:2,ySplit:4}];return ws}
-async function book78(pid){const p=proj(pid);if(!p)return;const e=erpLinkOf(p);if(!e||!(e.budgetRows||[]).length){toast("ERP 실행예산이 없어 만들 수 없음 — 실행예산 탭에서 ERP 실행예산을 먼저 올려야 함");return}
- try{const E=await xj72();const wb=new E.Workbook();wb.creator="SE EPC";const F=fund78(p);
-  // 시트 순서 = 1_갑지 · 2_WBS · 3_자금 · 4_EAC (갑지가 다른 시트를 참조하므로 내용은 WBS → EAC → 자금 → 갑지 순으로 채움)
-  const g=wb.addWorksheet("1_갑지",{properties:{tabColor:{argb:C78.dk}}});const W=wbs78(wb,p,"2_실행예산(WBS)");const c3=wb.addWorksheet("3_월별자금수지");eac78(wb,p,W);cash78(c3,p,F);gap78(g,p,W,F);
-  const buf=await wb.xlsx.writeBuffer();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
-  a.download=`실행예산서_${fn66(p.short||p.name).slice(0,20)}_${ymd70()}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("실행예산서 다운로드 (4시트 · ERP 실행예산 기준)")}
- catch(x){console.error(x);toast("실행예산서 만들기 실패 — "+(x.message||x))}}
-// ---- 사업관리 실행예산 대장: 목록 + 현장별 WBS
-async function ledger78(){const L=projects.filter(p=>!isClosed(p)&&tm73(p)==="pm");if(!L.length){toast("사업관리 현장이 없음");return}
- try{const E=await xj72();const wb=new E.Workbook();const ws=wb.addWorksheet("목록",{properties:{tabColor:{argb:C78.dk}}});
-  [6,34,13,11,16,16,16,9,16,9,9,22].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  title78(ws,1,"EPC사업부 사업관리 실행예산 대장",12,`※ 단위: 원 (VAT 별도) · 사업관리 현장(착공 이후) ${L.length}곳 · 원본 = ERP 실행예산 · 기집행 = ERP 전표 · URL 자동 작성 ${todayStr()} · 시트 = 현장별 실행예산 내역(WBS)`);
-  head78(ws,4,["No","현장","ERP 코드","용량(kWp)","원청 계약금액","실행예산","예상 이익","이익률","기집행액","집행률","단계","시트"]);let r=5;const names=new Set(["목록"]);
-  L.forEach((p,i)=>{const e=erpLinkOf(p),R=rows78(p),bud=R.reduce((a,x)=>a+x.amt,0),act=R.reduce((a,x)=>a+x.act,0);let sn=String(p.short||p.name).replace(/[\\\/\?\*\[\]:]/g,"").slice(0,28)||("현장"+(i+1));while(names.has(sn))sn=sn.slice(0,26)+"_"+i;names.add(sn);
-   line78(ws,r,[i+1,p.name,(e&&e.code)||p.code||"",cap78(p),+p.amount||0,bud,{formula:`E${r}-F${r}`},{formula:`IFERROR(G${r}/E${r},0)`},act,{formula:`IFERROR(I${r}/F${r},0)`},stageName(p.stage),R.length?sn:"ERP 실행예산 없음"],{pc:[8,10]});
-   if(R.length){ws.getCell(r,12).value={text:sn,hyperlink:`#'${sn}'!A1`};wbs78(wb,p,sn)}r++});
-  line78(ws,r,["","합계","","",{formula:`SUM(E5:E${r-1})`},{formula:`SUM(F5:F${r-1})`},{formula:`SUM(G5:G${r-1})`},{formula:`IFERROR(G${r}/E${r},0)`},{formula:`SUM(I5:I${r-1})`},{formula:`IFERROR(I${r}/F${r},0)`},"",""],{f:C78.sub,b:1,pc:[8,10]});
-  ws.views=[{state:"frozen",ySplit:4}];
-  const buf=await wb.xlsx.writeBuffer();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf]));a.download=`사업관리_실행예산대장_${ymd70()}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(`실행예산 대장 다운로드 (${L.length}곳)`)}
- catch(x){console.error(x);toast("대장 만들기 실패 — "+(x.message||x))}}
-// 버튼: 실행예산 탭 바 · 현장 목록(사업관리 보기)
-{const _b=bgBar68;bgBar68=function(p){const h=_b.apply(this,arguments);try{if(!p||!erpLinkOf(p))return h;return h.replace('<span class="xl66-bt">',`<span class="xl66-bt"><button class="btn btn-secondary btn-sm" onclick="book78('${p.id}')" title="Mother EPC 표준 실행예산서 4시트 (갑지·WBS·월별 자금수지·EAC) — ERP 실행예산 기준 자동 작성">실행예산서 받기</button>`)}catch(e){return h}}}
-{const _ps=pSeg;pSeg=function(){const r=_ps.apply(this,arguments);try{const e=$("pSeg");if(e&&team73==="pm"&&!pfClosed&&!e.querySelector(".lg78")){const t=e.querySelector(".t73");if(t)t.insertAdjacentHTML("afterend",`<button class="btn btn-secondary btn-sm lg78" style="margin-left:8px" onclick="ledger78()" title="사업관리 현장 목록 + 현장별 실행예산 내역(WBS) — ERP 실행예산 기준">실행예산 대장</button>`)}}catch(x){console.error(x)}return r}}
+ [A,B,N,r].forEach(x=>ws.mergeCells(x,1,x,2));return{peak:`'3_월별자금수지'!${last}${r}`,head:o+2,end:r+1,n}}
+function gapB78(ws,p,o,W,C,lb){const K=cap78(p),A=+p.amount||0,S="'2_실행예산(WBS)'!",E="'4_변경관리(EAC)'!";band78(ws,o,7,`${lb}${p.name} — 실행예산서 (갑지)`);
+ note78(ws,o+1,7,"※ 자동 집계 — 숫자는 '2_실행예산(WBS)'·'4_변경관리(EAC)' 시트를 따라감 (원본 = ERP 실행예산)");const ir=o+2;
+ [["설치용량 (kWp)",K],["원청 계약금액",A],["작성 기준",`ERP 실행예산 · ${todayStr()}`]].forEach(([k,v],i)=>{const a=ws.getCell(ir,1+i*2),b=ws.getCell(ir,2+i*2);a.value=k;st78(a,{f:C78.lt,b:1,h:"center"});b.value=v;st78(b,{f:C78.in,b:1,nf:typeof v==="number"?NF78:undefined,h:typeof v==="number"?"right":"left"})});ws.getRow(ir).height=24;
+ const aR=`$D$${ir}`,kR=`$B$${ir}`;head78(ws,o+3,["대분류","세부 항목","실행예산 (원)","매출 대비","kWp당 단가","EAC 추정원가","비고 (지급 조건)"]);let r=o+4;
+ W.R.forEach(x=>{const wr=W.pos[x.cat+"|"+x.item+"|"+x.amt];line78(ws,r,[G78[x.g][0],`${x.cat}${x.vend?" ("+x.vend+")":""}`,{formula:`${S}H${wr}`},{formula:`IFERROR(C${r}/${aR},0)`},{formula:`IFERROR(C${r}/${kR},0)`},{formula:`${E}G${W.eacRow[wr]}`},x.pay||""],{pc:[4],w:1});r++});
+ const t=r;line78(ws,r,["직접비 총계","실행원가 합계 (1~4)",{formula:`${S}H${W.tot}`},{formula:`IFERROR(C${r}/${aR},0)`},{formula:`IFERROR(C${r}/${kR},0)`},{formula:`${E}G${W.eacTot}`},{formula:`TEXT(D${r},"0.0%")&" (계약금액 대비)"`}],{f:C78.sub,b:1,pc:[4]});r++;
+ line78(ws,r,["예상 영업이익","계약금액 − 직접비 총계",{formula:`${aR}-C${t}`},{formula:`IFERROR(C${r}/${aR},0)`},{formula:`IFERROR(C${r}/${kR},0)`},{formula:`${aR}-F${t}`},""],{f:C78.lt,b:1,pc:[4]});r++;
+ line78(ws,r,["합계 (계약금액)","직접비 총계 + 예상 영업이익",{formula:`C${t}+C${t+1}`},{formula:`IFERROR(C${r}/${aR},0)`},"","",{formula:`IF(ROUND(C${r}-${aR},0)=0,"일치 (OK)","확인 필요")`}],{f:C78.lt,b:1,pc:[4]});r+=2;
+ ws.mergeCells(r,1,r,7);const h=ws.getCell(r,1);h.value="Mother EPC 마진 핵심 통제 지표 (자동 계산)";st78(h,{f:C78.md,c:C78.wh,b:1,sz:11});ws.getRow(r).height=24;r++;
+ [["손익분기 원가초과 한계",{formula:`IFERROR(C${t+1}/C${t},0)`},"0.00%","총 원가가 이 비율만큼 초과하면 영업이익 0"],["지체상금 0.1%/일 기준 마진소멸 일수",{formula:`IFERROR(C${t+1}/(${aR}*0.001),0)`},"0.0","1일 지체상금 = 계약금액 × 0.1%"],
+  ["최대 자금 선부담 피크",C.peak?{formula:C.peak}:"-",NF78,C.peak?"월별 누적 현금흐름의 최저값 (음수 = 선부담)":"자금 운영계획 계산 불가 — 실적관리 화면을 한 번 연 뒤 다시 받기"],
+  ["현재 EAC 마진 상태",{formula:`IF(IFERROR((${aR}-F${t})/${aR},0)>=0.04,"정상 (4% 이상)",IF(IFERROR((${aR}-F${t})/${aR},0)>=0.03,"주의 (4% 미만)","위험 (3% 미만)"))`},"@","4% 미만 주의 / 3% 미만 위험"]]
+ .forEach(([k,f,nf,d])=>{ws.mergeCells(r,1,r,2);const a=ws.getCell(r,1);a.value=k;st78(a,{f:C78.lt,b:1});const b=ws.getCell(r,3);b.value=f;st78(b,{f:C78.gr,b:1,nf,h:"right"});ws.mergeCells(r,4,r,7);const c=ws.getCell(r,4);c.value=d;st78(c,{c:C78.dim,sz:9});ws.getRow(r).height=24;r++});
+ return{head:o+3,end:r,tot:t}}
+function sheets78(wb,first){const ws=SN78.map((n,i)=>wb.addWorksheet(n,i===0&&first?{properties:{tabColor:{argb:C78.dk}}}:{}));
+ [[18,36,17,11,14,17,30],[18,24,17,34,8,9,15,16,10,13,28,24],[15,30,17,20].concat(Array(24).fill(14)),[15,34,16,16,16,16,17,15,10,30]].forEach((ws2,i)=>ws2.forEach((w,j)=>ws[i].getColumn(j+1).width=w));return ws}
+// 한 현장(또는 여러 현장)을 4시트에 차례로 쌓음 → 현장별 블록 위치 반환
+function fill78(ws,L){const o=[1,1,1,1],out=[];L.forEach((p,i)=>{const lb=L.length>1?`${i+1}. `:"";const F=fund78(p);
+  const W=wbsB78(ws[1],p,o[1],lb);const E=eacB78(ws[3],p,o[3],W,lb);const C=cashB78(ws[2],p,o[2],F,lb);const G=gapB78(ws[0],p,o[0],W,C,lb);
+  out.push({p,at:[o[0],o[1],o[2],o[3]],W,heads:[G.head,W.head,C.head,E.head]});o[0]=G.end+2;o[1]=W.end+2;o[2]=C.end+2;o[3]=E.end+2});return out}
+async function save78(wb,name){const buf=await wb.xlsx.writeBuffer();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function book78(pid){const p=proj(pid);if(!p)return;const e=erpLinkOf(p);if(!e||!(e.budgetRows||[]).length){toast("ERP 실행예산이 없어 만들 수 없음 — 원가 탭에서 ERP 실행예산을 먼저 올려야 함");return}
+ try{const E2=await xj72();const wb=new E2.Workbook();wb.creator="SE EPC";const ws=sheets78(wb,true);const out=fill78(ws,[p]);ws.forEach((w,i)=>w.views=[{state:"frozen",ySplit:out[0].heads[i]}]);
+  await save78(wb,`실행예산서_${fn66(p.short||p.name).slice(0,20)}_${ymd70()}.xlsx`);toast("실행예산서 다운로드 (4시트 · ERP 실행예산 기준)")}catch(x){console.error(x);toast("실행예산서 만들기 실패 — "+(x.message||x))}}
+// 사업관리용 대장: 목록 + 4시트(현장마다 목록 순서대로 아래로 쌓음)
+async function ledger78(){const all=projects.filter(p=>!isClosed(p)&&tm73(p)==="pm"),L=all.filter(p=>{const e=erpLinkOf(p);return e&&(e.budgetRows||[]).length});if(!all.length){toast("사업관리 현장(착공 이후)이 없음");return}
+ try{const E2=await xj72();const wb=new E2.Workbook();wb.creator="SE EPC";const ls=wb.addWorksheet("목록",{properties:{tabColor:{argb:C78.dk}}});const ws=sheets78(wb,false);const out=fill78(ws,L);
+  [6,36,13,11,16,16,16,9,16,9,12,9,9,9,9].forEach((w,i)=>ls.getColumn(i+1).width=w);
+  title78(ls,1,"EPC사업부 사업관리 실행예산 대장",15,`※ 단위: 원 (VAT 별도) · 사업관리 현장(착공 이후) ${all.length}곳 · 원본 = ERP 실행예산 · 기집행 = ERP 전표 · URL 자동 작성 ${todayStr()} · 오른쪽 링크를 누르면 각 시트의 그 현장 위치로 이동 (시트마다 목록 순서대로 아래로 이어짐)`);
+  head78(ls,4,["No","현장","ERP 코드","용량(kWp)","원청 계약금액","실행예산","예상 이익","이익률","기집행액","집행률","단계","갑지","WBS","자금수지","EAC"]);let r=5;
+  all.forEach(p=>{const e=erpLinkOf(p),x=out.find(z=>z.p===p),R=x?x.W.R:[],bud=R.reduce((a,y)=>a+y.amt,0),act=R.reduce((a,y)=>a+y.act,0),no=x?out.indexOf(x)+1:"";
+   line78(ls,r,[no,p.name,(e&&e.code)||p.code||"",cap78(p),+p.amount||0,x?bud:"",x?{formula:`E${r}-F${r}`}:"",x?{formula:`IFERROR(G${r}/E${r},0)`}:"",x?act:"",x?{formula:`IFERROR(I${r}/F${r},0)`}:"",stageName(p.stage),"","","",""],{pc:[8,10]});
+   if(x)SN78.forEach((sn,i)=>{const c=ls.getCell(r,12+i);c.value={text:"이동",hyperlink:`#'${sn}'!A${x.at[i]}`};st78(c,{c:"FF2563EB",h:"center"});c.font={name:"맑은 고딕",size:10,underline:true,color:{argb:"FF2563EB"}}});else{ls.mergeCells(r,12,r,15);const c=ls.getCell(r,12);c.value="ERP 실행예산 없음";st78(c,{c:C78.dim,sz:9})}r++});
+  line78(ls,r,["","합계","","",{formula:`SUM(E5:E${r-1})`},{formula:`SUM(F5:F${r-1})`},{formula:`SUM(G5:G${r-1})`},{formula:`IFERROR(G${r}/E${r},0)`},{formula:`SUM(I5:I${r-1})`},{formula:`IFERROR(I${r}/F${r},0)`},"","","","",""],{f:C78.sub,b:1,pc:[8,10]});ls.views=[{state:"frozen",ySplit:4}];
+  await save78(wb,`사업관리_실행예산대장_${ymd70()}.xlsx`);toast(`사업관리용 대장 다운로드 — ${L.length}곳${all.length>L.length?` (ERP 실행예산 없는 ${all.length-L.length}곳은 목록에만)`:""}`)}catch(x){console.error(x);toast("대장 만들기 실패 — "+(x.message||x))}}
+// 버튼: 개요 탭 엑셀 줄(업로드 기록·프로젝트 다운로드 옆) · [대장 다운로드] → 사업지원 대장 / 사업관리용 대장 고르기
+{const _b=xlBar66;xlBar66=function(p){const h=_b.apply(this,arguments);try{if(!p||!erpLinkOf(p))return h;return h.replace('<span class="xl66-bt">',`<span class="xl66-bt"><button class="btn btn-secondary btn-sm" onclick="book78('${p.id}')" title="Mother EPC 표준 실행예산서 4시트 (갑지·WBS·월별 자금수지·EAC) — ERP 실행예산 기준 자동 작성">실행예산서 받기</button>`)}catch(e){return h}}}
+function bookMenu78(b){const old=$("bm78");if(old){old.remove();return}const r=b.getBoundingClientRect();const m=document.createElement("div");m.id="bm78";m.className="bm78";m.style.top=(r.bottom+window.scrollY+6)+"px";m.style.left=Math.max(8,r.right+window.scrollX-260)+"px";
+ m.innerHTML=`<button onclick="$('bm78').remove();xlBook66()"><b>사업지원 대장</b><span>사업구조 요약 양식 · 지금 보는 목록의 현장</span></button><button onclick="$('bm78').remove();ledger78()"><b>사업관리용 대장</b><span>실행예산서 (목록 + 갑지·WBS·자금수지·EAC) · 착공 이후 현장 전체</span></button>`;document.body.appendChild(m);
+ setTimeout(()=>document.addEventListener("click",function f(e){if(!m.contains(e.target)){m.remove();document.removeEventListener("click",f,true)}},true))}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("#xl66Book");if(!b)return;e.preventDefault();e.stopPropagation();bookMenu78(b)},true);
+function v80Init(){try{if($("v80css"))return;const st=document.createElement("style");st.id="v80css";st.textContent=`
+.bm78{position:absolute;z-index:999;width:260px;background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px -8px rgba(0,0,0,.35);padding:4px;display:flex;flex-direction:column}
+.bm78 button{font:inherit;text-align:left;background:transparent;border:0;border-radius:7px;padding:8px 10px;cursor:pointer;color:var(--text);display:flex;flex-direction:column;gap:2px}.bm78 button:hover{background:var(--bg-elev2)}
+.bm78 b{font-size:13px}.bm78 span{font-size:11.5px;color:var(--text-dim)}`;document.head.appendChild(st)}catch(e){console.error(e)}}
 // ===================== v79: 작업일보 — PDF·엑셀 끌어다 놓기 → 공정현황 자동 판독 · 공정 개념도 · 공종별 진도 · 추이 · 표준 양식 (2026-11-26) =====================
 // ---- 작업일보 판독: 페이지별 글자 {s,x,y,w}(화면 좌표, 위→아래 y 증가) → 공정현황 표·일반현황·인원·장비·작업내용
 const N79=s=>String(s||"").replace(/\s+/g,"");
@@ -9932,7 +9933,7 @@ function v79Init(){try{const t=$("dTabs");if(t&&!t.querySelector('[data-d="daily
 .dl79t tr.sec td{background:var(--bg-elev2)}.dl79t td{white-space:nowrap}`;document.head.appendChild(st)}}catch(e){console.error(e)}}
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
