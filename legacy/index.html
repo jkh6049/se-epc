@@ -9571,9 +9571,112 @@ function bz76(){try{if(!X66||!X66.rows)return;const els=[...document.querySelect
   const nb=[...el.querySelectorAll(".xl66-rh .xl66-b")].find(x=>x.textContent==="변경 없음");if(nb)nb.style.display=d?"none":""});xlGoSt66()}catch(e){console.error(e)}}
 {const _p=xlPrev66;xlPrev66=function(){const r=_p.apply(this,arguments);bz76();return r}}
 document.addEventListener("change",e=>{if(e.target&&e.target.closest&&e.target.closest("#xl66Prev .xl70-biz"))bz76()});
+// ===================== v77: 예정 공정표 PDF 끌어다 놓기 → 항목별 일정 자동 판독·간트 표시 (2026-11-26) =====================
+// ---- PDF 판독 (써밋파워 '주요 예정 공정표' 양식): 글자 위치 + 색 막대 좌표 → 항목별 시작·종료일
+function geo77(ol,O){let ctm=[1,0,0,1,0,0],fill=[0,0,0];const st=[],R=[];let pend=[];
+ const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+ const ap=(x,y)=>[ctm[0]*x+ctm[2]*y+ctm[4],ctm[1]*x+ctm[3]*y+ctm[5]];
+ const rgb=c=>{if(typeof c==="string"&&/^#[0-9a-f]{6}$/i.test(c))return[1,3,5].map(i=>parseInt(c.substr(i,2),16));return Array.isArray(c)||ArrayBuffer.isView(c)?[...c].map(Number):[0,0,0]};
+ const F=[O.fill,O.eoFill,O.fillStroke,O.eoFillStroke,O.closeFillStroke,O.closeEOFillStroke].filter(x=>x!=null);
+ for(let i=0;i<ol.fnArray.length;i++){const f=ol.fnArray[i],a=ol.argsArray[i];
+  if(f===O.save)st.push([ctm,fill]);else if(f===O.restore){const s=st.pop();if(s)[ctm,fill]=s}
+  else if(f===O.transform)ctm=mul(ctm,a);else if(f===O.setFillRGBColor)fill=rgb(a.length===1?a[0]:a);
+  else if(f===O.constructPath){const ops=a[0],args=a[1];let k=0,sp=null;pend=[];const add=p=>{if(!sp){sp={p:[],c:0};pend.push(sp)}sp.p.push(p)};
+   for(const op of ops){if(op===O.moveTo){sp={p:[ap(args[k],args[k+1])],c:0};pend.push(sp);k+=2}else if(op===O.lineTo){add(ap(args[k],args[k+1]));k+=2}
+    else if(op===O.curveTo){add(ap(args[k+4],args[k+5]));sp.c++;k+=6}else if(op===O.curveTo2||op===O.curveTo3){add(ap(args[k+2],args[k+3]));sp.c++;k+=4}
+    else if(op===O.rectangle){const x=args[k],y=args[k+1],w=args[k+2],h=args[k+3];pend.push({p:[ap(x,y),ap(x+w,y),ap(x+w,y+h),ap(x,y+h)],c:0});sp=null;k+=4}}}
+  else if(F.includes(f)){pend.forEach(s=>{const xs=s.p.map(p=>p[0]),ys=s.p.map(p=>p[1]);R.push({col:fill,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys),n:s.p.length,c:s.c})});pend=[]}
+  else if(f===O.endPath||f===O.stroke||f===O.closeStroke)pend=[]}
+ return R}
+function parse77(items,rects){
+ const T=items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],w:i.width||0}));
+ const mode=a=>{const c={};a.forEach(v=>{const k=Math.round(v);c[k]=(c[k]||0)+1});return+Object.keys(c).sort((x,y)=>c[y]-c[x])[0]};
+ let MH=T.filter(t=>/^(\d{1,2})\s*월$/.test(t.s));if(MH.length<2)throw new Error("월 머리글(예: 10월 11월)을 찾지 못함");
+ const hy=mode(MH.map(t=>t.y));MH=MH.filter(t=>Math.abs(t.y-hy)<3).sort((a,b)=>a.x-b.x);
+ const tk=T.filter(t=>/^\d{1,2}$/.test(t.s)&&t.y<hy&&t.y>hy-30);const ty=mode(tk.map(t=>t.y));
+ const ticks=tk.filter(t=>Math.abs(t.y-ty)<2).map(t=>({d:+t.s,cx:t.x+t.w/2})).sort((a,b)=>a.cx-b.cx);
+ const grp=[];ticks.forEach((t,i)=>{if(!i||t.d<=ticks[i-1].d)grp.push([]);grp[grp.length-1].push(t)});
+ if(grp.length!==MH.length)throw new Error(`날짜 눈금(${grp.length}개월)과 월 머리글(${MH.length}개)이 맞지 않음`);
+ // 연도: 작성일 기준으로 첫 달에 가장 가까운 해
+ const all=T.map(t=>t.s).join(" ");const wm=all.match(/(20\d\d)\s*[년.\-\/]\s*(\d{1,2})\s*[월.\-\/]\s*(\d{1,2})/);
+ const ry=wm?+wm[1]:new Date().getFullYear(),rm=wm?+wm[2]:new Date().getMonth()+1;const m0=+MH[0].s.match(/\d+/)[0];
+ let Y=[ry-1,ry,ry+1].sort((a,b)=>Math.abs((a-ry)*12+m0-rm)-Math.abs((b-ry)*12+m0-rm))[0];
+ const pts=[];let pm=0;MH.forEach((h,i)=>{const m=+h.s.match(/\d+/)[0];if(i&&m<pm)Y++;pm=m;const dm=new Date(Date.UTC(Y,m,0)).getUTCDate();grp[i].forEach(t=>pts.push([t.cx,Date.UTC(Y,m-1,Math.min(t.d,dm))]))});
+ const iso=ms=>new Date(Math.round(ms/864e5)*864e5).toISOString().slice(0,10);
+ const x2d=x=>{let i=pts.findIndex(p=>p[0]>=x);if(i<=0)i=i<0?pts.length-1:1;const[a,b]=[pts[i-1],pts[i]];return iso(a[1]+(x-a[0])/(b[0]-a[0])*(b[1]-a[1]))};
+ const x0=ticks[0].cx-15;
+ // 항목 줄: '가. ...' 형태 · 같은 칸 아래줄 이어붙임
+ const LB=T.filter(t=>/^[가-힣]\s*\.\s*\S/.test(t.s)&&t.x<x0).sort((a,b)=>b.y-a.y);if(!LB.length)throw new Error("공정 항목(가. 나. …)을 찾지 못함");
+ const lx=mode(LB.map(t=>t.x));const rows=[];
+ const line=t=>{const ws=T.filter(u=>u.x>=t.x-1&&u.x<x0&&Math.abs(u.y-t.y)<1.5).sort((a,b)=>a.x-b.x);let o="";ws.forEach((u,i)=>{o+=(i&&u.x-(ws[i-1].x+ws[i-1].w)>1?" ":"")+u.s});return o};
+ const sq=v=>/^(\S )+\S$/.test(v)?v.replace(/ /g,""):v;
+ LB.filter(t=>Math.abs(t.x-lx)<4).forEach(t=>rows.push({n:sq(line(t).replace(/^([가-힣])\s*\.\s*/,"")),k:t.s[0],y:t.y,segs:[],note:[]}));
+ T.filter(t=>Math.abs(t.x-lx)<4&&!/^[가-힣]\s*\./.test(t.s)).forEach(t=>{const r=rows.find(r=>t.y<r.y-1.5&&t.y>r.y-12);if(r)r.n+=" "+line(t)});
+ const GS=T.filter(t=>/^\d\s*\.\s*\S/.test(t.s)&&t.x<lx-3).sort((a,b)=>b.y-a.y);
+ const gname=s=>/인허가|계약|설계/.test(s)?"인허가·계약·설계":/구조물/.test(s)?"구조물 공사":/전기/.test(s)?"전기 공사":/완료|준공/.test(s)?"설치 완료":s.replace(/^\d\s*\.\s*/,"");
+ let gi=-1;rows.forEach(r=>{if(r.k==="가")gi++;r.g=GS[gi]?gname(GS[gi].s):"공정 "+(gi+1)});
+ const near=y=>{let b=null,d=1e9;rows.forEach(r=>{const dd=Math.abs(r.y+1-y);if(dd<d){d=dd;b=r}});return d<8?b:null};
+ const gray=c=>c[0]===c[1]&&c[1]===c[2];
+ rects.filter(r=>r.n===4&&!r.c&&r.y1-r.y0<2.5&&r.x1-r.x0>3&&r.x0>x0&&!gray(r.col)).forEach(b=>{const r=near((b.y0+b.y1)/2);if(r)r.segs.push([b.x0,b.x1])});
+ // 말풍선 글자: 그 줄 높이에 있는 날짜 영역 글자
+ const xE=ticks[ticks.length-1].cx+8;T.filter(t=>t.x>x0&&t.x<xE&&t.y<ty-5).forEach(t=>{const r=near(t.y+3);if(r)r.note.push(t)});
+ rows.forEach(r=>{r.segs.sort((a,b)=>a[0]-b[0]);r.segs=r.segs.map(([a,b])=>[x2d(a),x2d(b)]);r.s=r.segs.length?r.segs[0][0]:"";r.e=r.segs.length?r.segs[r.segs.length-1][1]:"";
+  const ns=r.note.sort((a,b)=>a.x-b.x);let o="";ns.forEach((t,i)=>{const g=i?t.x-(ns[i-1].x+ns[i-1].w):0;o+=(i?(g>12?" · ":g>1?" ":""):"")+t.s});
+  r.note=o.replace(/\s+/g," ").trim();r.n=r.n.replace(/\s+/g," ").trim();delete r.y;delete r.k});
+ const tt=T.filter(t=>/공정표/.test(t.s)).sort((a,b)=>b.w-a.w)[0];
+ return{title:tt?tt.s.replace(/\s+/g," "):"예정 공정표",ver:wm?`${wm[1]}-${String(wm[2]).padStart(2,"0")}-${String(wm[3]).padStart(2,"0")}`:"",from:iso(pts[0][1]),to:iso(pts[pts.length-1][1]),rows}}
+// 현장 › 예상공정표 탭: PDF 끌어다 놓기 → 자동 판독·반영 (원본 서버 보관 · 이전 버전 5개 · 되돌리기)
+const PDFJS77="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+async function pdfLib77(){if(window.pdfjsLib)return window.pdfjsLib;await new Promise((ok,no)=>{const s=document.createElement("script");s.src=PDFJS77+"pdf.min.js";s.onload=ok;s.onerror=()=>no(new Error("PDF 읽기 도구를 불러오지 못함 (인터넷 연결 확인)"));document.head.appendChild(s)});
+ window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS77+"pdf.worker.min.js";return window.pdfjsLib}
+async function pdfRead77(buf){const lib=await pdfLib77();const d=await lib.getDocument({data:new Uint8Array(buf)}).promise;const pg=await d.getPage(1);
+ const[tc,ol]=await Promise.all([pg.getTextContent(),pg.getOperatorList()]);return parse77(tc.items,geo77(ol,lib.OPS))}
+let busy77=false;
+async function plan77Up(pid,f){const p=proj(pid);if(!p||!f)return;
+ if(/\.xlsx?$/i.test(f.name)){schXlsx20(pid,{files:[f],value:""});return}
+ if(!/\.pdf$/i.test(f.name)){toast("PDF 또는 엑셀 파일만 올릴 수 있음");return}
+ if(busy77)return;busy77=true;const dz=document.querySelector(".dz77");if(dz)dz.classList.add("busy");
+ try{const buf=await f.arrayBuffer();const r=await pdfRead77(buf.slice(0));const n=r.rows.filter(x=>x.segs.length).length;if(!n)throw new Error("공정 막대를 찾지 못함");
+  let fid="";try{const q=await fetch("/api/xfile?name="+encodeURIComponent(f.name)+"&who="+encodeURIComponent(meName()||""),{method:"POST",body:buf});const j=await q.json().catch(()=>({}));if(j.ok)fid=j.fid}catch(e){}
+  const old=p.plan77||null;if(old){p.plan77h=[old,...(p.plan77h||[])].slice(0,5)}
+  p.plan77=Object.assign(r,{file:f.name,fid,by:meName()||"",at:new Date().toISOString()});p.updatedAt=new Date().toISOString();save();renderDetail();
+  toast(`예정 공정 ${n}개 항목 반영 · ${r.from.slice(2).replace(/-/g,".")} ~ ${r.to.slice(2).replace(/-/g,".")}`,()=>{p.plan77=old;if(old)p.plan77h.shift();save();renderDetail()})}
+ catch(e){console.error(e);toast(`PDF를 읽지 못함 — ${e.message||e} · 써밋파워 '주요 예정 공정표' 양식만 자동으로 읽음`)}
+ finally{busy77=false;const d2=document.querySelector(".dz77");if(d2)d2.classList.remove("busy")}}
+function plan77Drop(pid,ev){ev.preventDefault();const el=ev.currentTarget;if(el)el.classList.remove("on");const f=ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files[0];if(f)plan77Up(pid,f)}
+function plan77Del(pid){const p=proj(pid);if(!p||!p.plan77)return;if(!confirm("예정 공정(PDF)을 지울까요? 이전 버전 목록에는 남습니다."))return;const old=p.plan77;p.plan77h=[old,...(p.plan77h||[])].slice(0,5);delete p.plan77;save();renderDetail();toast("예정 공정 삭제",()=>{p.plan77=old;p.plan77h.shift();save();renderDetail()})}
+function plan77Back(pid,i){const p=proj(pid);const h=p&&p.plan77h&&p.plan77h[i];if(!h)return;const cur=p.plan77;p.plan77h.splice(i,1);if(cur)p.plan77h.unshift(cur);p.plan77=h;save();renderDetail();toast(`이전 버전(${h.file||""})으로 바꿈`)}
+const GC77={"인허가·계약·설계":"var(--accent)","구조물 공사":"var(--danger)","전기 공사":"#8b5cf6","설치 완료":"var(--success)"};
+function gantt77(P){const rows=P.rows||[];if(!rows.length)return"";const D=s=>Date.parse(s+"T00:00:00Z");let A=D(P.from),B=D(P.to)+864e5;
+ const W=1000,LW=260,R=W-LW-12,rh=21,gh=24,top=30,x=t=>LW+(t-A)/(B-A)*R;const groups=[];rows.forEach(r=>{let g=groups.find(x=>x.g===r.g);if(!g)groups.push(g={g:r.g,rows:[]});g.rows.push(r)});
+ const H=top+groups.reduce((a,g)=>a+gh+g.rows.length*rh,0)+6;let y=top,body="";
+ groups.forEach(g=>{const c=GC77[g.g]||"var(--text-dim)";body+=`<rect x="0" y="${y}" width="${W}" height="${gh}" fill="var(--bg-elev2)"/><rect x="0" y="${y}" width="3" height="${gh}" fill="${c}"/><text x="12" y="${y+16}" font-size="12.5" font-weight="700" fill="var(--text)">${esc(g.g)}</text>`;y+=gh;
+  g.rows.forEach(r=>{const tt=`${r.n}
+${r.segs.map(s=>s[0].slice(2).replace(/-/g,".")+" ~ "+s[1].slice(2).replace(/-/g,".")).join(" , ")||"막대 없음"}${r.note?"\n"+r.note:""}`;
+   body+=`<line x1="0" x2="${W}" y1="${y+rh}" y2="${y+rh}" stroke="var(--border)" stroke-opacity=".5"/><text x="14" y="${y+14.5}" font-size="12" fill="var(--text-dim)">${esc(r.n.length>24?r.n.slice(0,23)+"…":r.n)}</text>`;
+   r.segs.forEach(s=>{const a=x(D(s[0])),b=Math.max(x(D(s[1])+864e5),a+4);body+=`<rect x="${a}" y="${y+6}" width="${b-a}" height="9" rx="4.5" fill="${c}" opacity=".9"/>`});
+   if(r.note&&r.segs.length){const e=x(D(r.segs[r.segs.length-1][1])+864e5)+6,t=r.note.split(" · ").pop();if(e+t.length*11<W)body+=`<text x="${e}" y="${y+14.5}" font-size="11" fill="var(--text-faint)">${esc(t)}</text>`}
+   body+=`<rect x="0" y="${y}" width="${W}" height="${rh}" fill="transparent" data-tt="${esc(tt).replace(/\n/g,"&#10;")}"/>`;y+=rh})});
+ let hd="",m=new Date(A);m.setUTCDate(1);while(m.getTime()<B){const s=Math.max(m.getTime(),A),n=new Date(m);n.setUTCMonth(n.getUTCMonth()+1);const e=Math.min(n.getTime(),B);
+  hd+=`<line x1="${x(s)}" x2="${x(s)}" y1="${top-6}" y2="${H}" stroke="var(--border)"/><text x="${(x(s)+x(e))/2}" y="${top-11}" text-anchor="middle" font-size="12" fill="var(--text-dim)">${m.getUTCMonth()===0||s===A?String(m.getUTCFullYear()).slice(2)+"."+(m.getUTCMonth()+1):(m.getUTCMonth()+1)+"월"}</text>`;m=n}
+ const now=Date.parse(todayStr()+"T00:00:00Z");const nl=now>=A&&now<=B?`<line x1="${x(now)}" x2="${x(now)}" y1="${top-6}" y2="${H}" stroke="var(--danger)" stroke-width="1.5" stroke-dasharray="3 3"/><text x="${x(now)+4}" y="${top-1}" font-size="11" fill="var(--danger)">오늘</text>`:"";
+ return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;min-width:720px" class="pf-svg">${hd}${body}${nl}</svg>`}
+function plan77Html(p){const P=p.plan77,h=p.plan77h||[],ff=`<input type="file" id="pl77f" accept=".pdf,.xlsx,.xls" style="display:none" onchange="plan77Up('${p.id}',this.files[0]);this.value=''">`;
+ const dz=`<div class="dz77" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="plan77Drop('${p.id}',event)" onclick="$('pl77f').click()"><b>공정표 PDF·엑셀을 여기로 끌어다 놓기</b><span class="hint">또는 눌러서 선택 · PDF(써밋파워 '주요 예정 공정표' 양식)는 항목별 일정을 자동으로 읽고, 엑셀(주차·월별 공정률 양식)은 월별 계획 공정률로 읽음</span></div>`;
+ if(!P)return`<div class="pl77">${ff}<div class="sec-h" style="margin:0 0 8px"><b style="font-size:15px">주요 예정 공정</b></div>${dz}${h.length?`<div class="hint" style="margin-top:6px">이전 버전 ${h.length}개 · <a href="#" onclick="event.preventDefault();plan77Back('${p.id}',0)">가장 최근 것 되살리기</a></div>`:""}</div>`;
+ const n=P.rows.filter(r=>r.segs.length).length;
+ const tb=`<details class="pl77d"><summary>항목 표 (${P.rows.length}개)</summary><table class="subs-t"><thead><tr><th>구분</th><th>공정</th><th>시작</th><th>종료</th><th>표기</th></tr></thead><tbody>${P.rows.map((r,i)=>`<tr><td>${i&&P.rows[i-1].g===r.g?"":`<b>${esc(r.g)}</b>`}</td><td>${esc(r.n)}</td><td style="white-space:nowrap">${r.segs.map(s=>s[0]).join("<br>")||"-"}</td><td style="white-space:nowrap">${r.segs.map(s=>s[1]).join("<br>")||"-"}</td><td class="hint">${esc(r.note||"")}</td></tr>`).join("")}</tbody></table></details>`;
+ return`<div class="pl77">${ff}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:15px">주요 예정 공정</b><span class="hint">${esc(P.title||"")} · 작성일 ${esc(P.ver||"-")} · ${n}개 항목 · ${esc(P.file||"")} · ${esc((P.at||"").slice(0,10))} ${esc(P.by||"")} 올림</span>
+  <span style="margin-left:auto;display:flex;gap:6px">${P.fid?`<a class="btn btn-secondary btn-sm" href="/api/xfile?fid=${encodeURIComponent(P.fid)}">원본 받기</a>`:""}<button class="btn btn-sm" onclick="$('pl77f').click()">새 버전 올리기</button>${h.length?`<button class="btn btn-sm btn-secondary" onclick="plan77Back('${p.id}',0)" title="${esc(h[0].file||"")} (${esc((h[0].at||"").slice(0,10))})">이전 버전</button>`:""}<button class="btn-ghost" title="삭제" onclick="plan77Del('${p.id}')">🗑</button></span></div>
+  <div class="pf-box" style="overflow-x:auto" ondragover="event.preventDefault()" ondrop="plan77Drop('${p.id}',event)">${gantt77(P)}<div class="hint" style="margin-top:6px">PDF 막대 위치로 읽은 날짜라 하루 이틀 차이가 날 수 있음 · 정확한 날짜는 원본 확인 · 막대에 마우스를 올리면 날짜·표기 보기</div></div>${tb}</div>`}
+{const _r=renderSched20;renderSched20=function(p){let h=_r.apply(this,arguments);try{h=h.replace("<br>· PDF만 있으면 '직접 입력'에서 월별 공정률(%)만 넣으면 됨 (PDF는 글자가 그림이라 자동으로 못 읽음)","");if(!p||proj(p.id)!==p)return h;return plan77Html(p)+`<div style="margin-top:18px"></div>`+h}catch(e){console.error(e);return h}}}
+function v77Init(){try{if($("v77css"))return;const st=document.createElement("style");st.id="v77css";st.textContent=`
+.dz77{border:1.5px dashed var(--border);border-radius:10px;padding:18px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:border-color .12s,background .12s}
+.dz77:hover,.dz77.on{border-color:var(--accent);background:var(--accent-dim)}.dz77.busy{opacity:.6;pointer-events:none}.dz77.busy b::after{content:" · 읽는 중…"}
+.pl77d{margin-top:8px}.pl77d summary{cursor:pointer;font-size:13px;color:var(--text-dim);padding:4px 0}.pl77d table{margin-top:6px}`;document.head.appendChild(st)}catch(e){console.error(e)}}
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>

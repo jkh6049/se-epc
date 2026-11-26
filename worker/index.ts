@@ -361,7 +361,7 @@ export class Hub extends DurableObject<Env> {
       for (const r of parts) { const u = new Uint8Array(r.b); out.set(u, o); o += u.byteLength; }
       return new Response(out, {
         headers: {
-          "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "content-type": /\.pdf$/i.test(f.name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`,
           "cache-control": "no-store",
         },
