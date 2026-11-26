@@ -9560,6 +9560,17 @@ function v74Init(){try{if(!$("v74css")){const st=document.createElement("style")
   else if(before==="사업관리 인수"&&now!=="사업관리 인수"&&p.ph64&&p.ph64.stg75){if(p.stage==="start")p.stage=p.ph64.stg75;delete p.ph64.stg75;
    p.updatedAt=new Date().toISOString();save();renderDetail();renderAll();if($("dStageSel"))$("dStageSel").value=p.stage;toast(`인수 취소 · 단계 ${stageName(p.stage)}로 되돌림`)}
  }catch(e){console.error(e)}return r}}
+// ===================== v76: 엑셀 업로드 — 구분(공공 입찰/민간 직접/민간 파트너)만 바뀌어도 '변경'으로 보고 자동 체크 (2026-11-26) =====================
+// 전에는 엑셀 내용이 같으면 '변경 없음'으로 체크가 꺼져서, 구분을 바꿔 골라도 반영이 안 됐음
+const BZL76=k=>(BIZ70.find(x=>x[0]===k)||[0,""])[1];
+function bz76(){try{if(!X66||!X66.rows)return;const els=[...document.querySelectorAll("#xl66Prev .xl66-row:not(.xl69-miss)")];
+ X66.rows.forEach((r,i)=>{const el=els[i];if(!el)return;const p=r.pid?proj(r.pid):null;if(!p||r.closed||r.old)return;const cur=bizOf(p).k,d=!!r.biz&&r.biz!==cur;
+  let t=el.querySelector(".xl76");if(d){if(!t){el.querySelector(".xl66-rh").insertAdjacentHTML("beforeend",'<span class="xl66-b chg xl76"></span>');t=el.querySelector(".xl76")}t.textContent=`구분 변경: ${BZL76(cur)} → ${BZL76(r.biz)}`}else if(t)t.remove();
+  if(r.pl&&r.pl.D.length)return;
+  if(r.on!==d){r.on=d;const cb=el.querySelector(".xl66-rh input[type=checkbox]");if(cb)cb.checked=d}
+  const nb=[...el.querySelectorAll(".xl66-rh .xl66-b")].find(x=>x.textContent==="변경 없음");if(nb)nb.style.display=d?"none":""});xlGoSt66()}catch(e){console.error(e)}}
+{const _p=xlPrev66;xlPrev66=function(){const r=_p.apply(this,arguments);bz76();return r}}
+document.addEventListener("change",e=>{if(e.target&&e.target.closest&&e.target.closest("#xl66Prev .xl70-biz"))bz76()});
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
 embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();applyTheme();applySecs();renderAll();
