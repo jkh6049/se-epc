@@ -10277,9 +10277,82 @@ function v88Init(){try{if($("v88css"))return;const st=document.createElement("st
 .mp88c span{display:flex;flex-direction:column;min-width:0}.mp88c b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp88c em{font-style:normal;font-size:10.5px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp88c.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 40%,transparent);border-color:var(--c)}`;document.head.appendChild(st)}catch(e){console.error(e)}}
 
+// ===================== v89: 사업부 현황 정리 (2026-11-26 건호) — 홈 기본 = 사업부 현황 · '이번 주 확인할 현장'·'2주 주요 일정' 제외 · 사업 흐름 = 파이프라인 팀·단계 값 · 요청 안건 카드(전무 의견: 칸이 정해진 입력 양식) =====================
+// 안건 카드: 구분(사업부장 확인/경영진 요청/대표 판단) · 현장 · 사유 유형 · 작성자·작성일 · 상태(요청 → 검토 중 → 결정 완료)와 결정 결과
+//  현장을 고르면 자동: 계약금액 · 이번 달 청구·수금 예정 · 현재 예상이익 / 사람이 적는 칸: 밀리는 기간·금액(또는 바뀐 원가), 대응 현황, 결정 요청, 결정 기한 / 원가 증가 → 예상이익 전·후·차이 자동
+TG86.splice(0,TG86.length,["ceo","대표 판단"],["exec","경영진 요청"],["head","사업부장 확인"]);
+TY86.splice(0,TY86.length,["mat","자재 입고 지연"],["permit","인허가"],["civil","민원"],["delay","공정 지연"],["cost","원가 증가"],["coll","수금 지연"],["etc","기타"]);
+const DLY89=["mat","permit","civil","delay","coll"];
+const ST89=["요청","검토 중","결정 완료"];
+const st89=x=>x.dec86?"결정 완료":(x.st86||"요청");
+function money86(p){const e=erpLinkOf(p),C=Number((e&&e.contract)||p.amount||0),B=Number((e&&e.budget)||budgetTotal(p)||0),ym=todayStr().slice(0,7);
+ const bill=payments.filter(y=>y.projectId===p.id&&y.dir==="수금"&&y.status!=="완료"&&(y.planDate||"").startsWith(ym)).reduce((s,y)=>s+(Number(y.amount)||0),0);
+ const coll=e?(e.bills||[]).filter(b=>(b.due||b.date||"").startsWith(ym)).reduce((s,b)=>s+Math.max(0,Number(b.amt||0)-Number(b.collected||0)),0):0;
+ return{C,B,bill,coll,gp:C&&B?C-B:null,mg:C&&B?(C-B)/C*100:null}}
+function auto89(p){const M=money86(p);return`<div class="i86-mi"><span>계약 <b>${eokH(M.C)}</b></span><span>이번 달 청구 예정 <b>${eokH(M.bill)}</b></span><span>수금 예정 <b>${eokH(M.coll)}</b></span><span>예상이익 <b>${M.gp==null?"-":eokH(M.gp)+" ("+M.mg.toFixed(1)+"%)"}</b></span></div>`}
+function imp86(x,p){const ty=x.ty86||"etc";
+ if(DLY89.includes(ty)){const d=dly86(x,p),dd=Number(x.dd86)||0,am=Number(x.am86)||0;
+  if(d&&d.ys.length&&!am)return`<b>${ty==="coll"?"수금":"청구"} ${eokH(d.amt)} · ${md86(d.old)} → ${md86(d.nw)} (${d.sh>0?"+":""}${d.sh}일)</b>${d.out?`<span class="imp86-s">${+d.old.slice(5,7)}월 매출·수금 목표에서 ${eokH(d.out)} 빠짐</span>`:""}<span class="hint"> · ${d.ys.map(y=>esc(y.label)).join(", ")} (자동)</span>`;
+  const days=dd||(d?d.sh:0);if(am||days)return`<b>${am?`${ty==="coll"?"수금":"청구"} ${eokH(am)} · `:""}${days?`${days}일 밀림`:""}</b>${d?`<span class="hint"> · ${esc(d.m.name)} ${md86(d.base)} → ${md86(x.nd86)}</span>`:""}`;
+  return`<span class="hint">영향: 밀리는 기간·금액을 적거나 관련 마일스톤·변경 예상일을 고르면 표시</span>`}
+ if(ty==="cost"){const c=cost86(x,p);if(!c)return`<span class="hint">영향: 원가 증가액을 넣으면 예상이익 전·후·차이 자동 계산</span>`;if(c.noB)return`<span class="hint">원가 +${eokH(c.inc)} · 실행예산 미입력이라 이익 계산 불가</span>`;
+  return`<b>예상이익 ${eokH(c.b)} (${c.bp.toFixed(1)}%) → ${eokH(c.a)} (${c.ap.toFixed(1)}%)</b><span class="imp86-s">차이 −${eokH(c.inc)} · 실행예산 ${eokH(c.M.B)} + ${eokH(c.inc)}</span>`}
+ return""}
+function card86(x){const p=issP86(x),ty=TY86.find(t=>t[0]===(x.ty86||"etc"))||TY86[TY86.length-1],dec=x.dec86,st=st89(x),tg=(TG86.find(t=>t[0]===tg86(x))||[])[1];
+ return`<div class="i86 ${dec?"done":""}"><div class="i86-h"><i class="ty86 ${DLY89.includes(ty[0])?"delay":ty[0]}">${ty[1]}</i><b ${p?`onclick="openDetail('${p.id}')" class="lk86"`:""}>${esc(p?pname(p):x.proj||"현장 미지정")}</b><span class="sf89 s${ST89.indexOf(st)}">${st}</span></div>
+ ${p?auto89(p):""}<div class="i86-w">${esc(x.block||"")}${x.state&&live86(x)?` <span class="st86 r">${esc(x.state)}</span>`:""}</div><div class="imp86">${imp86(x,p)}</div>
+ ${x.act86||x.note?`<div class="i86-l"><span>대응 현황</span>${esc(x.act86||x.note)}</div>`:""}
+ ${dec?`<div class="i86-l dec"><span>결정 ${md86(dec.at)}${dec.by?" · "+esc(dec.by):""}</span>${esc(dec.res||"")}</div>`:`<div class="i86-l ask"><span>결정 요청 · ${esc(tg||"")}</span><div>${esc(x.ask86||x.need||"")}</div>${dday86(x.due)}</div>`}
+ <div class="i86-f"><span class="hint">${x.by86?esc(x.by86)+" · ":""}${x.at86?md86(x.at86.slice(0,10)):"주간보고 5번"}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="issEd86(${x._i})">수정</button>${dec?"":st==="요청"?`<button class="btn btn-secondary btn-sm" onclick="issSt89(${x._i})">검토 시작</button><button class="btn btn-sm" onclick="issDec86(${x._i})">결정 기록</button>`:`<button class="btn btn-sm" onclick="issDec86(${x._i})">결정 기록</button>`}</span></div></div>`}
+function issSt89(i){const x=issArr86()[i];if(!x)return;const o=x.st86;x.st86="검토 중";issLog86(x,"검토 시작");delete x._i;issKeep86();toast("검토 중으로 변경",()=>{x.st86=o;issKeep86()})}
+function cards86(){const A=((ERPDB||{}).issues||[]).map((x,i)=>Object.assign(x,{_i:i}));const open=A.filter(x=>!x.dec86&&x.state!=="완료"),done=A.filter(x=>x.dec86).sort((a,b)=>String(b.dec86.at||"").localeCompare(String(a.dec86.at||"")));
+ const n=k=>open.filter(x=>tg86(x)===k).length;const tab=window._i86t||(TG86.map(t=>t[0]).find(k=>n(k))||"ceo");
+ const L=open.filter(x=>tg86(x)===tab).sort((a,b)=>(a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:0);
+ return`<div class="m59-h"><b>요청 안건</b><span class="q59" title="칸이 정해진 안건 양식 — 주간보고 '5. 핵심 현안 및 경영진 지원 요청사항'과 같은 기록&#10;현장을 고르면 계약금액·이번 달 청구·수금 예정·예상이익 자동 · 원가 증가는 예상이익 전·후 자동 계산&#10;상태: 요청 → 검토 중 → 결정 완료 · 정렬: 결정 기한 임박 순 (7일 이내 빨강)">?</span>
+ <span class="t86">${TG86.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="window._i86t='${k}';renderHome()">${l} <em>${n(k)}</em></button>`).join("")}</span><button class="btn btn-sm" style="margin-left:auto" onclick="issEd86(-1)">+ 안건 등록</button></div>
+ ${L.length?`<div class="i86g">${L.map(card86).join("")}</div>`:`<div class="hint" style="padding:10px 0">${esc((TG86.find(t=>t[0]===tab)||[])[1]||"")} 대기 안건 없음</div>`}
+ ${done.length?`<details class="d86"><summary>결정 완료 ${done.length}건</summary><div class="i86g">${done.slice(0,12).map(card86).join("")}</div></details>`:""}`}
+function issEd86(i){const A=issArr86(),x=i>=0?A[i]:{state:"주의",tg86:window._i86t||"ceo",ty86:"mat"},p=i>=0?issP86(x):null;
+ const ps=projects.filter(q=>!isClosed(q)||(p&&q.id===p.id));
+ v15Modal(`<h2>${i>=0?"안건 수정":"안건 등록"} <span class="hint" style="font-size:13px;font-weight:400">주간보고 5번 현안과 같은 기록 · 작성자 ${esc(x.by86||meName()||"-")}</span></h2>
+ <div class="form-grid"><div class="form-row"><label>구분</label><select id="i86g">${TG86.map(([k,l])=>`<option value="${k}" ${tg86(x)===k?"selected":""}>${l}</option>`).join("")}</select></div>
+ <div class="form-row"><label>현장</label><select id="i86p" onchange="issPrev86()"><option value="">고르기</option>${ps.map(q=>`<option value="${q.id}" ${p&&p.id===q.id?"selected":""}>${esc(pname(q))}</option>`).join("")}</select></div>
+ <div class="form-row"><label>사유 유형</label><select id="i86y" onchange="issPrev86()">${TY86.map(([k,l])=>`<option value="${k}" ${(x.ty86||"etc")===k?"selected":""}>${l}</option>`).join("")}</select></div>
+ <div class="form-row"><label>상태</label><select id="i86t" ${x.dec86?"disabled":""}>${ST89.slice(0,2).map(s=>`<option ${st89(x)===s?"selected":""}>${s}</option>`).join("")}${x.dec86?"<option selected>결정 완료</option>":""}</select></div></div>
+ <div class="i86-pv" id="i86pv"></div>
+ <div class="form-row"><label>사유</label><input id="i86b" value="${esc(x.block||"")}" placeholder="예: 모듈 입고 지연 (선적 2주 지연)"></div>
+ <div id="i86dl"><div class="form-grid"><div class="form-row"><label>밀리는 기간 (일)</label><input id="i86dd" type="number" value="${esc(x.dd86||"")}" placeholder="예: 30" oninput="issPrev86()"></div><div class="form-row"><label>밀리는 금액 (원)</label><input id="i86am" value="${x.am86?n64(x.am86):""}" placeholder="3.2억 · 비우면 연결된 회차 금액" style="text-align:right" oninput="issPrev86()"></div></div>
+  <div class="form-grid"><div class="form-row"><label>관련 마일스톤 <span class="hint">(선택 시 자동 계산)</span></label><select id="i86m" onchange="issPrev86()"></select></div><div class="form-row"><label>변경 예상일</label><input type="date" id="i86n" value="${esc(x.nd86||"")}" onchange="issPrev86()"></div></div></div>
+ <div class="form-row" id="i86cl"><label>원가 증가액 (원)</label><input id="i86c" value="${x.inc86?n64(x.inc86):""}" placeholder="2,000만 · 1.2억 가능" style="text-align:right" oninput="issPrev86()"></div>
+ <div class="form-row"><label>대응 현황</label><input id="i86a" value="${esc(x.act86||x.note||"")}" placeholder="현재 조치"></div>
+ <div class="form-row"><label>결정 요청 내용</label><input id="i86q" value="${esc(x.ask86||x.need||"")}" placeholder="누가 무엇을 정해야 하는지"></div>
+ <div class="form-grid"><div class="form-row"><label>결정 기한</label><input type="date" id="i86d" value="${esc(x.due||"")}"></div><div class="form-row"><label>주간보고 진행상태 <span class="hint">(현장 신호등)</span></label><select id="i86s">${["정상","주의","지연","공사 중지","완료"].map(s=>`<option ${x.state===s?"selected":""}>${s}</option>`).join("")}</select></div></div>
+ <div class="modal-actions">${i>=0?`<button class="btn btn-danger" style="margin-right:auto" onclick="issDel86(${i})">삭제</button>`:""}<button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">취소</button><button class="btn" onclick="issSave86(${i})">저장</button></div>`);
+ window._i86x=x;issPrev86()}
+function form86(){const o={pid86:$("i86p").value,tg86:$("i86g").value,ty86:$("i86y").value,state:$("i86s").value,block:$("i86b").value.trim(),ms86:$("i86m").value,nd86:$("i86n").value,dd86:$("i86dd").value===""?"":Number($("i86dd").value),am86:num86($("i86am").value)||"",inc86:num86($("i86c").value)||"",act86:$("i86a").value.trim(),ask86:$("i86q").value.trim(),due:$("i86d").value};const t=$("i86t");if(t&&!t.disabled)o.st86=t.value;return o}
+function issPrev86(){const ty=$("i86y").value,pid=$("i86p").value,p=pid?proj(pid):null,sel=$("i86m"),cur=sel.value||(window._i86x||{}).ms86||"";
+ $("i86dl").style.display=DLY89.includes(ty)?"":"none";$("i86cl").style.display=ty==="cost"?"":"none";
+ sel.innerHTML=`<option value="">고르기</option>`+(p?milestones.filter(m=>m.projectId===p.id&&m.status!=="해당없음").map(m=>`<option value="${m.id}" ${m.id===cur?"selected":""}>${esc(m.name)}${m.planDate?" · "+m.planDate:""}${m.status==="완료"?" (완료)":""}${payments.some(y=>y.msId===m.id&&y.dir==="수금")?" · 수금 연결":""}</option>`).join(""):"");
+ const f=form86();$("i86pv").innerHTML=p?`${auto89(p)}<div class="imp86">${imp86(f,p)}</div>`:'<span class="hint">현장을 고르면 계약금액·이번 달 청구·수금 예정·예상이익이 자동으로 나옴</span>'}
+// 사업 흐름 = 사업부 파이프라인과 같은 팀·단계 (수행 중 현장 · 금액 = 계약금액)
+function flow89(){const D=pp50Data(),T=[["sales","영업"],["support","사업지원"],["pm","사업관리"]],tc={sales:"#b26a00",support:"#7c3aed",pm:"#2f6fed"};
+ const arrow='<div class="fl61-a" aria-hidden="true"><i><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></div>';
+ return`<div class="fl61">${T.map(([t,l])=>{const st=PIPE48.filter(s=>s.team===t&&!s.future),rs=D.rows.filter(r=>r.team===t),a=rs.reduce((s,r)=>s+(r.C||0),0);
+  return`<div class="fl61-l" style="--c:${(typeof TC57!=="undefined"&&TC57[t])||tc[t]}"><div class="fl61-h"><b>${l}</b><span>${rs.length}곳${a?" · "+eokH(a):""}</span></div><div class="fl61-s" style="grid-template-columns:repeat(${st.length},minmax(0,1fr))">${st.map(s=>{const P=rs.filter(r=>r.stage===s.k),v=P.reduce((u,r)=>u+(r.C||0),0);return`<button class="${P.length?"":"z"}" onclick="switchTab('pipe')" title="${esc(P.map(r=>r.name).join("\n")||"없음")}"><span>${esc(s.l)}</span><b>${P.length}</b><em>${v?eokH(v):"-"}</em></button>`}).join("")}</div></div>`}).join(arrow)}</div><div class="hint" style="margin-top:8px">사업부 파이프라인과 같은 팀·단계 · 수행 중 현장 · 금액 = 계약금액 · 칸을 누르면 파이프라인</div>`}
+function lay86(){const m=document.querySelector("#h57 .m59");if(!m)return;const top=m.querySelector(":scope > .m59-top"),ks=m.querySelector(":scope > .m59-ks");if(!top||!ks)return;
+ ks.innerHTML=kpi86();ks.classList.add("ks86");const w=$("w86");if(w)w.remove();let c=$("c86");if(!c){c=document.createElement("div");c.id="c86";c.className="panel m59-p"}
+ top.after(ks);ks.after(c);c.innerHTML=cards86();
+ m.querySelectorAll(":scope > .panel").forEach(pn=>{const h=((pn.querySelector(".m59-h b")||{}).textContent||"").trim();if(h==="2주 주요 일정")pn.remove();else if(h==="사업 흐름"){const H=pn.querySelector(".m59-h");pn.innerHTML="";pn.appendChild(H);H.querySelectorAll(".q59").forEach(q=>q.title="사업부 파이프라인과 같은 팀·단계 구분 · 건수 / 계약금액");pn.insertAdjacentHTML("beforeend",flow89())}});
+ const cnt={r:0,a:0,g:0};m.querySelectorAll("table.m59-t tbody tr[onclick]").forEach(tr=>{const id=(tr.getAttribute("onclick").match(/openDetail\('([^']+)'/)||[])[1],p=id&&proj(id),sg=tr.querySelector(".m59-sg");if(!sg)return;
+  const L=issOf86(p).filter(live86);if(L.length){sg.className="m59-sg c-r";sg.textContent="■ 지연·위험";sg.title="현안: "+L.map(x=>x.state+" — "+x.block).join("\n")}const k=(sg.className.match(/c-([rag])/)||[])[1];if(k)cnt[k]++});
+ const ce=m.querySelector(".m59-cnt");if(ce&&cnt.r+cnt.a+cnt.g)ce.innerHTML=`<i class="c-g">● ${cnt.g}</i><i class="c-a">▲ ${cnt.a}</i><i class="c-r">■ ${cnt.r}</i>`}
+function v89Init(){try{if($("v89css"))return;const st=document.createElement("style");st.id="v89css";st.textContent=`
+.sf89{margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bg-elev2);color:var(--text-dim)}.sf89.s1{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}.sf89.s2{color:#16a34a;background:color-mix(in srgb,#16a34a 12%,transparent)}
+.i86 .i86-mi{margin:0;font-size:12px;gap:4px 12px}.ty86.mat,.ty86.permit,.ty86.civil{background:#d97706}`;document.head.appendChild(st)}catch(e){console.error(e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>

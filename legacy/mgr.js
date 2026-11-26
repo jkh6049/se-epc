@@ -11,8 +11,9 @@ const E=v=>eokH(v||0);
 const amt=p=>{const n=v=>{if(v==null||v==="")return 0;const x=Number(String(v).replace(/[^\d.-]/g,""));return isFinite(x)?x:0};return n(p.amount)||n((p.bid57||{}).est)};
 const q=t=>`<span class="q59" title="${esc(t)}">?</span>`;
 const go=x=>V57()?`team57Set('all');ph57='${x}';switchTab('projects')`:`switchTab('projects')`;
-let view="mgr";try{view=localStorage.getItem("epc-homeview")||"work"}catch(e){}
-window.mgrView=function(v){view=v;try{localStorage.setItem("epc-homeview",v)}catch(e){}renderHome()};
+// 2026-11-26 건호: 홈 기본 = 사업부 현황 (예전에 저장된 선택은 새 키로 초기화)
+let view="mgr";try{view=localStorage.getItem("epc-homeview2")||"mgr"}catch(e){}
+window.mgrView=function(v){view=v;try{localStorage.setItem("epc-homeview2",v)}catch(e){}renderHome()};
 // 사업 흐름: 팀 상자 3개 같은 폭 · 단계 카드 · 팀 사이 원형 화살표
 function flow(){const L=[["sales","영업",["dev","bid","pref"],["사업개발","입찰","우선협상"]],["support","사업지원",["won","prep","wait"],["계약 완료","착공 준비","인계 대기"]],["pm","사업관리",["pm","done"],["사업관리","종료"]]];
  const on=V57(),ph=x=>on?projects.filter(p=>phase57(p)===x):[];
@@ -60,7 +61,7 @@ if(V57()){
  const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{const t=$("tab-home");if(t)t.classList.toggle("mgr59",team57==="all");const h=document.querySelector("#h57 .t57-row > .hint");if(h&&team57==="all")h.textContent="관리자용 사업부 현황 (팀장·임원) · 실무 화면은 팀을 고르면 나옴"}catch(e){console.error("[mgr]",e)}return r};
 }else{
  const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{const L=$("homeLead"),t=$("tab-home");if(!L||!t)return r;let b=$("h57");if(!b){b=document.createElement("div");b.id="h57"}if(L.previousElementSibling!==b)L.before(b);
-  const M=view==="mgr";b.innerHTML=`<div class="t57-row" style="margin-bottom:12px"><span class="v59t"><button class="${M?"":"on"}" onclick="mgrView('work')">실무 화면</button><button class="${M?"on":""}" onclick="mgrView('mgr')">사업부 현황</button></span><span class="hint">${M?"관리자용 요약 (팀장·임원)":"오늘 할 일·확인할 것 중심"}</span></div>${M?html():""}`;t.classList.toggle("mgr59",M)}catch(e){console.error("[mgr]",e)}return r};
+  const M=view==="mgr";b.innerHTML=`<div class="t57-row" style="margin-bottom:12px"><span class="v59t"><button class="${M?"on":""}" onclick="mgrView('mgr')">사업부 현황</button><button class="${M?"":"on"}" onclick="mgrView('work')">실무 화면</button></span><span class="hint">${M?"관리자용 요약 (팀장·임원)":"오늘 할 일·확인할 것 중심"}</span></div>${M?html():""}`;t.classList.toggle("mgr59",M)}catch(e){console.error("[mgr]",e)}return r};
 }
 try{if(typeof curTab!=="undefined"&&curTab==="home")renderHome()}catch(e){}
 // ---------- 스타일 ----------
