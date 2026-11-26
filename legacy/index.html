@@ -9844,35 +9844,54 @@ const pc79=r=>r.qty>0&&r.act!=null?Math.max(0,Math.min(1,r.act/r.qty)):r.qty>0?0
 function agg79(rep){const A={};KD79.forEach(([k,l,,c])=>A[k]={k,l,c,rows:[],p:null});(rep.rows||[]).forEach(r=>{const k=kind79(r);A[k].rows.push(r)});
  Object.values(A).forEach(a=>{const ps=a.rows.map(pc79).filter(v=>v!=null);a.p=ps.length?ps.reduce((x,y)=>x+y,0)/ps.length:null});return A}
 function shape79(p){const t=[p.installType,p.type,p.name,p.scope].join(" ");return/수상|저수지|호수|댐/.test(t)?"water":/지붕|옥상|루프|건물/.test(t)?"roof":"ground"}
-function concept79(p,rep){const A=agg79(rep),S=shape79(p),W=1000,H=560,X0=50,Y0=60,X1=760,Y1=520,cx=(X0+X1)/2,cy=(Y0+Y1)/2;const f=v=>v==null?0:v;let g="";
- const site=S==="water"?`<ellipse cx="${cx}" cy="${cy}" rx="${(X1-X0)/2}" ry="${(Y1-Y0)/2}"/>`:`<rect x="${X0}" y="${Y0}" width="${X1-X0}" height="${Y1-Y0}" rx="${S==="roof"?4:28}"/>`;
- const sitePath=S==="water"?`M ${X0} ${cy} A ${(X1-X0)/2} ${(Y1-Y0)/2} 0 1 1 ${X1} ${cy} A ${(X1-X0)/2} ${(Y1-Y0)/2} 0 1 1 ${X0} ${cy}`:`M ${X0+28} ${Y0} H ${X1-28} Q ${X1} ${Y0} ${X1} ${Y0+28} V ${Y1-28} Q ${X1} ${Y1} ${X1-28} ${Y1} H ${X0+28} Q ${X0} ${Y1} ${X0} ${Y1-28} V ${Y0+28} Q ${X0} ${Y0} ${X0+28} ${Y0} Z`;
- g+=`<defs><clipPath id="cl79">${site}</clipPath><pattern id="hz79" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--border)" stroke-width="2"/></pattern></defs>`;
- g+=`<g fill="${S==="water"?"color-mix(in srgb,#38bdf8 18%,var(--bg-elev))":"var(--bg-elev2)"}" stroke="var(--border)" stroke-width="2">${site}</g>`;if(S==="roof")g+=`<g fill="url(#hz79)" opacity=".5">${site}</g>`;
- // 토공: 부지 바탕을 왼쪽부터 진척률만큼 칠함
- if(A.earth.p!=null&&S!=="water"){g+=`<g clip-path="url(#cl79)"><rect x="${X0}" y="${Y0}" width="${(X1-X0)*f(A.earth.p)}" height="${Y1-Y0}" fill="${A.earth.c}" opacity=".18"/></g>`}
- // 펜스: 둘레를 진척률만큼
- if(A.fence.p!=null)g+=`<path d="${sitePath}" fill="none" stroke="var(--text-faint)" stroke-width="3" stroke-dasharray="6 5" opacity=".5"/><path d="${sitePath}" pathLength="100" fill="none" stroke="${A.fence.c}" stroke-width="4" stroke-dasharray="${f(A.fence.p)*100} 100"/>`;
- // 어레이 블록: 구조물 공종(열 수) 기준, 없으면 4블록
- let B=A.struct.rows.filter(r=>r.qty>0).map(r=>({n:r.n,rows:Math.round(r.qty),done:Math.round(f(r.act))}));const virt=!B.length;if(virt){const sp=A.struct.p!=null?A.struct.p:A.module.p;B=[1,2,3,4].map(i=>({n:"블록 "+i,rows:12,done:Math.round(12*f(sp))}))}
- const nb=B.length,cols=Math.ceil(Math.sqrt(nb*1.6)),rowsN=Math.ceil(nb/cols),ax0=X0+(S==="water"?110:60),ax1=X1-215,ay0=Y0+(S==="water"?60:30),ay1=Y1-(S==="water"?80:50),bw=(ax1-ax0)/cols,bh=(ay1-ay0)/rowsN,busY=ay1+22;
- const totalStripes=B.reduce((a,b)=>a+Math.min(b.rows,30),0);let modLeft=Math.round(totalStripes*f(A.module.p)),fdLeft=Math.round(totalStripes*f(A.found.p));const ends=[];let gb="";
- B.forEach((b,i)=>{const c=i%cols,r=Math.floor(i/cols),x=ax0+c*bw,y=ay0+r*bh+20,w=bw-18,h=bh-30,n=Math.min(b.rows,30),sh=(h-8)/n,dn=Math.round(b.done*n/b.rows);
-  const lb=`${b.n} ${b.done}/${b.rows}`,mx=Math.max(4,Math.floor(w/6.6));
-  gb+=`<g><title>${esc(b.n)} · 구조물 ${b.done}/${b.rows}열</title><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(--bg-elev)" stroke="var(--border)"/><text x="${x+2}" y="${y-6}" font-size="11" fill="var(--text-dim)">${esc(lb.length>mx?lb.slice(0,mx-1)+"…":lb)}</text>`;
-  for(let k=0;k<n;k++){const yy=y+4+k*sh,isS=k<dn,isM=modLeft>0;if(isM)modLeft--;const fd=fdLeft>0;if(fd)fdLeft--;
-   gb+=`<rect x="${x+12}" y="${yy}" width="${w-18}" height="${Math.max(1.5,sh*.62)}" rx="1.5" fill="${isM?A.module.c:isS?A.struct.c:"var(--border)"}" opacity="${isM?.95:isS?.85:.55}"/><circle cx="${x+6}" cy="${yy+sh*.31}" r="${Math.min(2.6,sh*.3)}" fill="${fd?A.found.c:"var(--border)"}"/>`}
+function concept79(p,rep){const A=agg79(rep),S=shape79(p),W=1000,H=600,f=v=>v==null?0:v,pc=v=>Math.round(f(v)*100);
+ const X0=46,Y0=58,X1=716,Y1=492,cx=(X0+X1)/2,cy=(Y0+Y1)/2,ln="var(--text-dim)",fa="var(--text-faint)",bd="var(--border)";let g="";
+ const site=S==="water"?`<ellipse cx="${cx}" cy="${cy}" rx="${(X1-X0)/2}" ry="${(Y1-Y0)/2}"/>`:`<rect x="${X0}" y="${Y0}" width="${X1-X0}" height="${Y1-Y0}" rx="${S==="roof"?2:14}"/>`;
+ const inner=S==="water"?`<ellipse cx="${cx}" cy="${cy}" rx="${(X1-X0)/2-12}" ry="${(Y1-Y0)/2-12}"/>`:`<rect x="${X0+12}" y="${Y0+12}" width="${X1-X0-24}" height="${Y1-Y0-24}" rx="${S==="roof"?1:8}"/>`;
+ const sitePath=S==="water"?`M ${X0} ${cy} A ${(X1-X0)/2} ${(Y1-Y0)/2} 0 1 1 ${X1} ${cy} A ${(X1-X0)/2} ${(Y1-Y0)/2} 0 1 1 ${X0} ${cy}`:`M ${X0+14} ${Y0} H ${X1-14} Q ${X1} ${Y0} ${X1} ${Y0+14} V ${Y1-14} Q ${X1} ${Y1} ${X1-14} ${Y1} H ${X0+14} Q ${X0} ${Y1} ${X0} ${Y1-14} V ${Y0+14} Q ${X0} ${Y0} ${X0+14} ${Y0} Z`;
+ g+=`<defs><pattern id="gm79" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="${bd}" stroke-width=".4" opacity=".55"/></pattern><pattern id="gM79" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="url(#gm79)"/><path d="M50 0H0V50" fill="none" stroke="${bd}" stroke-width=".8" opacity=".7"/></pattern>
+  <pattern id="ht79" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="${A.earth.c}" stroke-width="1.4"/></pattern>
+  <pattern id="hr79" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5" stroke="${bd}" stroke-width="1"/></pattern>
+  <pattern id="wv79" width="40" height="14" patternUnits="userSpaceOnUse"><path d="M0 7 Q10 3 20 7 T40 7" fill="none" stroke="#38bdf8" stroke-width=".8" opacity=".35"/></pattern>
+  <pattern id="pv79" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${A.module.c}"/><path d="M6 0H0V6" fill="none" stroke="#bfdbfe" stroke-width=".6" opacity=".7"/></pattern>
+  <clipPath id="cl79">${site}</clipPath></defs>`;
+ g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="url(#gM79)"/><rect x="8" y="8" width="${W-16}" height="${H-16}" fill="none" stroke="${ln}" stroke-width="1"/>`;
+ // 부지
+ g+=`<g fill="${S==="water"?"url(#wv79)":"var(--bg-elev)"}" stroke="${ln}" stroke-width="1.4">${site}</g><g fill="none" stroke="${fa}" stroke-width=".8" stroke-dasharray="5 4">${inner}</g>`;
+ if(A.earth.p!=null&&S!=="water")g+=`<g clip-path="url(#cl79)"><rect x="${X0}" y="${Y0}" width="${(X1-X0)*f(A.earth.p)}" height="${Y1-Y0}" fill="url(#ht79)" opacity=".22"/><line x1="${X0+(X1-X0)*f(A.earth.p)}" x2="${X0+(X1-X0)*f(A.earth.p)}" y1="${Y0}" y2="${Y1}" stroke="${A.earth.c}" stroke-width="1" stroke-dasharray="3 3"/></g>`;
+ if(A.fence.p!=null)g+=`<path d="${sitePath}" pathLength="100" fill="none" stroke="${A.fence.c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${f(A.fence.p)*100} 100" opacity=".9"/>`;
+ // 어레이
+ let B=A.struct.rows.filter(r=>r.qty>0).map(r=>({n:r.n,rows:Math.round(r.qty),done:Math.round(f(r.act))}));const virt=!B.length;if(virt){const sp=A.struct.p!=null?A.struct.p:A.module.p;B=[1,2,3,4].map(i=>({n:"ARRAY "+i,rows:12,done:Math.round(12*f(sp))}))}
+ let pre="";if(B.length>1){pre=B[0].n;B.forEach(b=>{while(pre&&!b.n.startsWith(pre))pre=pre.slice(0,-1)})}B.forEach(b=>b.lb=(pre.length>=2?b.n.slice(pre.length).replace(/^[\s\-_]+/,""):b.n)||b.n);
+ const nb=B.length,cols=Math.ceil(Math.sqrt(nb*1.6)),rowsN=Math.ceil(nb/cols),ax0=X0+(S==="water"?100:40),ax1=X1-200,ay0=Y0+(S==="water"?64:36),ay1=Y1-(S==="water"?84:56),bw=(ax1-ax0)/cols,bh=(ay1-ay0)/rowsN,busY=ay1+24;
+ const tot=B.reduce((a,b)=>a+Math.min(b.rows,30),0);let mL=Math.round(tot*f(A.module.p)),fL=Math.round(tot*f(A.found.p));const ends=[];let gb="";
+ const rx=X1-170,ry=cy-78,rw=128,rh=156;
+ B.forEach((b,i)=>{const c=i%cols,r=Math.floor(i/cols),x=ax0+c*bw,y=ay0+r*bh+22,w=bw-22,h=bh-34,n=Math.min(b.rows,30),sh=(h-8)/n,dn=Math.round(b.done*n/b.rows),id=`${String.fromCharCode(65+r)}-${c+1}`;
+  const cw79=ch=>/[ㄱ-힝]/.test(ch)?10.6:6.2,lim=w-26-(String(b.done).length+String(b.rows).length+1)*6.2-2;let nm="",ww=0;for(const ch of b.lb){if(ww+cw79(ch)>lim){nm+="…";break}nm+=ch;ww+=cw79(ch)}
+  gb+=`<g><title>${esc(b.n)} · 구조물 ${b.done}/${b.rows}열</title><text x="${x}" y="${y-8}" font-size="10.5" font-weight="700" fill="${ln}" letter-spacing=".4">${id}</text><text x="${x+26}" y="${y-8}" font-size="10.5" fill="${fa}">${esc(nm)}</text><text x="${x+w}" y="${y-8}" text-anchor="end" font-size="10.5" fill="${ln}">${b.done}/${b.rows}</text>
+   <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${fa}" stroke-width=".8"/>`;
+  for(let k=0;k<n;k++){const yy=y+4+k*sh,hh=Math.max(1.4,sh*.58),isS=k<dn,isM=mL>0;if(isM)mL--;const fd=fL>0;if(fd)fL--;
+   gb+=isM?`<rect x="${x+10}" y="${yy}" width="${w-20}" height="${hh}" fill="url(#pv79)" stroke="${A.module.c}" stroke-width=".6"/>`:isS?`<rect x="${x+10}" y="${yy}" width="${w-20}" height="${hh}" fill="none" stroke="${A.struct.c}" stroke-width="1"/>`:`<rect x="${x+10}" y="${yy}" width="${w-20}" height="${hh}" fill="none" stroke="${bd}" stroke-width=".7" stroke-dasharray="2 2"/>`;
+   const s=Math.min(2.4,hh*.7);gb+=`<rect x="${x+4}" y="${yy+hh/2-s/2}" width="${s}" height="${s}" fill="${fd?A.found.c:"none"}" stroke="${fd?A.found.c:bd}" stroke-width=".6"/><rect x="${x+w-4-s}" y="${yy+hh/2-s/2}" width="${s}" height="${s}" fill="${fd?A.found.c:"none"}" stroke="${fd?A.found.c:bd}" stroke-width=".6"/>`}
   gb+=`</g>`;ends.push([x+w/2,y+h])});
- // 전기실: 수배전반·인버터 칸
- const rx=X1-185,ry=cy-90,rw=150,rh=180;const room=A.room.rows;const cells=[];room.forEach(r=>{const q=Math.min(Math.round(r.qty||1),12),d=Math.round(q*f(pc79(r)));for(let i=0;i<q;i++)cells.push({n:r.n,done:i<d})});if(!cells.length)for(let i=0;i<4;i++)cells.push({n:"전기실",done:false});
- // 배선: 블록 → 전기실
- ends.forEach(([ex,ey],i)=>{const d=`M ${ex} ${ey} V ${busY} H ${rx+rw/2} V ${ry+rh}`;g+=`<path d="${d}" fill="none" stroke="var(--border)" stroke-width="2"/>${A.cable.p!=null?`<path d="${d}" pathLength="100" fill="none" stroke="${A.cable.c}" stroke-width="2.5" stroke-dasharray="${f(A.cable.p)*100} 100"/>`:""}`});g+=gb;
- g+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="8" fill="var(--bg-elev)" stroke="${A.room.c}" stroke-width="1.5"/><text x="${rx+rw/2}" y="${ry-8}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">전기실</text>`;
- const cc=Math.ceil(Math.sqrt(cells.length)),cw=(rw-16)/cc,chh=(rh-16)/Math.ceil(cells.length/cc);cells.forEach((c,i)=>{g+=`<rect x="${rx+8+(i%cc)*cw+2}" y="${ry+8+Math.floor(i/cc)*chh+2}" width="${cw-4}" height="${chh-4}" rx="3" fill="${c.done?A.room.c:"var(--bg-elev2)"}" stroke="var(--border)"><title>${esc(c.n)}${c.done?" 완료":""}</title></rect>`});
- // 송전·통신: 전기실 → 계통 연계점
- const gx=W-20;[["grid",ry+rh*.35,0],["comm",ry+rh*.7,1]].forEach(([k,yy,dash])=>{const a=A[k];if(a.p==null)return;g+=`<line x1="${rx+rw}" y1="${yy}" x2="${gx}" y2="${yy}" stroke="var(--border)" stroke-width="3" ${dash?'stroke-dasharray="4 4"':""}/><line x1="${rx+rw}" y1="${yy}" x2="${rx+rw+(gx-rx-rw)*f(a.p)}" y2="${yy}" stroke="${a.c}" stroke-width="3.5"/><text x="${gx}" y="${yy-7}" text-anchor="end" font-size="11" fill="var(--text-dim)">${a.l} ${Math.round(f(a.p)*100)}%</text>`});
- g+=`<text x="${X0}" y="${Y0-22}" font-size="12" fill="var(--text-faint)">${S==="water"?"수상":S==="roof"?"지붕":"지상"} 개념도${virt?" · 구조물 공종이 없어 4블록으로 표시":` · 구조물 ${B.length}개 구간`}</text>`;
- return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" class="pf-svg">${g}</svg>`}
+ // 배선 (블록 아래 → 간선 → 전기실)
+ ends.forEach(([ex,ey])=>{const d=`M ${ex} ${ey} V ${busY} H ${rx+rw/2} V ${ry+rh}`;g+=`<path d="${d}" fill="none" stroke="${bd}" stroke-width="1"/>${A.cable.p!=null?`<path d="${d}" pathLength="100" fill="none" stroke="${A.cable.c}" stroke-width="1.6" stroke-dasharray="${f(A.cable.p)*100} 100"/>`:""}`});g+=gb;
+ // 전기실
+ const cells=[];A.room.rows.forEach(r=>{const q=Math.min(Math.round(r.qty||1),12),d=Math.round(q*f(pc79(r)));for(let i=0;i<q;i++)cells.push({n:r.n,done:i<d})});if(!cells.length)for(let i=0;i<4;i++)cells.push({n:"전기실",done:false});
+ g+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="url(#hr79)" stroke="${ln}" stroke-width="1.2"/><rect x="${rx}" y="${ry-20}" width="${rw}" height="20" fill="var(--bg-elev)" stroke="${ln}" stroke-width="1.2"/><text x="${rx+8}" y="${ry-6}" font-size="10.5" font-weight="700" fill="${ln}" letter-spacing=".4">E-ROOM</text><text x="${rx+rw-8}" y="${ry-6}" text-anchor="end" font-size="10.5" fill="${fa}">전기실</text>`;
+ const cc=Math.ceil(Math.sqrt(cells.length)),cw=(rw-20)/cc,ch=(rh-20)/Math.ceil(cells.length/cc);cells.forEach((c,i)=>{g+=`<rect x="${rx+10+(i%cc)*cw+3}" y="${ry+10+Math.floor(i/cc)*ch+3}" width="${cw-6}" height="${ch-6}" fill="${c.done?A.room.c:"var(--bg-elev)"}" fill-opacity="${c.done?.8:1}" stroke="${c.done?A.room.c:ln}" stroke-width=".8"><title>${esc(c.n)}${c.done?" 완료":""}</title></rect>`});
+ // 송전·통신 → 계통 연계점
+ const gx=W-28;[["grid",ry+rh*.3,""],["comm",ry+rh*.72,'stroke-dasharray="5 4"']].forEach(([k,yy,dash])=>{const a=A[k];if(a.p==null)return;const ex=rx+rw+(gx-rx-rw)*f(a.p);
+  g+=`<line x1="${rx+rw}" y1="${yy}" x2="${gx}" y2="${yy}" stroke="${bd}" stroke-width="1.2" ${dash}/><line x1="${rx+rw}" y1="${yy}" x2="${ex}" y2="${yy}" stroke="${a.c}" stroke-width="2" ${dash}/><circle cx="${gx}" cy="${yy}" r="3.5" fill="var(--bg-elev)" stroke="${ln}"/><text x="${gx}" y="${yy-9}" text-anchor="end" font-size="10.5" fill="${fa}">${k==="grid"?"계통 연계점":"통신 연계"} · ${pc(a.p)}%</text>`});
+ // 방위표·도면 표제란
+ g+=`<g transform="translate(${W-58},44)"><circle r="16" fill="var(--bg-elev)" stroke="${ln}" stroke-width=".8"/><path d="M0 -13 L5 6 L0 2 L-5 6 Z" fill="${ln}"/><text y="-19" text-anchor="middle" font-size="10" font-weight="700" fill="${ln}">N</text></g>`;
+ const tx=W-292,ty=H-90,dt=String(rep.date||"");g+=`<g font-size="10.5"><rect x="${tx}" y="${ty}" width="276" height="76" fill="var(--bg-elev)" stroke="${ln}" stroke-width="1"/><line x1="${tx}" x2="${tx+276}" y1="${ty+26}" y2="${ty+26}" stroke="${ln}" stroke-width=".6"/><line x1="${tx}" x2="${tx+276}" y1="${ty+51}" y2="${ty+51}" stroke="${ln}" stroke-width=".6"/><line x1="${tx+70}" x2="${tx+70}" y1="${ty}" y2="${ty+76}" stroke="${ln}" stroke-width=".6"/>
+  <text x="${tx+8}" y="${ty+17}" fill="${fa}">현장</text><text x="${tx+78}" y="${ty+17}" fill="var(--text)" font-weight="700">${esc((p.short||p.name).slice(0,24))}</text><text x="${tx+8}" y="${ty+42}" fill="${fa}">기준</text><text x="${tx+78}" y="${ty+42}" fill="var(--text)">${esc(dt)} 작업일보${rep.act!=null?` · 실적 ${rep.act}%`:""}</text>
+  <text x="${tx+8}" y="${ty+67}" fill="${fa}">도면</text><text x="${tx+78}" y="${ty+67}" fill="var(--text-dim)">공정 개념도 · ${S==="water"?"수상":S==="roof"?"지붕":"지상"} · 축척 없음(NTS)</text></g>`;
+ g+=`<text x="${X0}" y="${Y0-20}" font-size="11" fill="${fa}" letter-spacing=".3">${virt?"구조물 공종이 없어 4개 배열로 표시":`어레이 ${B.length}개 구간 · 구조물 열 기준`} · 모듈 ${pc(A.module.p)}% · 기초 ${pc(A.found.p)}%</text>`;
+ return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" class="pf-svg c79">${g}</svg>`}
+
+[["earth","#a8917a"],["found","#475569"],["struct","#64748b"],["module","#3b82f6"],["room","#6366f1"],["cable","#d97706"],["fence","#16a34a"],["grid","#dc2626"],["comm","#0891b2"],["etc","#94a3b8"]].forEach(([k,c])=>{const x=KD79.find(y=>y[0]===k);if(x)x[3]=c});
 function legend79(rep){const A=agg79(rep);return`<div class="lg79">${Object.values(A).filter(a=>a.rows.length).map(a=>{const q=a.rows.filter(r=>pc79(r)!=null);return`<div class="lg79-r" title="${esc(a.rows.map(r=>`${r.n} ${r.act??0}/${r.qty??"-"}${r.unit||""}`).join("\n"))}"><i style="background:${a.c}"></i><b>${a.l}</b><span class="lg79-b"><em style="width:${Math.round((a.p||0)*100)}%;background:${a.c}"></em></span><span>${a.p==null?"-":Math.round(a.p*100)+"%"}</span><span class="hint">${q.length}개 공종</span></div>`}).join("")}</div>`}
 function trend79(L){const pts=L.filter(r=>r.act!=null||r.plan!=null);if(pts.length<2)return"";const W=640,H=200,pl=40,pr=12,pt=14,pb=26,iw=W-pl-pr,ih=H-pt-pb,mx=Math.max(10,...pts.map(r=>Math.max(r.act||0,r.plan||0)));const top=Math.ceil(mx/10)*10;
  const x=i=>pl+(pts.length===1?iw/2:i*iw/(pts.length-1)),y=v=>pt+ih*(1-v/top);const ln=(k,c,d)=>`<polyline fill="none" stroke="${c}" stroke-width="2" ${d?'stroke-dasharray="5 4"':""} points="${pts.map((r,i)=>r[k]!=null?`${x(i)},${y(r[k])}`:"").filter(Boolean).join(" ")}"/>`;
@@ -9929,7 +9948,7 @@ async function dtpl79(pid){const p=proj(pid);if(!p)return;const L=dailyList79(p)
 function v79Init(){try{const t=$("dTabs");if(t&&!t.querySelector('[data-d="daily"]')){const s=t.querySelector('[data-d="sched"]')||t.querySelector('[data-d="ms"]');if(s)s.insertAdjacentHTML("afterend",`<button class="subtab" data-d="daily" onclick="switchDetail('daily')">작업일보</button>`)}
  if(!$("v79css")){const st=document.createElement("style");st.id="v79css";st.textContent=`
 .lg79{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 18px;margin-top:10px}.lg79-r{display:grid;grid-template-columns:12px 96px 1fr 40px 64px;gap:8px;align-items:center;font-size:12.5px}
-.lg79-r i{width:10px;height:10px;border-radius:3px}.lg79-b{height:7px;border-radius:4px;background:var(--bg-elev2);overflow:hidden;display:block}.lg79-b em{display:block;height:100%;border-radius:4px}
+.lg79-r i{width:10px;height:10px;border-radius:2px;outline:1px solid var(--border);outline-offset:1px}.lg79-b{height:7px;border-radius:4px;background:var(--bg-elev2);overflow:hidden;display:block}.lg79-b em{display:block;height:100%;border-radius:4px}
 .dl79t tr.sec td{background:var(--bg-elev2)}.dl79t td{white-space:nowrap}`;document.head.appendChild(st)}}catch(e){console.error(e)}}
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
