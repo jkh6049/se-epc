@@ -10249,6 +10249,15 @@ function v86Init(){try{if($("v86css"))return;const st=document.createElement("st
 @media(max-width:900px){.ks86{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.ks86 .m59-k{padding:10px 12px}.ks86 .m59-k b{font-size:22px;margin-top:4px}.ks86 .m59-k em{font-size:11px}
  .w86-r{grid-template-columns:minmax(0,1fr);gap:4px}.i86g{grid-template-columns:minmax(0,1fr)}.t86{margin-left:0}#c86 .m59-h>.btn{margin-left:0!important}}`;document.head.appendChild(st)}catch(e){console.error(e)}}
 
+// ===================== v87: 클레임 완료 → 같은 내용의 주간보고 현안도 완료 (2026-11-26) =====================
+// 클레임·대관 기록과 주간보고 5번 현안이 같은 사건을 따로 적은 경우가 있음 → 클레임을 '완료'로 저장하면 내용이 겹치는 진행 중 현안도 '완료' (되돌리기 가능)
+const cn87=s=>String(s||"").replace(/\[[^\]]*\]|\s|[·\-—–()]/g,"");
+function issMatch87(c){const p=proj(c.projectId);if(!p||typeof issOf86!=="function")return[];const t=cn87(c.content);return issOf86(p).filter(x=>live86(x)&&cn87(x.block).length>=4&&t.includes(cn87(x.block)))}
+{const _s=saveClaim;saveClaim=function(){const id=$("cId").value,was=id?(claims.find(c=>c.id===id)||{}).status:"";const n0=claims.length;_s.apply(this,arguments);
+ try{const c=id?claims.find(x=>x.id===id):(claims.length>n0?claims[claims.length-1]:null);if(!c||c.status!=="완료"||was==="완료")return;const L=issMatch87(c);if(!L.length)return;
+  const old=L.map(x=>[x,x.state]);L.forEach(x=>{x.state="완료";if(typeof issLog86==="function")issLog86(x,"클레임 완료로 현안 완료");delete x._i});issKeep86();renderDetail();
+  toast(`주간보고 현안 ${L.length}건도 완료 처리 (${L.map(x=>x.block).join(", ").slice(0,40)})`,()=>{old.forEach(([x,s])=>x.state=s);issKeep86();renderDetail()})}catch(e){console.error("[v87]",e)}}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
 embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();applyTheme();applySecs();renderAll();
