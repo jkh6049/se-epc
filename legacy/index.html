@@ -9778,9 +9778,161 @@ async function ledger78(){const L=projects.filter(p=>!isClosed(p)&&tm73(p)==="pm
 // 버튼: 실행예산 탭 바 · 현장 목록(사업관리 보기)
 {const _b=bgBar68;bgBar68=function(p){const h=_b.apply(this,arguments);try{if(!p||!erpLinkOf(p))return h;return h.replace('<span class="xl66-bt">',`<span class="xl66-bt"><button class="btn btn-secondary btn-sm" onclick="book78('${p.id}')" title="Mother EPC 표준 실행예산서 4시트 (갑지·WBS·월별 자금수지·EAC) — ERP 실행예산 기준 자동 작성">실행예산서 받기</button>`)}catch(e){return h}}}
 {const _ps=pSeg;pSeg=function(){const r=_ps.apply(this,arguments);try{const e=$("pSeg");if(e&&team73==="pm"&&!pfClosed&&!e.querySelector(".lg78")){const t=e.querySelector(".t73");if(t)t.insertAdjacentHTML("afterend",`<button class="btn btn-secondary btn-sm lg78" style="margin-left:8px" onclick="ledger78()" title="사업관리 현장 목록 + 현장별 실행예산 내역(WBS) — ERP 실행예산 기준">실행예산 대장</button>`)}}catch(x){console.error(x)}return r}}
+// ===================== v79: 작업일보 — PDF·엑셀 끌어다 놓기 → 공정현황 자동 판독 · 공정 개념도 · 공종별 진도 · 추이 · 표준 양식 (2026-11-26) =====================
+// ---- 작업일보 판독: 페이지별 글자 {s,x,y,w}(화면 좌표, 위→아래 y 증가) → 공정현황 표·일반현황·인원·장비·작업내용
+const N79=s=>String(s||"").replace(/\s+/g,"");
+const num79=s=>{const t=String(s||"").replace(/[,\s]/g,"").replace(/\.$/,"");if(!/^-?\d+(\.\d+)?%?$/.test(t))return null;return parseFloat(t)};
+function lines79(T,tol){const L=[];[...T].sort((a,b)=>a.y-b.y).forEach(t=>{const l=L.find(l=>Math.abs(l.y-t.y)<=(tol||4));if(l){l.t.push(t);l.y=(l.y*(l.t.length-1)+t.y)/l.t.length}else L.push({y:t.y,t:[t]})});L.forEach(l=>l.t.sort((a,b)=>a.x-b.x));return L.sort((a,b)=>a.y-b.y)}
+function daily79(pages){const all=pages.flat();const txt=all.map(t=>t.s).join(" ");const out={rows:[],sec:[],people:null,equip:null,work:[],note:"",mat:[]};
+ // 일반현황
+ const dm=txt.match(/작\s*성\s*일\s*(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/)||txt.match(/(20\d\d|\d\d)[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+ const ymd=(y,m,d)=>`${String(y).length===2?"20"+y:y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+ // 작성일: '작 성 일' 글자 오른쪽 같은 줄의 날짜
+ const P1=pages[0]||[];const wl=lines79(P1).find(l=>/작성일/.test(N79(l.t.map(t=>t.s).join(""))));
+ let date="";if(wl){const s=wl.t.map(t=>t.s).join(" ");const m=s.match(/(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/g);if(m){const z=m[m.length-1].match(/(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);date=ymd(z[1],z[2],z[3])}}
+ if(!date&&dm)date=ymd(dm[1],dm[2],dm[3]);out.date=date;
+ const rt=txt.replace(/\s+/g," ").match(/계획\s*:?\s*(-?[\d.]+)\s*%.*?실적\s*:?\s*(-?[\d.]+)\s*%/);if(rt){out.plan=+rt[1];out.act=+rt[2]}
+ const nm=lines79(P1).find(l=>/^현장명/.test(N79(l.t[0]&&l.t.map(t=>t.s).join("")))) ;if(nm){out.site=nm.t.map(t=>t.s).join(" ").replace(/^현\s*장\s*명\s*/,"").split(/작\s*성\s*일/)[0].trim()}
+ pages.slice(0,1).forEach(P=>lines79(P).forEach(l=>{const i=l.t.findIndex(t=>/^날\s*씨$|^씨$/.test(t.s));if(i>=0&&!out.weather&&l.t[i+1]&&num79(l.t[i+1].s)===null)out.weather=l.t[i+1].s}));
+ const st=txt.match(/착\s*공\s*일\s+(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);if(st)out.start=ymd(st[1],st[2],st[3]);
+ const en=txt.match(/준공\s*예정\s+(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);if(en)out.end=ymd(en[1],en[2],en[3]);
+ // 공정현황 표: '공종·단위·설계수량·…누계' 머리글 줄 → 블록(좌/우)별 열 중심
+ pages.forEach(P=>{const L=lines79(P);const hi=L.findIndex(l=>{const s=N79(l.t.map(t=>t.s).join(""));return/설계수량/.test(s)&&/실적누계|누계/.test(s)&&/공종/.test(s)});if(hi<0)return;
+  const H=L[hi].t;const cx=t=>t.x+(t.w||0)/2;const starts=H.filter(t=>/^공\s*종$|^공$/.test(t.s)||N79(t.s)==="공종");
+  // 블록 경계: '공종' 머리글 위치
+  const bx=starts.map(t=>t.x).sort((a,b)=>a-b);if(!bx.length)bx.push(H[0].x);
+  const col=(k,re)=>H.filter(t=>re.test(N79(t.s))).map(t=>({k,x:cx(t)}));
+  const C=[...col("unit",/^단위$/),...col("qty",/설계수량|총수량|계약수량/),...col("plan",/계획누계/),...col("act",/실적누계|^누계$/),...col("today",/^금일$/),...col("pct",/진도율|공정률/),...col("dev",/^편차$/)];
+  const blocks=bx.map((x0,i)=>({x0:x0-25,x1:i+1<bx.length?bx[i+1]-25:1e9,cols:[],sec:""}));
+  C.forEach(c=>{const b=blocks.find(b=>c.x>=b.x0&&c.x<b.x1);if(b)b.cols.push(c)});
+  blocks.forEach(b=>{b.cols.sort((a,c)=>a.x-c.x);b.nameX1=b.cols.length?b.cols[0].x-12:b.x0+60});
+  for(let i=hi+1;i<L.length;i++){const l=L[i];const s=N79(l.t.map(t=>t.s).join(""));if(/^\d\.\D/.test(l.t[0].s)&&!/^\d\.\d/.test(l.t[0].s)&&i>hi+1)break;
+   blocks.forEach(b=>{const ts=l.t.filter(t=>t.x>=b.x0&&t.x<b.x1);if(!ts.length)return;const nm=ts.filter(t=>t.x<b.nameX1&&num79(t.s)===null&&t.s!=="-");
+    const sec=ts.find(t=>t.s==="■")||null;if(sec||/^■/.test(ts[0].s)){b.sec=ts.filter(t=>t.s!=="■").map(t=>t.s).join("").replace(/^■\s*/,"");return}
+    const name=nm.filter(t=>!(/^[㎥㎡m개열장식]$|^EA$|^개소$|^그루$|^경간$/.test(t.s)&&b.cols.find(c=>c.k==="unit"&&Math.abs(c.x-(t.x+(t.w||0)/2))<25))).map(t=>t.s).join(" ").trim();
+    const r={sec:b.sec,n:name,unit:"",qty:null,plan:null,act:null,today:null};
+    ts.forEach(t=>{if(t.x<b.nameX1&&num79(t.s)===null)return;const c=b.cols.reduce((a,c)=>Math.abs(c.x-(t.x+(t.w||0)/2))<Math.abs(a.x-(t.x+(t.w||0)/2))?c:a,b.cols[0]);if(!c)return;
+     if(c.k==="unit"&&num79(t.s)===null){r.unit=t.s;return}const v=num79(t.s);if(v==null||/%$/.test(t.s))return;if(["qty","plan","act","today"].includes(c.k))r[c.k]=v});
+    // 이름이 줄 사이에 걸친 경우(값 줄 바로 위·아래 이름만 있는 줄) → 다음 처리에서 합침
+    if(!r.n&&r.qty==null&&r.act==null)return;out.rows.push(r)})}
+  });
+ // 이름만 있는 줄 + 이름 없는 값 줄 합치기
+ const R=[];out.rows.forEach(r=>{const p=R[R.length-1];if(p&&p.sec===r.sec&&!r.n&&p.n&&p.qty==null&&p.act==null){Object.assign(p,{unit:r.unit||p.unit,qty:r.qty,plan:r.plan,act:r.act,today:r.today});return}
+  if(p&&p.sec===r.sec&&r.n&&r.qty==null&&r.act==null&&!r.unit&&p.n===""){p.n=r.n;return}R.push(r)});
+ out.rows=R.filter(r=>r.n&&(r.qty!=null||r.act!=null||r.unit));
+ // 인원·장비 합계: '합 계' 줄 숫자
+ pages.forEach(P=>{lines79(P).forEach(l=>{const s=N79(l.t.map(t=>t.s).join(""));if(/^합계/.test(s)&&/인원|장비/.test(N79(P.map(t=>t.s).join("")))){const ns=l.t.map(t=>num79(t.s)).filter(v=>v!=null);if(ns.length>=3&&out.people==null){out.people={prev:ns[0],today:ns[1],cum:ns[2]};const rest=ns.slice(3);if(rest.length)out.equip={cum:rest[rest.length-1]}}}})});
+ // 금일 작업내용: '금일 작업내용' 머리글이 있는 페이지의 공종별 글
+ pages.forEach(P=>{const L=lines79(P,6);const h=L.find(l=>/금일작업/.test(N79(l.t.map(t=>t.s).join(""))));if(!h)return;const hs=h.t;const xW=hs.find(t=>/금일/.test(t.s)),xN=hs.find(t=>/명일/.test(t.s));if(!xW)return;
+  const x0=xW.x-60,x1=xN?xN.x-40:1e9;const txt=P.filter(t=>t.y>h.y+4&&t.x>x0&&t.x<x1).sort((a,b)=>a.y-b.y||a.x-b.x).map(t=>t.s).join(" ").replace(/\s+/g," ").trim();if(txt)out.work.push(txt)});
+ pages.forEach(P=>{const h=P.find(t=>/특이사항/.test(t.s));if(!h||out.note)return;const e=P.find(t=>/^작\s*성\s*자$/.test(t.s)&&t.y>h.y);const k=P.find(t=>/기\s*타$/.test(t.s)&&Math.abs(t.y-h.y)<6&&t.x>h.x);
+  const x1=k?k.x-40:1e9;out.note=P.filter(t=>t.y>h.y+6&&(!e||t.y<e.y-4)&&t.x<x1).sort((a,b)=>a.y-b.y||a.x-b.x).map(t=>t.s).join(" ").replace(/\s+/g," ").split(/\s(?:시공사|작\s*성\s*자|감\s*리\s*자|감리단)(?:\s|$)/)[0].trim().slice(0,300)});
+ const so=[];out.rows.forEach(r=>{if(!so.includes(r.sec))so.push(r.sec)});out.rows.sort((a,b)=>so.indexOf(a.sec)-so.indexOf(b.sec));out.secs=so;
+ return out}
+// ---- 현장 › 작업일보 탭: PDF·엑셀 작업일보 끌어다 놓기 → 날짜별 저장 → 공정 개념도·공종별 진도·추이 (수동 입력 없음)
+async function dailyPdf79(buf){const lib=await pdfLib77();const d=await lib.getDocument({data:new Uint8Array(buf)}).promise;const pages=[];
+ for(let i=1;i<=Math.min(d.numPages,12);i++){const pg=await d.getPage(i);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
+  pages.push(tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const m=lib.Util.transform(vp.transform,t.transform);return{s:t.str.trim(),x:m[4],y:m[5],w:t.width||0}}))}return daily79(pages)}
+function dailyXlsx79(buf){const wb=XLSX.read(buf,{type:"array"});const pages=wb.SheetNames.filter(n=>!/양식|예시|작성법/.test(n)).map(n=>{const R=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:""});const o=[];
+  R.forEach((row,ri)=>row.forEach((v,ci)=>{const s=String(v).trim();if(s)o.push({s,x:ci*60+30,y:ri*20,w:0})}));return o});return daily79(pages)}
+const KD79=[["earth","토공",/벌목|절토|성토|토공|사석|저류지|전단|쇄석|배수|포장|터파기|되메우기|정지|진입로/,"#a16207"],["found","기초·천공",/기초|천공|파일|항타|앵커/,"#0d9488"],["struct","구조물",/구조물|가대|프레임/,"#64748b"],
+ ["module","모듈",/모듈/,"#2563eb"],["room","전기실·인버터·수배전",/수배전|인버터|전기실|변압기|접속반|큐비클|PCS/i,"#7c3aed"],["cable","전기 배선",/케이블|배선|배관|관로|포설|접속|접지|트레이/,"#ea580c"],["fence","펜스",/펜스|휀스|울타리/,"#16a34a"],
+ ["grid","송전·계통",/^$/,"#dc2626"],["comm","통신",/^$/,"#0891b2"],["etc","기타",/./,"#94a3b8"]];
+function kind79(r){if(/송전/.test(r.sec||""))return"grid";if(/통신/.test(r.sec||""))return"comm";const n=r.n||"";if(/모듈/.test(n)&&/기초/.test(n))return"found";const k=KD79.find(([k,,re])=>k!=="etc"&&re.test(n));return k?k[0]:"etc"}
+const pc79=r=>r.qty>0&&r.act!=null?Math.max(0,Math.min(1,r.act/r.qty)):r.qty>0?0:null;
+function agg79(rep){const A={};KD79.forEach(([k,l,,c])=>A[k]={k,l,c,rows:[],p:null});(rep.rows||[]).forEach(r=>{const k=kind79(r);A[k].rows.push(r)});
+ Object.values(A).forEach(a=>{const ps=a.rows.map(pc79).filter(v=>v!=null);a.p=ps.length?ps.reduce((x,y)=>x+y,0)/ps.length:null});return A}
+function shape79(p){const t=[p.installType,p.type,p.name,p.scope].join(" ");return/수상|저수지|호수|댐/.test(t)?"water":/지붕|옥상|루프|건물/.test(t)?"roof":"ground"}
+function concept79(p,rep){const A=agg79(rep),S=shape79(p),W=1000,H=560,X0=50,Y0=60,X1=760,Y1=520,cx=(X0+X1)/2,cy=(Y0+Y1)/2;const f=v=>v==null?0:v;let g="";
+ const site=S==="water"?`<ellipse cx="${cx}" cy="${cy}" rx="${(X1-X0)/2}" ry="${(Y1-Y0)/2}"/>`:`<rect x="${X0}" y="${Y0}" width="${X1-X0}" height="${Y1-Y0}" rx="${S==="roof"?4:28}"/>`;
+ const sitePath=S==="water"?`M ${X0} ${cy} A ${(X1-X0)/2} ${(Y1-Y0)/2} 0 1 1 ${X1} ${cy} A ${(X1-X0)/2} ${(Y1-Y0)/2} 0 1 1 ${X0} ${cy}`:`M ${X0+28} ${Y0} H ${X1-28} Q ${X1} ${Y0} ${X1} ${Y0+28} V ${Y1-28} Q ${X1} ${Y1} ${X1-28} ${Y1} H ${X0+28} Q ${X0} ${Y1} ${X0} ${Y1-28} V ${Y0+28} Q ${X0} ${Y0} ${X0+28} ${Y0} Z`;
+ g+=`<defs><clipPath id="cl79">${site}</clipPath><pattern id="hz79" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--border)" stroke-width="2"/></pattern></defs>`;
+ g+=`<g fill="${S==="water"?"color-mix(in srgb,#38bdf8 18%,var(--bg-elev))":"var(--bg-elev2)"}" stroke="var(--border)" stroke-width="2">${site}</g>`;if(S==="roof")g+=`<g fill="url(#hz79)" opacity=".5">${site}</g>`;
+ // 토공: 부지 바탕을 왼쪽부터 진척률만큼 칠함
+ if(A.earth.p!=null&&S!=="water"){g+=`<g clip-path="url(#cl79)"><rect x="${X0}" y="${Y0}" width="${(X1-X0)*f(A.earth.p)}" height="${Y1-Y0}" fill="${A.earth.c}" opacity=".18"/></g>`}
+ // 펜스: 둘레를 진척률만큼
+ if(A.fence.p!=null)g+=`<path d="${sitePath}" fill="none" stroke="var(--text-faint)" stroke-width="3" stroke-dasharray="6 5" opacity=".5"/><path d="${sitePath}" pathLength="100" fill="none" stroke="${A.fence.c}" stroke-width="4" stroke-dasharray="${f(A.fence.p)*100} 100"/>`;
+ // 어레이 블록: 구조물 공종(열 수) 기준, 없으면 4블록
+ let B=A.struct.rows.filter(r=>r.qty>0).map(r=>({n:r.n,rows:Math.round(r.qty),done:Math.round(f(r.act))}));const virt=!B.length;if(virt){const sp=A.struct.p!=null?A.struct.p:A.module.p;B=[1,2,3,4].map(i=>({n:"블록 "+i,rows:12,done:Math.round(12*f(sp))}))}
+ const nb=B.length,cols=Math.ceil(Math.sqrt(nb*1.6)),rowsN=Math.ceil(nb/cols),ax0=X0+(S==="water"?110:60),ax1=X1-215,ay0=Y0+(S==="water"?60:30),ay1=Y1-(S==="water"?80:50),bw=(ax1-ax0)/cols,bh=(ay1-ay0)/rowsN,busY=ay1+22;
+ const totalStripes=B.reduce((a,b)=>a+Math.min(b.rows,30),0);let modLeft=Math.round(totalStripes*f(A.module.p)),fdLeft=Math.round(totalStripes*f(A.found.p));const ends=[];let gb="";
+ B.forEach((b,i)=>{const c=i%cols,r=Math.floor(i/cols),x=ax0+c*bw,y=ay0+r*bh+20,w=bw-18,h=bh-30,n=Math.min(b.rows,30),sh=(h-8)/n,dn=Math.round(b.done*n/b.rows);
+  const lb=`${b.n} ${b.done}/${b.rows}`,mx=Math.max(4,Math.floor(w/6.6));
+  gb+=`<g><title>${esc(b.n)} · 구조물 ${b.done}/${b.rows}열</title><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(--bg-elev)" stroke="var(--border)"/><text x="${x+2}" y="${y-6}" font-size="11" fill="var(--text-dim)">${esc(lb.length>mx?lb.slice(0,mx-1)+"…":lb)}</text>`;
+  for(let k=0;k<n;k++){const yy=y+4+k*sh,isS=k<dn,isM=modLeft>0;if(isM)modLeft--;const fd=fdLeft>0;if(fd)fdLeft--;
+   gb+=`<rect x="${x+12}" y="${yy}" width="${w-18}" height="${Math.max(1.5,sh*.62)}" rx="1.5" fill="${isM?A.module.c:isS?A.struct.c:"var(--border)"}" opacity="${isM?.95:isS?.85:.55}"/><circle cx="${x+6}" cy="${yy+sh*.31}" r="${Math.min(2.6,sh*.3)}" fill="${fd?A.found.c:"var(--border)"}"/>`}
+  gb+=`</g>`;ends.push([x+w/2,y+h])});
+ // 전기실: 수배전반·인버터 칸
+ const rx=X1-185,ry=cy-90,rw=150,rh=180;const room=A.room.rows;const cells=[];room.forEach(r=>{const q=Math.min(Math.round(r.qty||1),12),d=Math.round(q*f(pc79(r)));for(let i=0;i<q;i++)cells.push({n:r.n,done:i<d})});if(!cells.length)for(let i=0;i<4;i++)cells.push({n:"전기실",done:false});
+ // 배선: 블록 → 전기실
+ ends.forEach(([ex,ey],i)=>{const d=`M ${ex} ${ey} V ${busY} H ${rx+rw/2} V ${ry+rh}`;g+=`<path d="${d}" fill="none" stroke="var(--border)" stroke-width="2"/>${A.cable.p!=null?`<path d="${d}" pathLength="100" fill="none" stroke="${A.cable.c}" stroke-width="2.5" stroke-dasharray="${f(A.cable.p)*100} 100"/>`:""}`});g+=gb;
+ g+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="8" fill="var(--bg-elev)" stroke="${A.room.c}" stroke-width="1.5"/><text x="${rx+rw/2}" y="${ry-8}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">전기실</text>`;
+ const cc=Math.ceil(Math.sqrt(cells.length)),cw=(rw-16)/cc,chh=(rh-16)/Math.ceil(cells.length/cc);cells.forEach((c,i)=>{g+=`<rect x="${rx+8+(i%cc)*cw+2}" y="${ry+8+Math.floor(i/cc)*chh+2}" width="${cw-4}" height="${chh-4}" rx="3" fill="${c.done?A.room.c:"var(--bg-elev2)"}" stroke="var(--border)"><title>${esc(c.n)}${c.done?" 완료":""}</title></rect>`});
+ // 송전·통신: 전기실 → 계통 연계점
+ const gx=W-20;[["grid",ry+rh*.35,0],["comm",ry+rh*.7,1]].forEach(([k,yy,dash])=>{const a=A[k];if(a.p==null)return;g+=`<line x1="${rx+rw}" y1="${yy}" x2="${gx}" y2="${yy}" stroke="var(--border)" stroke-width="3" ${dash?'stroke-dasharray="4 4"':""}/><line x1="${rx+rw}" y1="${yy}" x2="${rx+rw+(gx-rx-rw)*f(a.p)}" y2="${yy}" stroke="${a.c}" stroke-width="3.5"/><text x="${gx}" y="${yy-7}" text-anchor="end" font-size="11" fill="var(--text-dim)">${a.l} ${Math.round(f(a.p)*100)}%</text>`});
+ g+=`<text x="${X0}" y="${Y0-22}" font-size="12" fill="var(--text-faint)">${S==="water"?"수상":S==="roof"?"지붕":"지상"} 개념도${virt?" · 구조물 공종이 없어 4블록으로 표시":` · 구조물 ${B.length}개 구간`}</text>`;
+ return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" class="pf-svg">${g}</svg>`}
+function legend79(rep){const A=agg79(rep);return`<div class="lg79">${Object.values(A).filter(a=>a.rows.length).map(a=>{const q=a.rows.filter(r=>pc79(r)!=null);return`<div class="lg79-r" title="${esc(a.rows.map(r=>`${r.n} ${r.act??0}/${r.qty??"-"}${r.unit||""}`).join("\n"))}"><i style="background:${a.c}"></i><b>${a.l}</b><span class="lg79-b"><em style="width:${Math.round((a.p||0)*100)}%;background:${a.c}"></em></span><span>${a.p==null?"-":Math.round(a.p*100)+"%"}</span><span class="hint">${q.length}개 공종</span></div>`}).join("")}</div>`}
+function trend79(L){const pts=L.filter(r=>r.act!=null||r.plan!=null);if(pts.length<2)return"";const W=640,H=200,pl=40,pr=12,pt=14,pb=26,iw=W-pl-pr,ih=H-pt-pb,mx=Math.max(10,...pts.map(r=>Math.max(r.act||0,r.plan||0)));const top=Math.ceil(mx/10)*10;
+ const x=i=>pl+(pts.length===1?iw/2:i*iw/(pts.length-1)),y=v=>pt+ih*(1-v/top);const ln=(k,c,d)=>`<polyline fill="none" stroke="${c}" stroke-width="2" ${d?'stroke-dasharray="5 4"':""} points="${pts.map((r,i)=>r[k]!=null?`${x(i)},${y(r[k])}`:"").filter(Boolean).join(" ")}"/>`;
+ return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" class="pf-svg">${[0,top/2,top].map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--border)" stroke-dasharray="3 4"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--text-faint)">${t}%</text>`).join("")}${ln("plan","var(--text-faint)",1)}${ln("act","var(--accent)")}
+  ${pts.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.act||0)}" r="3.5" fill="var(--accent)" data-tt="${r.date}&#10;실적 ${r.act??"-"}% · 계획 ${r.plan??"-"}%"/>`).join("")}<text x="${pl}" y="${H-8}" font-size="11" fill="var(--text-dim)">${pts[0].date.slice(5)}</text><text x="${W-pr}" y="${H-8}" text-anchor="end" font-size="11" fill="var(--text-dim)">${pts[pts.length-1].date.slice(5)}</text></svg>`}
+const DM79={earth:.85,found:.7,struct:.55,module:.35,room:.25,cable:.3,fence:.5,grid:.15,comm:.1,etc:.4};
+function demo79(R){return Object.assign({},R,{rows:R.rows.map(r=>r.qty>0?Object.assign({},r,{act:Math.round(r.qty*DM79[kind79(r)])}):r)})}
+function dailyList79(p){return Object.values(p.daily79||{}).sort((a,b)=>a.date<b.date?-1:1)}
+function dailyHtml79(p){const L=dailyList79(p),ff=`<input type="file" id="dl79f" multiple accept=".pdf,.xlsx,.xls" style="display:none" onchange="dailyUp79('${p.id}',[...this.files]);this.value=''">`;
+ const sel=window._dl79&&p.daily79&&p.daily79[window._dl79]?window._dl79:(L.length?L[L.length-1].date:"");const R=sel?p.daily79[sel]:null;
+ const dz=`<div class="dz77 dz79" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="event.preventDefault();this.classList.remove('on');dailyUp79('${p.id}',[...event.dataTransfer.files])" onclick="$('dl79f').click()"><b>작업일보 PDF·엑셀을 여기로 끌어다 놓기 (여러 개 한 번에 가능)</b><span class="hint">공정현황 표(공종·단위·설계수량·계획누계·실적누계)를 자동으로 읽어 날짜별로 저장 · 같은 날짜는 새 파일로 바뀜 · 표준 양식이 필요하면 [표준 양식 받기]</span></div>`;
+ const bar=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><b style="font-size:15px">작업일보</b><span class="hint">${L.length?`${L.length}일치 · ${L[0].date} ~ ${L[L.length-1].date}`:"아직 없음"}</span><span style="margin-left:auto;display:flex;gap:6px">${L.length?`<select class="ms-in" onchange="window._dl79=this.value;renderDetail()">${L.slice().reverse().map(r=>`<option value="${r.date}" ${r.date===sel?"selected":""}>${r.date}${r.act!=null?` · 실적 ${r.act}%`:""}</option>`).join("")}</select>`:""}<button class="btn btn-secondary btn-sm" onclick="dtpl79('${p.id}')" title="이 현장 공종이 채워진 표준 작업일보 엑셀 — 협력사에 보내 매일 받는 용도">표준 양식 받기</button><button class="btn btn-sm" onclick="$('dl79f').click()">작업일보 올리기</button>${R?`${R.fid?`<a class="btn btn-secondary btn-sm" href="/api/xfile?fid=${encodeURIComponent(R.fid)}">원본 받기</a>`:""}<button class="btn-ghost" title="이 날짜 삭제" onclick="dailyDel79('${p.id}','${R.date}')">🗑</button>`:""}</span></div>`;
+ if(!R)return`<div>${ff}${bar}${dz}<div class="empty" style="padding:24px;line-height:1.7">작업일보를 올리면 공종별 진도·공정 개념도·공정률 추이가 자동으로 만들어짐</div></div>`;
+ const A=agg79(R),dv=R.act!=null&&R.plan!=null?Math.round((R.act-R.plan)*100)/100:null;
+ const K=(l,v,s,c)=>`<div class="sk24 ${c||""}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`;
+ const kpi=`<div class="sk24g" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 12px">${(R.act!=null?K("실적 공정률",R.act+"%",`계획 ${R.plan!=null?R.plan+"%":"-"}`):(()=>{const v=R.rows.map(pc79).filter(x=>x!=null);return K("실적 공정률(추정)",v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*1000)/10+"%":"-","작업일보에 공정률이 없어 공종 진도율 단순 평균")})())}${K("편차",dv==null?"-":(dv>0?"+":"")+dv+"%p",dv==null?"":dv<0?"계획보다 늦음":"계획 이상",dv!=null&&dv<0?"s-bad":"s-good")}${K("금일 인원",R.people?R.people.today+"명":"-",R.people?`누계 ${R.people.cum.toLocaleString()}명`:"")}${K("장비 누계",R.equip?R.equip.cum.toLocaleString()+"대":"-","")}${K("날씨",esc(R.weather||"-"),R.date)}</div>`;
+ const so=R.secs||[...new Set(R.rows.map(r=>r.sec))];const tb=`<table class="subs-t dl79t"><thead><tr><th>공종</th><th>단위</th><th style="text-align:right">설계수량</th><th style="text-align:right">계획누계</th><th style="text-align:right">실적누계</th><th style="width:28%">진도율</th></tr></thead><tbody>${so.map(s=>`<tr class="sec"><td colspan="6"><b>${esc(s||"공종")}</b></td></tr>${R.rows.filter(r=>r.sec===s).map(r=>{const v=pc79(r),k=KD79.find(x=>x[0]===kind79(r));return`<tr><td>${esc(r.n)}</td><td>${esc(r.unit||"")}</td><td style="text-align:right">${r.qty!=null?r.qty.toLocaleString():"-"}</td><td style="text-align:right">${r.plan!=null?r.plan.toLocaleString():"-"}</td><td style="text-align:right">${r.act!=null?r.act.toLocaleString():"-"}</td><td>${v==null?'<span class="hint">설계수량 없음</span>':`<span class="lg79-b" style="width:calc(100% - 52px);display:inline-block;vertical-align:middle"><em style="width:${Math.round(v*100)}%;background:${k?k[3]:"var(--accent)"}"></em></span> <span style="display:inline-block;width:44px;text-align:right">${Math.round(v*1000)/10}%</span>`}</td></tr>`}).join("")}`).join("")}</tbody></table>`;
+ const tr=trend79(L);
+ return`<div>${ff}${bar}${dz}<div style="margin-top:12px">${kpi}</div>
+  <div class="pf-box"><div class="sc20t" style="display:flex;align-items:center;gap:8px">공정 개념도 <span class="hint">${window._dm79?'<b style="color:var(--danger)">예시 — 가상 진척으로 그린 그림 (실제 데이터 아님)</b>':esc(R.date)+" 작업일보 기준 · 색 = 완료된 만큼"}</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="window._dm79=!window._dm79;renderDetail()">${window._dm79?"실제 데이터로":"예시로 보기"}</button></div>${concept79(p,window._dm79?demo79(R):R)}${legend79(window._dm79?demo79(R):R)}<div class="hint" style="margin-top:6px">※ 실제 공정률을 보여주기 위한 개념도이며, 실제 현장 설치 위치와 일치하지 않음</div></div>
+  ${tr?`<div class="pf-box" style="margin-top:12px"><div class="sc20t">공정률 추이 <span class="hint">실선 = 실적 · 점선 = 계획 (작업일보 머리의 공정률)</span></div>${tr}</div>`:""}
+  <div class="pf-box" style="margin-top:12px"><div class="sc20t">공종별 진도 <span class="hint">${R.rows.length}개 공종 · 진도율 = 실적누계 ÷ 설계수량</span></div><div style="overflow-x:auto">${tb}</div></div>
+  ${(R.work||[]).length||R.note?`<div class="pf-box" style="margin-top:12px"><div class="sc20t">금일 작업 · 특이사항</div>${(R.work||[]).map(w=>`<div style="margin:4px 0">· ${esc(w)}</div>`).join("")}${R.note?`<div style="margin-top:6px"><b>특이사항</b> ${esc(R.note)}</div>`:""}</div>`:""}
+  <div class="hint" style="margin-top:8px">${esc(R.file||"")} · ${esc((R.at||"").slice(0,10))} ${esc(R.by||"")} 올림${R.site?` · 일보상 현장명: ${esc(R.site)}`:""}</div></div>`}
+async function dailyUp79(pid,files){const p=proj(pid);if(!p||!files||!files.length)return;const dz=document.querySelector(".dz79");if(dz)dz.classList.add("busy");const ok=[],bad=[];const before=JSON.parse(JSON.stringify(p.daily79||{}));
+ for(const f of files){try{if(!/\.(pdf|xlsx?|xls)$/i.test(f.name))throw new Error("PDF·엑셀만 가능");const buf=await f.arrayBuffer();const r=/\.pdf$/i.test(f.name)?await dailyPdf79(buf.slice(0)):dailyXlsx79(buf.slice(0));
+  if(!r.rows.length)throw new Error("공정현황 표(공종·설계수량·실적누계)를 찾지 못함");let date=r.date;if(!date){const m=f.name.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);if(m)date=`${todayStr().slice(0,4)}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`}if(!date)throw new Error("작성일을 찾지 못함");
+  let fid="";try{const q=await fetch("/api/xfile?name="+encodeURIComponent(f.name)+"&who="+encodeURIComponent(meName()||""),{method:"POST",body:buf});const j=await q.json().catch(()=>({}));if(j.ok)fid=j.fid}catch(e){}
+  p.daily79=p.daily79||{};p.daily79[date]=Object.assign(r,{date,file:f.name,fid,by:meName()||"",at:new Date().toISOString()});ok.push(date)}catch(e){console.error(e);bad.push(`${f.name}: ${e.message||e}`)}}
+ const ks=Object.keys(p.daily79||{}).sort();if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete p.daily79[k]);
+ if(ok.length){window._dl79=[...ok].sort().pop();p.updatedAt=new Date().toISOString();save()}renderDetail();
+ if(bad.length)alert(`읽지 못한 파일 ${bad.length}개\n\n${bad.join("\n")}${ok.length?`\n\n반영 ${ok.length}개`:""}`);else toast(`작업일보 ${ok.length}개 반영`,()=>{p.daily79=before;save();renderDetail()})}
+function dailyDel79(pid,d){const p=proj(pid);if(!p||!p.daily79||!p.daily79[d])return;if(!confirm(`${d} 작업일보를 지울까요?`))return;const old=p.daily79[d];delete p.daily79[d];save();renderDetail();toast("삭제",()=>{p.daily79[d]=old;save();renderDetail()})}
+// 표준 작업일보 양식 (이 현장 공종·설계수량·전일 누계가 채워진 엑셀) — 협력사가 '금일'만 적으면 누계·진도율은 수식
+async function dtpl79(pid){const p=proj(pid);if(!p)return;const L=dailyList79(p),last=L[L.length-1];try{const E=await xj72();const wb=new E.Workbook();const ws=wb.addWorksheet("작업일보");
+ [14,24,8,12,12,10,12,10,18].forEach((w,i)=>ws.getColumn(i+1).width=w);const S=(c,o)=>st78(c,o);
+ ws.mergeCells(1,1,1,9);const t=ws.getCell(1,1);t.value="현장 일일 작업일보";S(t,{f:C78.dk,c:C78.wh,b:1,sz:15,h:"center"});ws.getRow(1).height=30;
+ ws.mergeCells(2,1,2,9);const n=ws.getCell(2,1);n.value="※ 노란 칸만 적기 · '금일' 수량을 적으면 실적누계·진도율은 자동 · 이 파일 그대로 URL 현장 › 작업일보에 끌어다 놓으면 반영";S(n,{f:C78.lt,c:C78.dim,sz:9});
+ const gi=[["1. 일반현황"],["현장명",p.name,"작 성 일",todayStr().slice(2).replace(/-/g,".")],["공사명",p.name,"공 정 률","계획:   % / 실적:   %"],["착 공 일",(last&&last.start)||"","준공예정",(last&&last.end)||String(p.deadline||"")],["날 씨","","금일 인원(명)",""]];
+ let r=3;gi.forEach(row=>{if(row.length===1){ws.mergeCells(r,1,r,9);const c=ws.getCell(r,1);c.value=row[0];S(c,{f:C78.md,c:C78.wh,b:1});r++;return}
+  const a=ws.getCell(r,1);a.value=row[0];S(a,{f:C78.lt,b:1,h:"center"});ws.mergeCells(r,2,r,5);const b=ws.getCell(r,2);b.value=row[1];S(b,{f:C78.in});const c=ws.getCell(r,6);c.value=row[2];S(c,{f:C78.lt,b:1,h:"center"});ws.mergeCells(r,7,r,9);const d=ws.getCell(r,7);d.value=row[3];S(d,{f:C78.in});r++});
+ r++;ws.mergeCells(r,1,r,9);const h2=ws.getCell(r,1);h2.value="2. 공정현황 (계획 대비 실적 비교)";S(h2,{f:C78.md,c:C78.wh,b:1});r++;
+ ["공 종","","단위","설계수량","계획누계","금일","실적누계","진도율(%)","비고"].forEach((v,i)=>{const c=ws.getCell(r,i+1);c.value=v;S(c,{f:C78.dk,c:C78.wh,b:1,h:"center"})});ws.mergeCells(r,1,r,2);const hr=r;r++;
+ const rows=last&&last.rows.length?last.rows:[{sec:"토공사",n:"",unit:"",qty:null},{sec:"구조물",n:"구조물설치",unit:"열",qty:null},{sec:"전기공사",n:"모듈설치",unit:"장",qty:null},{sec:"전기공사",n:"인버터설치",unit:"EA",qty:null}];const so=[...new Set(rows.map(x=>x.sec))];
+ so.forEach(s=>{ws.mergeCells(r,1,r,9);const c=ws.getCell(r,1);c.value="■ "+(s||"공종");S(c,{f:C78.lt,b:1,h:"center"});r++;rows.filter(x=>x.sec===s).forEach(x=>{ws.mergeCells(r,1,r,2);
+  const v=[x.n,"",x.unit||"",x.qty??"",x.plan??"",null,{formula:`${last&&x.act!=null?x.act:0}+F${r}`,result:last&&x.act!=null?x.act:0},{formula:`IFERROR(G${r}/D${r},0)`,result:x.qty>0&&last&&x.act!=null?x.act/x.qty:0},""];v.forEach((y,i)=>{if(i===1)return;const c=ws.getCell(r,i+1);c.value=y;S(c,{f:i===5||i===4?C78.in:undefined,h:i>=3&&i<=7?"right":"left",nf:i===7?"0.0%":i>=3?"#,##0":undefined})});r++})});
+ r++;ws.mergeCells(r,1,r,9);const h5=ws.getCell(r,1);h5.value="5. 주요 작업내용";S(h5,{f:C78.md,c:C78.wh,b:1});r++;
+ ["공 종","금일 작업내용","","","명일 예정작업","","","위험요소(금일)",""].forEach((v,i)=>{const c=ws.getCell(r,i+1);c.value=v;S(c,{f:C78.dk,c:C78.wh,b:1,h:"center"})});ws.mergeCells(r,2,r,4);ws.mergeCells(r,5,r,7);ws.mergeCells(r,8,r,9);r++;
+ so.forEach(s=>{const a=ws.getCell(r,1);a.value=s||"공종";S(a,{f:C78.lt,b:1,h:"center"});ws.mergeCells(r,2,r,4);ws.mergeCells(r,5,r,7);ws.mergeCells(r,8,r,9);[2,5,8].forEach(j=>S(ws.getCell(r,j),{f:C78.in,w:1}));ws.getRow(r).height=40;r++});
+ r++;ws.mergeCells(r,1,r,9);const h9=ws.getCell(r,1);h9.value="9. 특이사항 (민원·감리지시·외부방문 등)";S(h9,{f:C78.md,c:C78.wh,b:1});r++;ws.mergeCells(r,1,r,9);S(ws.getCell(r,1),{f:C78.in,w:1});ws.getRow(r).height=48;
+ ws.views=[{state:"frozen",ySplit:hr}];const buf=await wb.xlsx.writeBuffer();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf]));a.download=`작업일보_표준양식_${fn66(p.short||p.name).slice(0,16)}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("표준 작업일보 양식 다운로드")}
+ catch(e){console.error(e);toast("양식 만들기 실패 — "+(e.message||e))}}
+{const _r=renderDetail;renderDetail=function(){const p=proj(detailId);if(p&&detailTab==="daily"){const c=$("dContent");c.innerHTML=dailyHtml79(p);document.querySelectorAll("#dTabs .subtab").forEach(b=>b.classList.toggle("active",b.dataset.d==="daily"));return}return _r.apply(this,arguments)}}
+function v79Init(){try{const t=$("dTabs");if(t&&!t.querySelector('[data-d="daily"]')){const s=t.querySelector('[data-d="sched"]')||t.querySelector('[data-d="ms"]');if(s)s.insertAdjacentHTML("afterend",`<button class="subtab" data-d="daily" onclick="switchDetail('daily')">작업일보</button>`)}
+ if(!$("v79css")){const st=document.createElement("style");st.id="v79css";st.textContent=`
+.lg79{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 18px;margin-top:10px}.lg79-r{display:grid;grid-template-columns:12px 96px 1fr 40px 64px;gap:8px;align-items:center;font-size:12.5px}
+.lg79-r i{width:10px;height:10px;border-radius:3px}.lg79-b{height:7px;border-radius:4px;background:var(--bg-elev2);overflow:hidden;display:block}.lg79-b em{display:block;height:100%;border-radius:4px}
+.dl79t tr.sec td{background:var(--bg-elev2)}.dl79t td{white-space:nowrap}`;document.head.appendChild(st)}}catch(e){console.error(e)}}
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
