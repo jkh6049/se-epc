@@ -10252,10 +10252,11 @@ function v86Init(){try{if($("v86css"))return;const st=document.createElement("st
 // ===================== v87: 클레임 완료 → 같은 내용의 주간보고 현안도 완료 (2026-11-26) =====================
 // 클레임·대관 기록과 주간보고 5번 현안이 같은 사건을 따로 적은 경우가 있음 → 클레임을 '완료'로 저장하면 내용이 겹치는 진행 중 현안도 '완료' (되돌리기 가능)
 const cn87=s=>String(s||"").replace(/\[[^\]]*\]|\s|[·\-—–()]/g,"");
-function issMatch87(c){const p=proj(c.projectId);if(!p||typeof issOf86!=="function")return[];const t=cn87(c.content);return issOf86(p).filter(x=>live86(x)&&cn87(x.block).length>=4&&t.includes(cn87(x.block)))}
+function issMatch87(c,on){const p=proj(c.projectId);if(!p||typeof issOf86!=="function")return[];const t=cn87(c.content);return issOf86(p).filter(x=>(on?live86(x):x.state==="완료")&&cn87(x.block).length>=4&&t.includes(cn87(x.block)))}
 {const _s=saveClaim;saveClaim=function(){const id=$("cId").value,was=id?(claims.find(c=>c.id===id)||{}).status:"";const n0=claims.length;_s.apply(this,arguments);
- try{const c=id?claims.find(x=>x.id===id):(claims.length>n0?claims[claims.length-1]:null);if(!c||c.status!=="완료")return;const L=issMatch87(c);if(!L.length)return;
-  const old=L.map(x=>[x,x.state]);L.forEach(x=>{x.state="완료";if(typeof issLog86==="function")issLog86(x,"클레임 완료로 현안 완료");delete x._i});issKeep86();renderDetail();
+ try{const c=id?claims.find(x=>x.id===id):(claims.length>n0?claims[claims.length-1]:null);if(!c)return;if(c.status!=="완료"){const B=issMatch87(c,false);if(!B.length)return;const ob=B.map(x=>[x,x.state,x.pre87]);B.forEach(x=>{x.state=x.pre87||"주의";delete x.pre87;if(typeof issLog86==="function")issLog86(x,"클레임 진행으로 현안 다시 진행");delete x._i});issKeep86();renderDetail();
+   toast(`주간보고 현안 ${B.length}건도 다시 진행 (${B.map(x=>x.state).join(", ")})`,()=>{ob.forEach(([x,st,pr])=>{x.state=st;if(pr)x.pre87=pr});issKeep86();renderDetail()});return}const L=issMatch87(c,true);if(!L.length)return;
+  const old=L.map(x=>[x,x.state]);L.forEach(x=>{x.pre87=x.state;x.state="완료";if(typeof issLog86==="function")issLog86(x,"클레임 완료로 현안 완료");delete x._i});issKeep86();renderDetail();
   toast(`주간보고 현안 ${L.length}건도 완료 처리 (${L.map(x=>x.block).join(", ").slice(0,40)})`,()=>{old.forEach(([x,s])=>x.state=s);issKeep86();renderDetail()})}catch(e){console.error("[v87]",e)}}}
 
 // ===================== v88: 폰 지도 — 카드 대신 점에 번호 + 지도 아래 번호 카드 목록 (2026-11-26) =====================
