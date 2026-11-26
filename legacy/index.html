@@ -9555,10 +9555,10 @@ function v74Init(){try{if(!$("v74css")){const st=document.createElement("style")
  try{if(!p||st!=="사업관리 인수")return r;const now=p.ph64?p.ph64.st:"";
   if(now==="사업관리 인수"&&before!=="사업관리 인수"&&isPreStart48(p)){const g=handoverGaps48(p);
    p.handoff=Object.assign({},p.handoff||{},{pmAt:todayStr(),pmBy:(typeof meName==="function"&&meName())||"",pmGaps:g});
-   p.ph64.stg75=prevStage;p.stage="start";p.updatedAt=new Date().toISOString();save();renderDetail();renderAll();
+   p.ph64.stg75=prevStage;p.stage="start";p.updatedAt=new Date().toISOString();save();renderDetail();renderAll();if($("dStageSel"))$("dStageSel").value=p.stage;
    toast(`단계 ${stageName(prevStage)} → 착공 · 사업관리로 넘어감${g.length?" (미비 "+g.length+"건 기록)":""}`)}
   else if(before==="사업관리 인수"&&now!=="사업관리 인수"&&p.ph64&&p.ph64.stg75){if(p.stage==="start")p.stage=p.ph64.stg75;delete p.ph64.stg75;
-   p.updatedAt=new Date().toISOString();save();renderDetail();renderAll();toast(`인수 취소 · 단계 ${stageName(p.stage)}로 되돌림`)}
+   p.updatedAt=new Date().toISOString();save();renderDetail();renderAll();if($("dStageSel"))$("dStageSel").value=p.stage;toast(`인수 취소 · 단계 ${stageName(p.stage)}로 되돌림`)}
  }catch(e){console.error(e)}return r}}
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
