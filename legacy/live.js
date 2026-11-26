@@ -150,6 +150,7 @@
       if (m.t === "snap") {
         L.me = m.me;
         var rescue = !L.everReady ? grabOutage() : null;
+        window.LIVE_OK = 1; // 첫 서버 데이터 도착 (그 전에는 홈 숫자 '불러오는 중')
         applySnap(m.recs || []);
         L.ready = true; L.everReady = true;
         // 끊긴 동안 고친 내용: 내 화면에 다시 적용하고 서버로 재전송
