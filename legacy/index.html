@@ -10670,9 +10670,38 @@ function v99Init(){try{if($("v99css"))return;const st=document.createElement("st
 .dt99-hl{outline:2px solid var(--brand,#2f6fed);outline-offset:-2px}
 @media(max-width:620px){.cost99-r{grid-template-columns:90px 1fr;}.cost99-r .v{grid-column:1/-1;text-align:left}}`;document.head.appendChild(st)}catch(e){console.error("[v99 init]",e)}}
 
+// ===================== v100 홈 '종합 요약' = 경영보고 'EPC사업부 종합 요약' + 주간보고 진행매출 합계·월간 누적 실적 화면 복사 =====================
+// 같은 계산 함수(실적관리 프레임의 execSummary·rWeekly)로 그린 HTML·스타일을 그대로 복사 → 홈에 보기 전용 창(스크립트 없음)으로 표시
+// 원래 경영보고·주간보고 화면은 그대로 · 열람 프로젝트 선택은 '종합 요약'용으로 따로 기억(RS35.sum) · 기타 계정은 항상 포함
+RS35_T.sum="종합 요약";RS35_GO.sum="home";
+{const _d=rsDef35;rsDef35=function(k){return k==="sum"?(ERPDB?ERPDB.projects:[]).filter(e=>e.show!==false):_d.apply(this,arguments)}}
+{const _a=rsApply35;rsApply35=function(k,ids){if(k!=="sum")return _a.apply(this,arguments);if(ids)RS35.sum=ids;else delete RS35.sum;rsSave35();if($("v15Backdrop"))closeModal("v15Backdrop");SUM100=null;renderHome()}}
+let SUM100=null,SUM100at=0,SUM100n=0;
+function sum100Get(){const f=$("erpFrame"),w=f&&f.contentWindow;let ok=false;try{ok=!!w&&w.eval("typeof execSummary===\"function\"&&typeof rWeekly===\"function\"&&typeof DB!==\"undefined\"&&!!DB.projects&&DB.projects.length>0")}catch(e){}if(!ok)return null;
+ const P=window.RS55_ETC;window.RS55_ETC=()=>true;
+ try{return JSON.parse(w.eval(`(function(){const t0=UI.tab;UI.tab="sum";const real=document.getElementById("main");let ex="",wk="";try{const w=WI(),R=poc55(buildReport(rsPS35(),w.cutoff,opt()));ex=execSummary(R,w);
+  if(real)real.id="main__s100";const tmp=document.createElement("div");tmp.id="main";tmp.style.display="none";document.body.appendChild(tmp);try{rWeekly();wk=tmp.innerHTML}finally{tmp.remove();if(real)real.id="main"}}finally{UI.tab=t0}
+  return JSON.stringify({ex,wk,theme:document.documentElement.getAttribute("data-theme")||"",cls:document.documentElement.className||"",css:[...document.querySelectorAll("style")].map(s=>s.textContent).join("\\n")})})()`))}catch(e){console.error("[v100]",e);return null}finally{window.RS55_ETC=P}}
+function sum100Pick(wk){const d=document.createElement("div");d.innerHTML=wk;const out=[];
+ // 진행매출 표 → 머리줄 + 합계 줄만
+ const yt=[...d.querySelectorAll("table")].find(t=>[...t.querySelectorAll("td.g")].some(x=>x.textContent.trim()==="합계"));
+ if(yt){const card=yt.closest(".card")||yt.parentNode;const tb=yt.tBodies[0]||yt;let g="",left=0;[...tb.rows].forEach(r=>{const c=r.querySelector("td.g");if(c){g=c.textContent.trim();left=+c.getAttribute("rowspan")||1}const keep=g==="합계"&&left>0;left--;if(!keep)r.remove()});
+  const tf=yt.tFoot;if(tf)tf.remove();out.push(card.outerHTML)}
+ // 월간 누적 실적 카드 (앞의 <style> 포함)
+ const mt=d.querySelector("#t8m");if(mt){const card=mt.closest(".card");if(card){const pv=card.previousElementSibling;out.push((pv&&pv.tagName==="STYLE"?pv.outerHTML:"")+card.outerHTML)}}
+ const box=document.createElement("div");box.innerHTML=out.join("");box.querySelectorAll("button,.noprint,input[type=file]").forEach(x=>x.remove());box.querySelectorAll("[onclick]").forEach(x=>{x.removeAttribute("onclick");x.classList.remove("click")});box.querySelectorAll("input,select").forEach(x=>x.setAttribute("disabled",""));
+ return box.innerHTML}
+function sum100Fill(){const el=$("sum100");if(!el)return;
+ if(!SUM100||Date.now()-SUM100at>4000){const g=sum100Get();if(!g){el.innerHTML=`<div class="empty">실적관리 데이터 불러오는 중…</div>`;if(++SUM100n<=15){try{erpEnsureFrame().then(()=>setTimeout(()=>{if($("sum100"))sum100Fill()},700))}catch(e){}}return}SUM100=g;SUM100at=Date.now();SUM100n=0}
+ const g=SUM100,body=`<div class="doc" id="doc">${g.ex}</div>${sum100Pick(g.wk)}`;
+ const html=`<!doctype html><html data-theme="${esc(g.theme)}" class="${esc(g.cls)}"><head><meta charset="utf-8"><style>${g.css.replace(/<\/style/gi,"<\\/style")}</style><style>html,body{margin:0}body{padding:0 2px 8px}#main{max-width:none;padding:0;margin:0}.doc{max-width:none;margin:0 0 14px}.card{margin:0 0 14px}button,.noprint{display:none!important}.click{cursor:default!important}</style></head><body><div id="main">${body}</div></body></html>`;
+ if(el._h===html+rsBarD35("sum"))return;el._h=html+rsBarD35("sum");el.innerHTML=`${rsBarD35("sum")}<div class="hint" style="margin:-2px 0 10px">경영보고 'EPC사업부 종합 요약' + 주간보고 진행매출 합계·월간 누적 실적과 같은 계산 · 기타 계정 포함 · 보기 전용 (수정·내역은 경영보고·주간보고에서)</div><iframe class="sum100f" title="종합 요약" sandbox="allow-same-origin"></iframe>`;
+ const fr=el.querySelector("iframe");fr.addEventListener("load",()=>{try{const D=fr.contentDocument;const fit=()=>{fr.style.height=Math.max(200,D.documentElement.scrollHeight)+"px"};fit();setTimeout(fit,300);try{new ResizeObserver(fit).observe(D.body)}catch(e){}}catch(e){}});fr.srcdoc=html}
+function v100Init(){try{if($("v100css"))return;const st=document.createElement("style");st.id="v100css";st.textContent=`.sum100f{width:100%;border:0;display:block;min-height:200px;background:transparent}#sum100 .rs35d{margin-bottom:8px}`;document.head.appendChild(st)}catch(e){console.error("[v100 init]",e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();v100Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
