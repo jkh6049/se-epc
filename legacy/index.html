@@ -10748,6 +10748,44 @@ function sum100Fill(){const el=$("sum100");if(!el)return;
  const fr=el.querySelector("iframe");fr.addEventListener("load",()=>{try{const D=fr.contentDocument;const fit=()=>{fr.style.height=Math.max(200,D.documentElement.scrollHeight)+"px"};fit();setTimeout(fit,300);try{new ResizeObserver(fit).observe(D.body)}catch(e){}
   D.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-fx]");if(t){e.preventDefault();sum101Det(t.getAttribute("data-fx"))}})}catch(e){}});fr.srcdoc=html}
 
+// ===================== v102 종합 요약 하나로: 진행매출·월간 누적 실적 숫자 → 위 숫자 카드 줄, 도표 → 종합 요약 안 · 큰 도표 위 / 진행률·외주·RAG 아래 =====================
+function sum102Parts(d){const T=sum101Tab(d);if(!T||!T.mi.length)return{kpi:"",ch:""};const{H,R,mi,yi,ti}=T,g=(k,i)=>R[k]?sum101Num(R[k][i]):null,lab=mi.map(i=>H[i].replace(/\s/g,"")),est=mi.map(i=>/예상/.test(H[i])),M=k=>mi.map(i=>g(k,i));
+ const lg=a=>`<div class="ch101lg">${a.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>`,f=v=>v==null?"-":v.toFixed(2);
+ const yR=g("매출",yi),yP=g("매출이익",yi),yC=g("수금",yi),yO=g("계약",yi),tR=g("매출",ti),tO=g("계약",ti),bl=g("계약잔액",ti);
+ const sk=(l,v,s,tip)=>`<div class="sk s-info" title="${esc(tip||"")}"><div class="l">${l}</div><div class="v">${v}<small>억</small></div><div class="s">${s}</div></div>`;
+ const kpi=`<div class="skg sk102">${sk("당해연도 계약",f(yO),"신규 계약 (계약일 기준)","월간 누적 실적 '계약' 당해연도 누적")}${sk("당해연도 매출",f(yR),"진행매출 · 기타 계정 포함","월간 누적 실적 '매출' 당해연도 누적")}${sk("당해연도 매출이익",f(yP),yR?`매출 대비 ${(yP/yR*100).toFixed(1)}%`:"","월간 누적 실적 '매출이익' 당해연도 누적")}${sk("당해연도 수금",f(yC),"선급금 포함 · VAT 포함","월간 누적 실적 '수금' 당해연도 누적")}${sk("프로젝트 총누적 매출",f(tR),tO?`총누적 계약 ${f(tO)} 대비 ${(tR/tO*100).toFixed(1)}% · 계약잔액 ${f(bl)}`:"","월간 누적 실적 '매출'·'계약'·'계약잔액' 프로젝트 총누적")}</div>`;
+ const ch=`<div class="sc x-c1"><h5>월별 매출 · 매출이익 · 수금 (억원 · 월간 누적 실적)</h5>${lg([["매출","#3b82f6"],["매출이익","#f59e0b"],["수금","#14b8a6"]])}${sum101Svg(lab,[{n:"매출",c:"#3b82f6",v:M("매출")},{n:"매출이익",c:"#f59e0b",v:M("매출이익")},{n:"수금",c:"#14b8a6",v:M("수금")}],{est})}<div class="ch102n">흐린 막대·* = 예상 달</div></div>
+ <div class="sc x-c2"><h5>신규 계약 · 계약잔액 추이 (억원 · 월간 누적 실적)</h5>${lg([["계약","#a78bfa"],["계약잔액 (월말)","#6366f1"]])}${sum101Svg(lab,[{n:"계약",c:"#a78bfa",v:M("계약")},{n:"계약잔액",c:"#6366f1",t:"line",v:M("계약잔액")}],{est})}</div>`;
+ return{kpi,ch}}
+function sum100Pick(wk){const d=document.createElement("div");d.innerHTML=wk;const out=[];const P=sum102Parts(d);
+ const yt=[...d.querySelectorAll("table")].find(t=>[...t.querySelectorAll("td.g")].some(x=>x.textContent.trim()==="합계"));
+ if(yt){const card=yt.closest(".card")||yt.parentNode;const tb=yt.tBodies[0]||yt;let g="",left=0;[...tb.rows].forEach(r=>{const c=r.querySelector("td.g");if(c){g=c.textContent.trim();left=+c.getAttribute("rowspan")||1}const keep=g==="합계"&&left>0;left--;if(!keep)r.remove()});const tf=yt.tFoot;if(tf)tf.remove();out.push(card.outerHTML)}
+ const mt=d.querySelector("#t8m");if(mt){const card=mt.closest(".card");if(card){const pv=card.previousElementSibling;out.push((pv&&pv.tagName==="STYLE"?pv.outerHTML:"")+card.outerHTML)}}
+ const box=document.createElement("div");box.innerHTML=out.join("");box.querySelectorAll("button,.noprint,input[type=file]").forEach(x=>x.remove());
+ box.querySelectorAll("[onclick]").forEach(x=>{const c=x.getAttribute("onclick").trim();x.removeAttribute("onclick");if(SUM101_FX.test(c))x.setAttribute("data-fx",c);else x.classList.remove("click")});box.querySelectorAll("input,select").forEach(x=>x.setAttribute("disabled",""));
+ return{kpi:P.kpi,ch:P.ch,rest:box.innerHTML}}
+function sum102Ex(ex,P){const d=document.createElement("div");d.innerHTML=ex;const sec=d.querySelector(".dsum");if(!sec)return ex+P.kpi+P.ch;
+ const sk=sec.querySelector(".skg");if(sk&&P.kpi)sk.insertAdjacentHTML("afterend",P.kpi);
+ const gr=sec.querySelector(".sgrid");if(gr){[...gr.children].forEach(c=>{const h=((c.querySelector("h5")||{}).textContent||"");c.classList.add(/진행률/.test(h)?"x-prog":/RAG/.test(h)?"x-rag":/외주/.test(h)?"x-gs":/월별 매출/.test(h)?"x-mon":/자금/.test(h)?"x-fund":c.querySelector(".ins")?"x-ins":"x-etc")});if(P.ch)gr.insertAdjacentHTML("beforeend",P.ch)}
+ return d.innerHTML}
+const SUM102_CSS=`.sk102{grid-template-columns:repeat(5,minmax(0,1fr))!important;margin-top:10px}
+.sgrid>*{order:50}.sgrid>.x-ins{grid-column:1/-1!important;order:0}.sgrid>.x-ins .ins.tall{min-height:0;height:auto}.sgrid>.x-ins ul{display:flex;flex-wrap:wrap;gap:4px 28px}
+.sgrid>.x-fund{grid-column:span 7!important;order:1}.sgrid>.x-mon{grid-column:span 5!important;order:2}
+.sgrid>.x-c1{grid-column:span 6!important;order:3}.sgrid>.x-c2{grid-column:span 6!important;order:4}
+.sgrid>.x-prog{grid-column:span 5!important;order:5}.sgrid>.x-gs{grid-column:span 4!important;order:6}.sgrid>.x-rag{grid-column:span 3!important;order:7}
+.sgrid>.x-prog svg{max-width:560px;display:block}.sgrid>.x-rag .dns{max-width:150px;margin:0 auto;display:block}
+.ch102n{font-size:11px;opacity:.6;margin-top:2px}.sgrid>.x-fund svg{max-height:270px;width:100%}.sgrid>.x-gs svg{max-width:430px;display:block;margin:0 auto}.sgrid>.x-c1 svg,.sgrid>.x-c2 svg{max-height:250px}
+@media(max-width:900px){.sk102{grid-template-columns:repeat(2,1fr)!important}.sgrid>*{grid-column:1/-1!important}}`;
+function sum100Fill(){const el=$("sum100");if(!el)return;
+ if(!SUM100||Date.now()-SUM100at>4000){const g=sum100Get();if(!g){if(!el.querySelector("iframe"))el.innerHTML=`<div class="empty">실적관리 데이터 불러오는 중…</div>`;if(++SUM100n<=15){try{erpEnsureFrame().then(()=>setTimeout(()=>{if($("sum100"))sum100Fill()},700))}catch(e){}}return}SUM100=g;SUM100at=Date.now();SUM100n=0}
+ const g=SUM100,P=sum100Pick(g.wk),body=`<div class="doc" id="doc">${sum102Ex(g.ex,P)}</div>${P.rest}`;
+ const css=SUM101_CSS.replace(/\.sgrid>\.c4:not\(\.sc\)[^}]*\}/g,"").replace(/\.sgrid>\.sc\.c[35][^}]*\}/g,"");
+ const html=`<!doctype html><html data-theme="${esc(g.theme)}" class="${esc(g.cls)}"><head><meta charset="utf-8"><style>${g.css.replace(/<\/style/gi,"<\\/style")}</style><style>html,body{margin:0}body{padding:0 2px 8px}#main{max-width:none;padding:0;margin:0}.doc{max-width:none;margin:0 0 14px}.card{margin:0 0 14px}button,.noprint{display:none!important}.click:not([data-fx]){cursor:default!important}${css}${SUM102_CSS}</style></head><body><div id="main">${body}</div></body></html>`;
+ const key=html+rsBarD35("sum");if(el._h===key)return;el._h=key;
+ el.innerHTML=`${rsBarD35("sum")}<div class="hint" style="margin:-2px 0 10px">경영보고 'EPC사업부 종합 요약' + 주간보고 진행매출 합계·월간 누적 실적과 같은 계산 · 기타 계정 포함 · 마우스를 올리면 설명, 파란 테두리 칸을 누르면 내역 (수정은 경영보고·주간보고에서)</div><iframe class="sum100f" title="종합 요약" sandbox="allow-same-origin"></iframe>`;
+ const fr=el.querySelector("iframe");fr.addEventListener("load",()=>{try{const D=fr.contentDocument;const fit=()=>{fr.style.height=Math.max(200,D.documentElement.scrollHeight)+"px"};fit();setTimeout(fit,300);try{new ResizeObserver(fit).observe(D.body)}catch(e){}
+  D.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-fx]");if(t){e.preventDefault();sum101Det(t.getAttribute("data-fx"))}})}catch(e){}});fr.srcdoc=html}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
 embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();v100Init();applyTheme();applySecs();renderAll();
