@@ -10796,9 +10796,41 @@ function sum103Tip(D){try{if(D.__tip103)return;D.__tip103=1;
   tp.innerHTML=h;tp.style.display="block";const W=D.documentElement.clientWidth,r=tp.getBoundingClientRect();let x=e.clientX+14,y=e.clientY+14;if(x+r.width>W-4)x=e.clientX-r.width-14;tp.style.left=x+"px";tp.style.top=y+"px"});
  D.addEventListener("mouseleave",()=>{tp.style.display="none"})}catch(e){console.error("[v103]",e)}}
 
+// ===================== v104 공정 현황도: 모듈 구역만 자동으로 잘라 화면에 꽉 차게 · 마킹은 도면 위 HTML(크기 고정) · '도면 전체' 전환 =====================
+let ly104Full=false;try{ly104Full=localStorage.getItem("epc-ly104full")==="1"}catch(e){}
+function ly104Set(pid,v){ly104Full=v;try{localStorage.setItem("epc-ly104full",v?"1":"0")}catch(e){}lyDraw82(pid)}
+function ly104Box(L){let x0=L.W,y0=L.H,x1=0,y1=0;const add=i=>{const x=i%L.W,y=(i/L.W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y};
+ L.regs.forEach(g=>{const P=g.px,st=Math.max(1,Math.floor(P.length/4000));for(let k=0;k<P.length;k+=st)add(P[k]);if(P.length)add(P[P.length-1])});if(L.env&&L.env.length){const st=Math.max(1,Math.floor(L.env.length/4000));for(let k=0;k<L.env.length;k+=st)add(L.env[k])}
+ if(x1<=x0||y1<=y0)return{x:0,y:0,w:L.W,h:L.H};const mx=Math.round((x1-x0)*.04)+12,my=Math.round((y1-y0)*.04)+12;const x=Math.max(0,x0-mx),y=Math.max(0,y0-my);return{x,y,w:Math.min(L.W,x1+mx)-x,h:Math.min(L.H,y1+my)-y}}
+function lyDraw82(pid){const p=proj(pid),host=$("ly82c"),LY=p&&layGet82(p);if(!LY||!host)return;const rep=window._ly82rep;if(!rep)return;const fid=LY.fid,C=window._ly82[fid];
+ const go=L=>{const A=agg79(rep),f=v=>v==null?0:v,map=lyMap82(p,L,rep),EA=earth82(rep);const cv=document.createElement("canvas");cv.width=L.W;cv.height=L.H;const cx=cv.getContext("2d");
+  cx.fillStyle="#fff";cx.fillRect(0,0,L.W,L.H);cx.save();cx.globalAlpha=.5;cx.filter="grayscale(1)";cx.drawImage(L.cv,0,0);cx.restore();
+  const ov=cx.getImageData(0,0,L.W,L.H),o=ov.data;const put=(i,c,a)=>{const q=i*4,b=1-a;o[q]=o[q]*b+c[0]*a;o[q+1]=o[q+1]*b+c[1]*a;o[q+2]=o[q+2]*b+c[2]*a};
+  const hx=h=>[1,3,5].map(k=>parseInt(h.substr(k,2),16));const cM=hx(A.module.c),cS=hx("#334155"),cP=hx("#94a3b8"),cE=hx(A.earth.c);
+  const ep=EA.vol!=null?EA.vol:A.earth.p;if(ep!=null&&L.env){const nE=Math.round(L.env.length*f(ep));for(let k=0;k<L.env.length;k++)put(L.env[k],cE,k<nE?.3:.06)}
+  L.regs.forEach((g,ri)=>{const row=map[ri],sp=row?f(pc79(row)):f(A.struct.p!=null?A.struct.p:A.module.p),mpv=Math.min(f(A.module.p),1);const nS=Math.round(g.n*sp),nM=Math.round(g.n*Math.min(mpv,sp||mpv));
+   for(let k=0;k<g.n;k++){const i=g.px[k];if(k<nM)put(i,cM,.95);else if(k<nS)put(i,cS,.9);else put(i,cP,.55)}});cx.putImageData(ov,0,0);
+  const B=ly104Full?{x:0,y:0,w:L.W,h:L.H}:(L._b104||(L._b104=ly104Box(L)));const out=document.createElement("canvas");out.width=B.w;out.height=B.h;out.className="ly82cv ly104cv";out.getContext("2d").drawImage(cv,B.x,B.y,B.w,B.h,0,0,B.w,B.h);
+  const marks=L.regs.map((g,ri)=>{const row=map[ri],sp=row?pc79(row):null,l=(g.cx-B.x)/B.w*100,t=(g.cy-B.y)/B.h*100;if(l<0||l>100||t<0||t>100)return"";
+   return`<div class="ly104m" style="left:${l}%;top:${t}%"><b>${ri+1}</b>${row?`<span>${esc(row.n.replace(/^구조물설치/,"구조물 "))} <em>${Math.round(f(sp)*100)}%</em></span>`:""}</div>`}).join("");
+  const wrap=document.createElement("div");wrap.className="ly104w";wrap.style.setProperty("--r",(B.w/B.h).toFixed(4));wrap.appendChild(out);wrap.insertAdjacentHTML("beforeend",marks);
+  const tg=document.createElement("div");tg.className="ly104t";tg.innerHTML=`<button class="btn btn-secondary btn-sm" onclick="ly104Set('${pid}',${!ly104Full})">${ly104Full?"배치 부분 확대":"도면 전체 보기"}</button>`;
+  host.replaceChildren(wrap,tg);
+  const sel=$("ly82m");if(sel){const rows=lyRows82(rep),m=LY.map||{};sel.innerHTML=L.regs.length?L.regs.map((g,i)=>`<label class="ly82r"><b>${i+1}</b><select class="ms-in" onchange="lyMapSet82('${pid}',${i},this.value)"><option value="-">짝 없음 (전체 진척)</option>${rows.map(r=>`<option value="${esc(r.n)}" ${(m[i]!=null?m[i]:(rows[i]&&rows[i].n))===r.n?"selected":""}>${esc(r.n)} (${r.qty}${esc(r.unit||"")})</option>`).join("")}</select></label>`).join(""):'<span class="hint">모듈 열을 찾지 못함 — 검은 모듈 열이 보이게 다시 캡처해 주세요</span>'}};
+ if(C&&C.regs)return go(C);host.innerHTML='<div class="hint ly82wait">도면 읽는 중…</div>';const img=new Image();img.onload=()=>{try{const L=lyDetect82(img);window._ly82[fid]=L;go(L)}catch(e){console.error(e);host.innerHTML='<div class="hint">도면을 읽지 못함</div>'}};img.onerror=()=>{host.innerHTML='<div class="hint">도면 이미지를 불러오지 못함</div>'};img.src="/api/xfile?fid="+encodeURIComponent(fid)}
+function v104Init(){try{if($("v104css"))return;const st=document.createElement("style");st.id="v104css";st.textContent=`
+.ly82w:has(.ly104w){display:block}.ly82c:has(.ly104w){display:flex;flex-direction:column;align-items:center;gap:6px}
+.ly104w{position:relative;width:min(100%,calc((100vh - 130px) * var(--r,1.4)));line-height:0}
+.ly82c canvas.ly104cv{display:block;width:100%;height:auto;max-width:none;max-height:none;border:1px solid var(--border);border-radius:8px;background:#fff}
+.ly104m{position:absolute;transform:translate(-13px,-50%);display:flex;align-items:center;gap:4px;line-height:1.2;pointer-events:none;white-space:nowrap}
+.ly104m b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(15,23,42,.88);color:#fff;font-size:14px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.ly104m span{background:rgba(15,23,42,.82);color:#fff;font-size:14px;font-weight:600;padding:3px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3)}.ly104m em{font-style:normal;color:#fde047;margin-left:2px}
+.ly104t{align-self:flex-end;line-height:normal}
+@media(max-width:620px){.ly104m b{width:20px;height:20px;font-size:11px}.ly104m span{font-size:11px;padding:2px 5px}}`;document.head.appendChild(st)}catch(e){console.error("[v104 init]",e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();v100Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();v100Init();v104Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
