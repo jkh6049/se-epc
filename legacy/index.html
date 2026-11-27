@@ -10563,9 +10563,53 @@ function v91Init(){try{const b=document.querySelector('#pdTabs [data-pd="fix"]')
 @media(max-width:620px){.fx92-cs{columns:1}.fx92-dl{grid-template-columns:1fr}}
 @media(max-width:620px){.fx91-cs,.fx91-dn>div{grid-template-columns:1fr}.fx91-gt,.fx91-gr{grid-template-columns:110px 1fr}}`;document.head.appendChild(st)}catch(e){console.error("[v91 init]",e)}}
 
+// ===================== v98 화면 가시성 (README 화면 표현 원칙) =====================
+// ① O&M 발전소 목록: 카드 기본 · 하자보증 기간 막대 · 미처리 AS · 하자 조치 진행/예정 (입력값 그대로)
+// ② 기성 청구 › 현장별 기성·수금: 현장 카드(청구율·수금률 막대) 기본 · 표 보기 유지
+let bl98V="card";try{bl98V=localStorage.getItem("epc-bl98v")||"card"}catch(e){}
+function wb98(a,b){if(!a||!b)return null;const s=new Date(a+"T00:00:00"),e=new Date(b+"T00:00:00"),t=new Date(todayStr()+"T00:00:00");if(!(e>s))return null;return Math.max(0,Math.min(100,(t-s)/(e-s)*100))}
+{const _rp=renderPlants;renderPlants=function(){const r=_rp.apply(this,arguments);try{if(omView!=="card")return r;const root=$("plantList");if(!root||!root.querySelector(".card-grid"))return r;
+ const list=plants.filter(p=>(omF.status==="all"||plantStatus(p)===omF.status)&&(omF.cycle==="all"||p.inspCycle===omF.cycle)).sort((a,b)=>(a.warrantyEnd||"9999").localeCompare(b.warrantyEnd||"9999"));
+ root.innerHTML=`<div class="om98">${list.map(pl=>{const ni=nextInspOf(pl),as=openAsOf(pl),F=pl.fix90&&pl.fix90.items||[],fi=F.filter(x=>x.st==="진행").length,fp=F.filter(x=>(x.st||"예정")==="예정").length,fd=F.filter(x=>x.st==="완료").length,w=wb98(pl.completeDate,pl.warrantyEnd);
+  return`<div class="pcard om98-c" onclick="openPlantDetail('${pl.id}')"><div class="om98-t">${plStatusBadge(plantStatus(pl))}<span class="badge outline">${esc(pl.source||"")}</span></div>
+  <div class="title">${esc(pl.name)}</div><div class="meta">${esc(pl.ownerName||"-")}${pl.capacity?` · ${esc(pl.capacity)}kW`:""}</div>
+  <div class="om98-w"><div class="om98-wl"><span>하자보증</span><span>${pl.completeDate||"-"} ~ ${pl.warrantyEnd||"-"}</span><b class="${ddayCls(pl.warrantyEnd)}">${dday(pl.warrantyEnd)}</b></div>${w!=null?`<div class="om98-wb"><i style="width:${w}%"></i></div>`:""}</div>
+  <div class="om98-n">${as?`<span class="bad">미처리 AS ${as}</span>`:""}${F.length?`<span class="${fi?"i":""}">하자 조치 ${fi?`진행 ${fi} · `:""}예정 ${fp} · 완료 ${fd}</span>`:""}</div>
+  <div class="om98-f"><div><span>O&M 계약</span><b>${esc(pl.omContract||"-")}${pl.omEnd?` ~${pl.omEnd}`:""}</b></div><div><span>점검주기</span><b>${esc(pl.inspCycle||"-")}</b></div><div><span>다음 점검</span><b class="${ni&&daysUntil(ni.planDate)<0?"delay":""}">${ni?ni.planDate:"-"}</b></div></div></div>`}).join("")}</div>`}catch(e){console.error("[v98 om]",e)}return r}}
+// ② 기성 청구 현장 카드
+function bl98Set(v){bl98V=v;try{localStorage.setItem("epc-bl98v",v)}catch(e){}renderBl38()}
+{const _rb=renderBl38;renderBl38=function(){const r=_rb.apply(this,arguments);try{const t=document.querySelector("#bl38 table.bl38t");if(!t)return r;const box=t.closest(".pf-box"),h=box&&box.querySelector("h4");if(!box||!h)return r;
+ h.insertAdjacentHTML("beforeend",`<span class="seg98"><button class="${bl98V==="card"?"on":""}" onclick="event.stopPropagation();bl98Set('card')">카드</button><button class="${bl98V==="table"?"on":""}" onclick="event.stopPropagation();bl98Set('table')">표</button></span>`);
+ if(bl98V!=="card")return r;const S=blSites38(),pct=(a,b)=>b?Math.round(a/b*1000)/10:0,W=v=>v?eokH(v):"-",F=v=>v?Math.round(v).toLocaleString("ko-KR")+"원":"-";
+ const bar=(l,a,b,cl)=>`<div class="bl98-r"><div class="bl98-rl"><span>${l}</span><b title="${F(a)}">${W(a)}</b><span class="hint">${b?pct(a,b)+"%":"-"}</span></div><div class="bl98-b ${cl||""}"><i style="width:${Math.min(100,pct(a,b))}%"></i></div></div>`;
+ const cards=S.map(x=>`<div class="pcard bl98-c ${bl38P===x.e.id?"on":""} ${x.done?"dn":""}" onclick="bl38Go('${x.e.id}')">
+  <div class="bl98-h"><div class="title">${esc(x.e.name)}</div><div>${x.done?'<span class="pf-tag">완료</span>':""}${x.late.length?' <span class="badge st-late">지연</span>':""}</div></div>
+  <div class="bl98-k"><span>계약금액</span><b title="${F(x.ctr)}">${W(x.ctr)}</b>${x.adv?`<span class="hint">선급금 ${W(x.adv)}</span>`:""}</div>
+  ${bar("기성 청구 누계",x.bill,x.ctr)}${bar("수금 누계 (기성)",x.coll,x.bill,"g")}
+  <div class="bl98-g"><div class="${x.ar?"w":""}"><span>미수금</span><b title="${F(x.ar)}">${W(x.ar)}</b></div><div><span>청구 예정</span><b title="${F(x.plan)}">${W(x.plan)}</b></div><div><span>미청구 잔액</span><b title="${F(x.unbilled)}">${W(x.unbilled)}</b></div></div>
+  <div class="bl98-f"><span>최근 청구 <b>${esc(x.lastB||"-")}</b></span><span>다음 일정 <b>${x.nx?`수금 ${esc(x.nx.b.due)}`:x.np?`청구 ${esc(x.np.y.planDate)}`:"-"}</b></span>${x.p?`<button class="btn btn-sm btn-secondary" onclick="event.stopPropagation();openDetail('${x.p.id}','bill')">청구 관리</button>`:""}</div></div>`).join("");
+ t.insertAdjacentHTML("afterend",`<div class="bl98">${cards}</div>`);t.style.display="none";box.style.overflowX="visible"}catch(e){console.error("[v98 bl]",e)}return r}}
+function v98Init(){try{omView="card";if($("v98css"))return;const st=document.createElement("style");st.id="v98css";st.textContent=`
+.om98{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.om98-c{display:flex;flex-direction:column;gap:6px}.om98-t{display:flex;gap:4px;flex-wrap:wrap}.om98-c .title{margin:2px 0 0}
+.om98-w{border-top:1px solid var(--border);padding-top:8px;margin-top:2px}.om98-wl{display:flex;gap:8px;align-items:baseline;font-size:12.5px;color:var(--text-dim)}.om98-wl span:first-child{color:var(--text-faint,var(--text-dim));font-size:11.5px}.om98-wl b{margin-left:auto}
+.om98-wb{height:6px;border-radius:99px;background:var(--track,rgba(127,127,127,.18));overflow:hidden;margin-top:5px}.om98-wb i{display:block;height:100%;background:var(--brand,#2f6fed)}
+.om98-n{display:flex;gap:6px;flex-wrap:wrap;min-height:4px}.om98-n span{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:rgba(148,163,184,.16);color:var(--text-dim)}.om98-n .i{background:rgba(245,158,11,.16);color:#d97706}.om98-n .bad{background:rgba(220,38,38,.14);color:#dc2626}
+.om98-f{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--border);padding-top:8px;margin-top:auto}.om98-f div{display:flex;flex-direction:column;min-width:0}.om98-f span{font-size:11px;color:var(--text-faint,var(--text-dim))}.om98-f b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg98{display:inline-flex;margin-left:10px;border:1px solid var(--border);border-radius:7px;overflow:hidden;vertical-align:middle}.seg98 button{background:transparent;border:0;padding:2px 10px;font-size:12px;color:var(--text-dim);cursor:pointer}.seg98 button.on{background:var(--brand,#2f6fed);color:#fff}
+.bl98{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:10px}
+.bl98-c{display:flex;flex-direction:column;gap:8px}.bl98-c.on{border-color:var(--brand,#2f6fed);box-shadow:0 0 0 2px rgba(47,111,237,.25)}.bl98-c.dn{opacity:.78}
+.bl98-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.bl98-h .title{margin:0;font-size:14.5px;line-height:1.35}
+.bl98-k{display:flex;align-items:baseline;gap:8px}.bl98-k span:first-child{font-size:11.5px;color:var(--text-faint,var(--text-dim))}.bl98-k b{font-size:20px}
+.bl98-r{display:flex;flex-direction:column;gap:3px}.bl98-rl{display:flex;align-items:baseline;gap:8px;font-size:12.5px}.bl98-rl span:first-child{color:var(--text-dim);min-width:98px}.bl98-rl .hint{margin-left:auto}
+.bl98-b{height:7px;border-radius:99px;background:var(--track,rgba(127,127,127,.18));overflow:hidden}.bl98-b i{display:block;height:100%;background:var(--brand,#2f6fed)}.bl98-b.g i{background:#16a34a}
+.bl98-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--border);padding-top:8px}.bl98-g div{display:flex;flex-direction:column}.bl98-g span{font-size:11px;color:var(--text-faint,var(--text-dim))}.bl98-g b{font-size:13.5px}.bl98-g .w b{color:var(--warning,#d97706)}
+.bl98-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text-dim)}.bl98-f b{color:var(--text);font-weight:600}.bl98-f .btn{margin-left:auto}
+@media(max-width:620px){.om98,.bl98{grid-template-columns:1fr}}`;document.head.appendChild(st)}catch(e){console.error("[v98 init]",e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
