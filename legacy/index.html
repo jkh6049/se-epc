@@ -10801,7 +10801,11 @@ let ly104Full=false;try{ly104Full=localStorage.getItem("epc-ly104full")==="1"}ca
 function ly104Set(pid,v){ly104Full=v;try{localStorage.setItem("epc-ly104full",v?"1":"0")}catch(e){}lyDraw82(pid)}
 function ly104Box(L){let x0=L.W,y0=L.H,x1=0,y1=0;const add=i=>{const x=i%L.W,y=(i/L.W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y};
  L.regs.forEach(g=>{const P=g.px,st=Math.max(1,Math.floor(P.length/4000));for(let k=0;k<P.length;k+=st)add(P[k]);if(P.length)add(P[P.length-1])});if(L.env&&L.env.length){const st=Math.max(1,Math.floor(L.env.length/4000));for(let k=0;k<L.env.length;k+=st)add(L.env[k])}
- if(x1<=x0||y1<=y0)return{x:0,y:0,w:L.W,h:L.H};const mx=Math.round((x1-x0)*.04)+12,my=Math.round((y1-y0)*.04)+12;const x=Math.max(0,x0-mx),y=Math.max(0,y0-my);return{x,y,w:Math.min(L.W,x1+mx)-x,h:Math.min(L.H,y1+my)-y}}
+ if(x1<=x0||y1<=y0)return{x:0,y:0,w:L.W,h:L.H};const mx=Math.round((x1-x0)*.04)+12,my=Math.round((y1-y0)*.04)+12;let x=Math.max(0,x0-mx),y=Math.max(0,y0-my),w=Math.min(L.W,x1+mx)-x,h=Math.min(L.H,y1+my)-y;
+ // 너무 작게 잘리면(큰 종이 속 작은 지붕 등) 확대가 커져 흐려짐 → 가로·세로 각각 도면의 40% 이상
+ const mw=Math.round(L.W*.4),mh=Math.round(L.H*.4);if(w<mw){x=Math.max(0,Math.min(L.W-mw,Math.round(x+w/2-mw/2)));w=mw}if(h<mh){y=Math.max(0,Math.min(L.H-mh,Math.round(y+h/2-mh/2)));h=mh}
+ // 세로로 아주 긴 단지 → 좁은 띠가 되어 마킹이 밖으로 나감 → 가로:세로 0.7 이상이 되게 양옆을 넓힘
+ if(w/h<.7){const nw=Math.min(L.W,Math.round(h*.7));x=Math.max(0,Math.min(L.W-nw,Math.round(x+w/2-nw/2)));w=nw}return{x,y,w,h}}
 function lyDraw82(pid){const p=proj(pid),host=$("ly82c"),LY=p&&layGet82(p);if(!LY||!host)return;const rep=window._ly82rep;if(!rep)return;const fid=LY.fid,C=window._ly82[fid];
  const go=L=>{const A=agg79(rep),f=v=>v==null?0:v,map=lyMap82(p,L,rep),EA=earth82(rep);const cv=document.createElement("canvas");cv.width=L.W;cv.height=L.H;const cx=cv.getContext("2d");
   cx.fillStyle="#fff";cx.fillRect(0,0,L.W,L.H);cx.save();cx.globalAlpha=.5;cx.filter="grayscale(1)";cx.drawImage(L.cv,0,0);cx.restore();
@@ -10812,7 +10816,7 @@ function lyDraw82(pid){const p=proj(pid),host=$("ly82c"),LY=p&&layGet82(p);if(!L
    for(let k=0;k<g.n;k++){const i=g.px[k];if(k<nM)put(i,cM,.95);else if(k<nS)put(i,cS,.9);else put(i,cP,.55)}});cx.putImageData(ov,0,0);
   const B=ly104Full?{x:0,y:0,w:L.W,h:L.H}:(L._b104||(L._b104=ly104Box(L)));const out=document.createElement("canvas");out.width=B.w;out.height=B.h;out.className="ly82cv ly104cv";out.getContext("2d").drawImage(cv,B.x,B.y,B.w,B.h,0,0,B.w,B.h);
   const marks=L.regs.map((g,ri)=>{const row=map[ri],sp=row?pc79(row):null,l=(g.cx-B.x)/B.w*100,t=(g.cy-B.y)/B.h*100;if(l<0||l>100||t<0||t>100)return"";
-   return`<div class="ly104m" style="left:${l}%;top:${t}%"><b>${ri+1}</b>${row?`<span>${esc(row.n.replace(/^구조물설치/,"구조물 "))} <em>${Math.round(f(sp)*100)}%</em></span>`:""}</div>`}).join("");
+   return`<div class="ly104m${l>68?" rt":""}" style="left:${l}%;top:${t}%"><b>${ri+1}</b>${row?`<span>${esc(row.n.replace(/^구조물설치/,"구조물 "))} <em>${Math.round(f(sp)*100)}%</em></span>`:""}</div>`}).join("");
   const wrap=document.createElement("div");wrap.className="ly104w";wrap.style.setProperty("--r",(B.w/B.h).toFixed(4));wrap.appendChild(out);wrap.insertAdjacentHTML("beforeend",marks);
   const tg=document.createElement("div");tg.className="ly104t";tg.innerHTML=`<button class="btn btn-secondary btn-sm" onclick="ly104Set('${pid}',${!ly104Full})">${ly104Full?"배치 부분 확대":"도면 전체 보기"}</button>`;
   host.replaceChildren(wrap,tg);
@@ -10823,7 +10827,7 @@ function v104Init(){try{if($("v104css"))return;const st=document.createElement("
 .ly104w{position:relative;width:min(100%,calc((100vh - 130px) * var(--r,1.4)));line-height:0}
 .ly82c canvas.ly104cv{display:block;width:100%;height:auto;max-width:none;max-height:none;border:1px solid var(--border);border-radius:8px;background:#fff}
 .ly104m{position:absolute;transform:translate(-13px,-50%);display:flex;align-items:center;gap:4px;line-height:1.2;pointer-events:none;white-space:nowrap}
-.ly104m b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(15,23,42,.88);color:#fff;font-size:14px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.ly104m.rt{flex-direction:row-reverse;transform:translate(calc(-100% + 13px),-50%)}.ly104m b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(15,23,42,.88);color:#fff;font-size:14px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .ly104m span{background:rgba(15,23,42,.82);color:#fff;font-size:14px;font-weight:600;padding:3px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3)}.ly104m em{font-style:normal;color:#fde047;margin-left:2px}
 .ly104t{align-self:flex-end;line-height:normal}
 @media(max-width:620px){.ly104m b{width:20px;height:20px;font-size:11px}.ly104m span{font-size:11px;padding:2px 5px}}`;document.head.appendChild(st)}catch(e){console.error("[v104 init]",e)}}
