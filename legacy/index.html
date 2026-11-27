@@ -10465,27 +10465,30 @@ function fxMon91(last){const t=new Date(todayStr()+"T00:00:00"),P=n=>String(n).p
 function fxPos91(M,d){const s=new Date(M[0].a+"T00:00:00"),e=new Date(M[M.length-1].b+"T00:00:00"),x=new Date(d+"T00:00:00");return Math.max(0,Math.min(100,(x-s)/(e-s)*100))}
 function fxShort91(t,n){t=String(t||"");return t.length>n?t.slice(0,n)+"…":t}
 function fxView91(pl){const F=fxGet90(pl),S=fxSum90(F),L=fxSort90(F.items),open=L.filter(x=>(x.st||"예정")!=="완료"),done=L.filter(x=>x.st==="완료"),t=todayStr();
+ // 표기 원칙: 화면 문구는 입력된 값(상태·조치 일정·조치 주체·금액·부담) 그대로 — 임의 라벨 만들지 않음
  const head=`<div class="fx91-h"><div><b>하자 조치 현황</b> <span class="hint">${F.date?`작성일 ${F.date.slice(2).replace(/-/g,".")} · `:""}항목을 누르면 수정</span></div>
   <div class="fx91-b"><button class="btn btn-sm" onclick="fxEd90('${pl.id}')">+ 항목</button><button class="btn btn-secondary btn-sm" onclick="fxImp90('${pl.id}')" title="조치계획 엑셀(No·구분·하자 내용… 머리줄)을 읽어 항목 등록 · 같은 No는 금액·부담·날짜 유지">엑셀 불러오기</button><button class="btn btn-secondary btn-sm" onclick="fxXls90('${pl.id}')" title="제출용 조치계획 + 일정표 2개 시트">엑셀 다운로드</button><button class="btn btn-secondary btn-sm" onclick="fxSet91('${pl.id}')" title="엑셀에 들어가는 작성일·하단 안내 문구">엑셀 설정</button></div></div>`;
  if(!L.length)return`<div class="panel fx91">${head}<div class="empty">조치 항목 없음 — '+ 항목'으로 적거나 조치계획 엑셀을 불러오기</div></div>`;
- const pc=n=>S.n?n/S.n*100:0,undated=open.filter(x=>!x.from).length,late=open.filter(x=>x.to&&x.to<t).length;
- const stat=`<div class="fx91-s"><div class="fx91-k"><div class="l">진행률 <span class="hint">완료 ${S.done} / ${S.n}건</span></div><div class="v">${Math.round(pc(S.done))}%</div>
+ const pc=n=>S.n?n/S.n*100:0,P={};L.forEach(x=>{const a=Number(x.amt)||0;if(a){const k=x.pay||"미정";P[k]=(P[k]||0)+a}});
+ const stat=`<div class="fx91-s"><div class="fx91-k"><div class="l">상태 <span class="hint">총 ${S.n}건</span></div><div class="v">완료 ${S.done}<small>/ ${S.n}건</small></div>
    <div class="fx91-pb"><i class="d" style="width:${pc(S.done)}%"></i><i class="i" style="width:${pc(S.ing)}%"></i><i class="p" style="width:${pc(S.plan)}%"></i></div>
    <div class="fx91-lg"><span><i class="d"></i>완료 ${S.done}</span><span><i class="i"></i>진행 ${S.ing}</span><span><i class="p"></i>예정 ${S.plan}</span></div></div>
-  <div class="fx91-k"><div class="l">남은 조치</div><div class="v">${open.length}<small>건</small></div><div class="hint">${undated?`일정 미정 <b class="fx91-w">${undated}</b>건`:"모두 일정 있음"}${late?` · 기한 지남 <b class="fx91-r">${late}</b>건`:""}</div><div class="hint">조치 주체 ${new Set(open.map(x=>x.who||"-")).size}곳</div></div>
-  <div class="fx91-k"><div class="l">견적·비용 합계</div><div class="v">${S.A?eokH(S.A):'<span class="hint" style="font-size:15px">견적 전</span>'}</div>${S.A?`<div class="fx91-pay">${Object.entries((()=>{const P={};L.forEach(x=>{const a=Number(x.amt)||0;if(a){const k=x.pay&&x.pay!=="미정"?x.pay:"부담 미정";P[k]=(P[k]||0)+a}});return P})()).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="${k==="당사"?"o":""}">${esc(k)} <b>${eokH(v)}</b></span>`).join("")}</div>`:`<div class="hint">항목에 견적 금액을 적으면 부담 주체별 합계</div>`}<div class="hint">견적 적은 항목 ${L.filter(x=>Number(x.amt)).length}건</div></div></div>`;
- // 일정 도표 (미완료 · 날짜 있는 묶음)
+  <div class="fx91-k"><div class="l">남은 조치 <span class="hint">진행 + 예정</span></div><div class="v">${open.length}<small>건</small></div><div class="hint">조치 주체 ${new Set(open.map(x=>x.who||"-")).size}곳</div></div>
+  <div class="fx91-k"><div class="l">견적·비용 합계 <span class="hint">견적 금액 입력 ${L.filter(x=>Number(x.amt)).length}건</span></div><div class="v">${fxW90(S.A)||0}<small>원</small></div>${S.A?`<div class="fx91-pay">${Object.entries(P).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="${k==="당사"?"o":""}">${esc(k)} <b>${fxW90(v)}</b></span>`).join("")}</div>`:""}</div></div>`;
+ // 일정 도표: 조치 일정 글에 날짜가 있는 미완료 묶음만
  const R=fxRows90(F).filter(r=>r.a),M=fxMon91(R.map(r=>r.b||r.a).sort().pop()),tp=fxPos91(M,t),gc=`style="grid-template-columns:repeat(${M.length},1fr)"`;
- const gantt=`<div class="fx91-g"><div class="fx91-gh"><b>조치 일정</b><span class="hint">지난달 ~ ${M[M.length-1].l} · 빨간 선 = 오늘 · 막대 = 조치 예정 기간 · 날짜 없는 ${undated}건은 아래 카드에 '일정 미정'</span></div>
+ const gantt=R.length?`<div class="fx91-g"><div class="fx91-gh"><b>조치 일정</b><span class="hint">조치 일정에 날짜가 적힌 미완료 항목 · 빨간 선 = 오늘</span></div>
   <div class="fx91-gt"><div class="fx91-gl"></div><div class="fx91-gm" ${gc}>${M.map(m=>`<span>${m.l}</span>`).join("")}</div></div>
-  ${R.length?R.map(r=>{const a=fxPos91(M,r.a),b=fxPos91(M,r.b||r.a);const out=(r.b||r.a)<M[0].a||r.a>M[M.length-1].b;return`<div class="fx91-gr"><div class="fx91-gl" title="${esc(r.nos+" · "+r.t)}"><b>${esc(r.who)}</b><span>${esc(fxShort91(r.t,26))}</span></div><div class="fx91-gb" ${gc}>${M.map(()=>"<s></s>").join("")}<em style="left:${tp}%"></em>${out?`<span class="hint fx91-out">${r.a.slice(2).replace(/-/g,".")} (범위 밖)</span>`:`<i style="left:${a}%;width:${Math.max(1.2,b-a)}%" title="${r.a} ~ ${r.b}"></i>`}</div></div>`}).join(""):`<div class="hint" style="padding:8px 0">날짜가 정해진 미완료 조치 없음</div>`}</div>`;
- // 조치 주체별 카드
- const G=new Map();open.forEach(x=>{const k=x.who||"주체 미정";if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
- const cards=[...G.entries()].sort((a,b)=>b[1].length-a[1].length).map(([w,A])=>{const ing=A.filter(x=>x.st==="진행").length,amt=A.reduce((s,x)=>s+(Number(x.amt)||0),0),nx=A.map(x=>x.from).filter(Boolean).sort()[0];
-  return`<div class="fx91-c"><div class="fx91-ch"><b>${esc(w)}</b><span class="hint">${A.length}건${ing?` · 진행 ${ing}`:""}${amt?` · ${eokH(amt)}`:""}</span><span class="fx91-nx ${nx?"":"u"}">${nx?nx.slice(2).replace(/-/g,".")+" ~":"일정 미정"}</span></div>
-  ${A.map(x=>`<div class="fx91-i" onclick="fxEd90('${pl.id}','${x.id}')"><i class="dot ${x.st==="진행"?"i":"p"}" title="${x.st||"예정"}"></i><div class="m"><div class="t"><span class="no">${esc(x.no||"")}</span>${x.cat?`<span class="cat">${esc(x.cat)}</span>`:""}${esc(x.body||"")}</div><div class="s">${x.from?`<b>${x.from.slice(2).replace(/-/g,".")}${x.to&&x.to!==x.from?"~"+x.to.slice(5).replace("-","."):""}</b> · `:""}${esc(x.plan||x.how||"")}</div></div>${Number(x.amt)?`<span class="amt" title="${esc((x.pay||"부담 미정")+(x.qf?"\n"+x.qf:""))}">${eokH(Number(x.amt))}<small>${esc(x.pay&&x.pay!=="미정"?x.pay:"부담 미정")}</small></span>`:""}</div>`).join("")}</div>`}).join("");
- const fin=done.length?`<details class="fx91-dn" ${fxDone91?"open":""} ontoggle="fxDone91=this.open"><summary>완료 ${done.length}건 보기</summary><div>${done.map(x=>`<div class="fx91-i d" onclick="fxEd90('${pl.id}','${x.id}')"><i class="dot d"></i><div class="m"><div class="t"><span class="no">${esc(x.no||"")}</span>${x.cat?`<span class="cat">${esc(x.cat)}</span>`:""}${esc(x.body||"")}</div><div class="s">${esc(x.plan||"")}${x.who?` · ${esc(x.who)}`:""}</div></div>${Number(x.amt)?`<span class="amt">${eokH(Number(x.amt))}<small>${esc(x.pay||"")}</small></span>`:""}</div>`).join("")}</div></details>`:"";
- return`<div class="panel fx91">${head}${stat}${gantt}<div class="fx91-cs">${cards||'<div class="empty">남은 조치 없음</div>'}</div>${fin}</div>`}
+  ${R.map(r=>{const a=fxPos91(M,r.a),b=fxPos91(M,r.b||r.a);return`<div class="fx91-gr"><div class="fx91-gl" title="${esc(r.nos+" · "+r.t)}"><b>${esc(r.who)}</b><span>${esc(fxShort91(r.t,26))}</span></div><div class="fx91-gb" ${gc}>${M.map(()=>"<s></s>").join("")}<em style="left:${tp}%"></em><i style="left:${a}%;width:${Math.max(1.2,b-a)}%" title="${esc(r.plan)}"></i></div></div>`}).join("")}</div>`:"";
+ const item=x=>{const s=x.st||"예정";return`<div class="fx92-i ${s==="완료"?"d":s==="진행"?"i":"p"}" onclick="fxEd90('${pl.id}','${x.id}')">
+  <div class="fx92-top"><span class="no">No. ${esc(x.no||"-")}</span>${x.cat?`<span class="cat">${esc(x.cat)}</span>`:""}<span class="st">${esc(s)}</span></div>
+  <div class="fx92-body">${esc(x.body||"")}</div>
+  <dl class="fx92-kv">${x.plan?`<dt>조치 일정</dt><dd>${esc(x.plan)}</dd>`:""}${x.how?`<dt>처리 방법</dt><dd>${esc(x.how)}</dd>`:""}${Number(x.amt)?`<dt>견적·비용</dt><dd><b>${fxW90(x.amt)}원</b>${x.pay&&x.pay!=="미정"?` · ${esc(x.pay)}`:""}${x.qf?` · ${esc(x.qf)}`:""}</dd>`:""}${s==="완료"&&x.who?`<dt>조치 주체</dt><dd>${esc(x.who)}</dd>`:""}</dl></div>`};
+ const G=new Map();open.forEach(x=>{const k=x.who||"-";if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
+ const cards=[...G.entries()].sort((a,b)=>b[1].length-a[1].length).map(([w,A])=>{const ing=A.filter(x=>x.st==="진행").length,pl_=A.length-ing,amt=A.reduce((s,x)=>s+(Number(x.amt)||0),0);
+  return`<div class="fx92-c"><div class="fx92-ch"><div><span class="hint">조치 주체</span><b>${esc(w)}</b></div><div class="fx92-cn">${ing?`<span class="i">진행 ${ing}</span>`:""}${pl_?`<span class="p">예정 ${pl_}</span>`:""}${amt?`<span class="a">${fxW90(amt)}원</span>`:""}</div></div><div class="fx92-l">${A.map(item).join("")}</div></div>`}).join("");
+ const fin=done.length?`<details class="fx91-dn" ${fxDone91?"open":""} ontoggle="fxDone91=this.open"><summary>완료 ${done.length}건</summary><div class="fx92-dl">${done.map(item).join("")}</div></details>`:"";
+ return`<div class="panel fx91">${head}${stat}${gantt}<div class="fx92-cs">${cards}</div>${fin}</div>`}
 function fxSet91(pid){const pl=plant(pid);if(!pl)return;const F=fxGet90(pl);
  v15Modal(`<h2>엑셀 설정 <span class="hint" style="font-size:13px;font-weight:400">다운로드하는 조치계획·일정표에만 쓰임</span></h2>
  <div class="form-row"><label>작성일 <span class="hint">일정표는 이 달의 주 단위부터</span></label><input type="date" id="fx_dt" value="${F.date||todayStr()}"></div>
@@ -10522,6 +10525,24 @@ function v91Init(){try{const b=document.querySelector('#pdTabs [data-pd="fix"]')
 .fx91-i .amt{flex:none;text-align:right;font-weight:700;font-size:13px;display:flex;flex-direction:column}.fx91-i .amt small{font-weight:400;font-size:11px;color:var(--text-dim)}
 .fx91-i.d .t{color:var(--text-dim)}
 .fx91-dn{margin-top:12px}.fx91-dn summary{cursor:pointer;font-size:13px;color:var(--text-dim);padding:4px 0}.fx91-dn>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:0 10px;margin-top:6px}
+.fx92-cs{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;align-items:start}
+.fx92-c{border:1px solid var(--border-strong,var(--border));border-radius:14px;background:var(--bg-elev,transparent);overflow:hidden}
+.fx92-ch{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--th,rgba(127,127,127,.08));border-bottom:1px solid var(--border)}
+.fx92-ch>div:first-child{display:flex;flex-direction:column;line-height:1.25}.fx92-ch .hint{font-size:11px}.fx92-ch b{font-size:15px}
+.fx92-cn{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.fx92-cn span{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.fx92-cn .i{background:rgba(245,158,11,.16);color:#d97706}.fx92-cn .p{background:rgba(148,163,184,.18);color:var(--text-dim)}.fx92-cn .a{background:rgba(47,111,237,.14);color:var(--brand,#2f6fed)}
+.fx92-l{display:flex;flex-direction:column;gap:8px;padding:10px}
+.fx92-i{border:1px solid var(--border);border-left:4px solid #94a3b8;border-radius:10px;padding:9px 12px;cursor:pointer;background:var(--bg-elev2,rgba(127,127,127,.04));transition:border-color .15s,background .15s}
+.fx92-i:hover{border-color:var(--border-hover,var(--brand));background:var(--hover,rgba(127,127,127,.08))}
+.fx92-i.i{border-left-color:#f59e0b}.fx92-i.d{border-left-color:#16a34a}
+.fx92-top{display:flex;align-items:center;gap:6px;margin-bottom:4px}.fx92-top .no{font-weight:700;font-size:12.5px}
+.fx92-top .cat{font-size:11.5px;padding:1px 7px;border-radius:5px;background:rgba(127,127,127,.15)}
+.fx92-top .st{margin-left:auto;font-size:11.5px;font-weight:700;padding:1px 9px;border-radius:99px;background:rgba(148,163,184,.18);color:var(--text-dim)}
+.fx92-i.i .st{background:rgba(245,158,11,.16);color:#d97706}.fx92-i.d .st{background:rgba(22,163,74,.15);color:#16a34a}
+.fx92-body{font-size:13.5px;font-weight:600;line-height:1.45;margin-bottom:6px}
+.fx92-kv{display:grid;grid-template-columns:64px 1fr;gap:3px 10px;margin:0;font-size:12.5px;line-height:1.45}.fx92-kv dt{color:var(--text-faint,var(--text-dim));font-size:11.5px;padding-top:1px}.fx92-kv dd{margin:0;color:var(--text-dim)}
+.fx92-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:8px;margin-top:8px}.fx92-dl .fx92-body{font-weight:500;color:var(--text-dim)}
+@media(max-width:620px){.fx92-cs,.fx92-dl{grid-template-columns:1fr}}
 @media(max-width:620px){.fx91-cs,.fx91-dn>div{grid-template-columns:1fr}.fx91-gt,.fx91-gr{grid-template-columns:110px 1fr}}`;document.head.appendChild(st)}catch(e){console.error("[v91 init]",e)}}
 
 // ===================== 초기화 =====================
