@@ -10784,7 +10784,17 @@ function sum100Fill(){const el=$("sum100");if(!el)return;
  const key=html+rsBarD35("sum");if(el._h===key)return;el._h=key;
  el.innerHTML=`${rsBarD35("sum")}<div class="hint" style="margin:-2px 0 10px">경영보고 'EPC사업부 종합 요약' + 주간보고 진행매출 합계·월간 누적 실적과 같은 계산 · 기타 계정 포함 · 마우스를 올리면 설명, 파란 테두리 칸을 누르면 내역 (수정은 경영보고·주간보고에서)</div><iframe class="sum100f" title="종합 요약" sandbox="allow-same-origin"></iframe>`;
  const fr=el.querySelector("iframe");fr.addEventListener("load",()=>{try{const D=fr.contentDocument;const fit=()=>{fr.style.height=Math.max(200,D.documentElement.scrollHeight)+"px"};fit();setTimeout(fit,300);try{new ResizeObserver(fit).observe(D.body)}catch(e){}
-  D.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-fx]");if(t){e.preventDefault();sum101Det(t.getAttribute("data-fx"))}})}catch(e){}});fr.srcdoc=html}
+  D.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-fx]");if(t){e.preventDefault();sum101Det(t.getAttribute("data-fx"))}});sum103Tip(D)}catch(e){}});fr.srcdoc=html}
+
+// ===================== v103 종합 요약 도표: 마우스를 올리면 값 (막대·점·도넛 = 원래 <title> 값, 자금 흐름 = 원래 ftip 값) =====================
+function sum103Tip(D){try{if(D.__tip103)return;D.__tip103=1;
+ D.querySelectorAll("svg title").forEach(t=>{const p=t.parentNode;if(p&&p.nodeType===1&&!p.hasAttribute("data-tt")&&t.textContent.trim())p.setAttribute("data-tt",t.textContent.trim());t.remove()});
+ const st=D.createElement("style");st.textContent=`#tip103{position:fixed;z-index:99;pointer-events:none;background:rgba(15,23,42,.96);color:#f8fafc;border:1px solid rgba(148,163,184,.35);border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:pre;box-shadow:0 6px 18px rgba(0,0,0,.35);display:none;font-variant-numeric:tabular-nums}#tip103 b{font-weight:700}[data-tt]{cursor:default}svg [data-tt]:hover{opacity:.82}.chit:hover{fill:rgba(148,163,184,.10)}`;D.head.appendChild(st);
+ const tp=D.createElement("div");tp.id="tip103";D.body.appendChild(tp);const E=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+ D.addEventListener("mousemove",e=>{const t=e.target.closest&&e.target.closest("[data-tt],.chit[data-t]");if(!t){tp.style.display="none";return}
+  let h;if(t.classList.contains("chit")){const a=t.getAttribute("data-t").split("|");h=`<b>${E(a[0])}</b>\n수금 ${E(a[1])}억 · 지급 ${E(a[2])}억\n월 과부족 ${E(a[3])}억 · 누적 과부족 ${E(a[4])}억`}else h=E(t.getAttribute("data-tt")).replace(/ · /g,"\n");
+  tp.innerHTML=h;tp.style.display="block";const W=D.documentElement.clientWidth,r=tp.getBoundingClientRect();let x=e.clientX+14,y=e.clientY+14;if(x+r.width>W-4)x=e.clientX-r.width-14;tp.style.left=x+"px";tp.style.top=y+"px"});
+ D.addEventListener("mouseleave",()=>{tp.style.display="none"})}catch(e){console.error("[v103]",e)}}
 
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
