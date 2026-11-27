@@ -10607,9 +10607,72 @@ function v98Init(){try{omView="card";if($("v98css"))return;const st=document.cre
 .bl98-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text-dim)}.bl98-f b{color:var(--text);font-weight:600}.bl98-f .btn{margin-left:auto}
 @media(max-width:620px){.om98,.bl98{grid-template-columns:1fr}}`;document.head.appendChild(st)}catch(e){console.error("[v98 init]",e)}}
 
+// ===================== v99 현장 상세 가시성: 마일스톤 · 인허가·서류 · 원가 (README 화면 표현 원칙) =====================
+// 위 = 판단용 화면(단계 흐름·완료율·집행률 막대) · 아래 = 기존 표를 '전체 표 (수정)'으로 접음 (입력 기능·데이터 그대로)
+function dt99Open(k){try{return localStorage.getItem("epc-dt99-"+k)==="1"}catch(e){return false}}
+function dt99Set(k,v){try{localStorage.setItem("epc-dt99-"+k,v?"1":"0")}catch(e){}}
+function dt99Wrap(nodes,k,label){nodes=nodes.filter(n=>n&&n.parentNode);if(!nodes.length)return null;const d=document.createElement("details");d.className="dt99-d";d.open=dt99Open(k);d.innerHTML=`<summary>${label}</summary>`;nodes[0].parentNode.insertBefore(d,nodes[0]);nodes.forEach(n=>d.appendChild(n));d.addEventListener("toggle",()=>dt99Set(k,d.open));return d}
+function dt99Go(k,txt){const d=document.querySelector(".dt99-d");if(!d)return;d.open=true;dt99Set(k,true);if(!txt)return d.scrollIntoView({behavior:"smooth",block:"start"});const tr=[...d.querySelectorAll("tr")].find(r=>r.textContent.includes(txt)||[...r.querySelectorAll("input")].some(i=>i.value===txt));(tr||d).scrollIntoView({behavior:"smooth",block:"center"});if(tr){tr.classList.add("dt99-hl");setTimeout(()=>tr.classList.remove("dt99-hl"),1800)}}
+const dt99d=d=>d?d.slice(2).replace(/-/g,"."):"";
+// ---- 마일스톤: 단계별 흐름
+function ms99Html(p){const t=todayStr(),L=msOf(p.id).filter(m=>m.status!=="해당없음");if(!L.length)return"";
+ const done=L.filter(m=>m.status==="완료").length,late=L.filter(m=>m.status!=="완료"&&m.planDate&&m.planDate<t),nx=L.filter(m=>m.status!=="완료").sort((a,b)=>String(a.planDate||"9999").localeCompare(String(b.planDate||"9999")))[0];
+ const G=STAGES.map(([k,l])=>[k,l,L.filter(m=>m.stage===k)]).filter(x=>x[2].length),other=L.filter(m=>!STAGES.some(s=>s[0]===m.stage));if(other.length)G.push(["-","-",other]);
+ const pc=L.length?done/L.length*100:0;
+ return`<div class="ms99"><div class="dt99-s"><div class="dt99-k"><span>완료</span><b>${done}<small>/ ${L.length}</small></b><div class="dt99-pb"><i style="width:${pc}%"></i></div></div>
+  <div class="dt99-k ${late.length?"bad":""}"><span>지연 <em class="hint">계획일 지남 · 미완료</em></span><b>${late.length}<small>건</small></b><div class="hint dt99-el">${late.slice(0,3).map(m=>esc(m.name)).join(" · ")}</div></div>
+  <div class="dt99-k"><span>다음 마일스톤</span><b class="dt99-nx">${nx?esc(nx.name):"-"}</b><div class="hint">${nx?`계획 ${dt99d(nx.planDate)||"-"}${nx.owner?" · "+esc(nx.owner):""}`:""}</div></div></div>
+ <div class="ms99-f">${G.map(([k,l,A])=>{const dn=A.filter(m=>m.status==="완료").length,cur=k===p.stage;return`<div class="ms99-c ${dn===A.length?"dn":""} ${cur?"cur":""}"><div class="ms99-h"><b>${esc(l)}</b><span class="hint">${dn}/${A.length}</span></div><div class="dt99-pb sm"><i style="width:${A.length?dn/A.length*100:0}%"></i></div>
+  ${A.map(m=>{const lt=m.status!=="완료"&&m.planDate&&m.planDate<t,c=m.status==="완료"?"d":lt?"l":"p";return`<div class="ms99-i ${c}" onclick="dt99Go('ms','${esc(m.name).replace(/'/g,"\\'")}')" title="${esc(m.name)}${m.memo?"\n"+esc(m.memo):""}"><i></i><span class="n">${esc(m.name)}</span><span class="d">${m.status==="완료"?dt99d(m.doneDate):dt99d(m.planDate)}</span></div>`}).join("")}</div>`}).join("")}</div></div>`}
+// ---- 인허가·서류: 단계별 완료율 + 남은 서류
+function doc99Html(p){const L=docsOf(p.id);if(!L.length)return"";const done=L.filter(docDone).length,reqOpen=L.filter(d=>d.req==="필수"&&!docDone(d)),miss=curMissing(p);
+ const G=STAGES.map(([k,l])=>[k,l,L.filter(d=>d.stage===k)]).filter(x=>x[2].length);
+ return`<div class="doc99"><div class="dt99-s"><div class="dt99-k"><span>완료 <em class="hint">제출·승인·해당없음</em></span><b>${done}<small>/ ${L.length}</small></b><div class="dt99-pb"><i style="width:${L.length?done/L.length*100:0}%"></i></div></div>
+  <div class="dt99-k ${reqOpen.length?"w":""}"><span>필수 미완료</span><b>${reqOpen.length}<small>건</small></b></div>
+  <div class="dt99-k ${miss.length?"bad":""}"><span>지난 단계 필수 미완료</span><b>${miss.length}<small>건</small></b><div class="hint dt99-el">${miss.slice(0,3).map(d=>esc(d.name)).join(" · ")}</div></div></div>
+ <div class="doc99-g">${G.map(([k,l,A])=>{const dn=A.filter(docDone).length,op=A.filter(d=>!docDone(d)),cur=k===p.stage;return`<div class="doc99-c ${op.length?"":"dn"} ${cur?"cur":""}"><div class="ms99-h"><b>${esc(l)}</b><span class="hint">${dn}/${A.length}</span></div><div class="dt99-pb sm"><i style="width:${dn/A.length*100}%"></i></div>
+  ${op.length?op.map(d=>`<div class="doc99-i" onclick="dt99Go('docs','${esc(d.name).replace(/'/g,"\\'")}')" title="${esc(d.name)}"><span class="n">${esc(d.name)}</span>${d.req?`<span class="rq ${d.req==="필수"?"m":""}">${esc(d.req)}</span>`:""}<span class="st">${esc(d.status||"")}</span></div>`).join(""):`<div class="hint" style="padding:4px 2px">모두 완료</div>`}</div>`}).join("")}</div></div>`}
+// ---- 원가: 공종별 집행 / 실행예산
+function cost99Html(p){const b=p.budget||{},Ln=b.lines||{},C=p.costs||[];const cats=[...new Set([...(b.cats||Object.keys(Ln)),...Object.keys(Ln),...C.map(x=>x.cat||"-")])];
+ const R=cats.map(k=>({k,bd:Number(Ln[k])||0,ac:C.filter(x=>(x.cat||"-")===k).reduce((s,x)=>s+(Number(x.amount)||0),0)})).filter(r=>r.bd||r.ac);if(!R.length)return"";
+ const TB=R.reduce((s,r)=>s+r.bd,0),TA=R.reduce((s,r)=>s+r.ac,0),over=R.filter(r=>r.bd&&r.ac>r.bd),pc=(a,b)=>b?Math.round(a/b*1000)/10:null,mx=Math.max(...R.map(r=>Math.max(r.bd,r.ac)));
+ return`<div class="cost99"><div class="dt99-s"><div class="dt99-k"><span>실행예산</span><b>${eokH(TB)}</b></div><div class="dt99-k"><span>집행 <em class="hint">직접 입력 원가 합계</em></span><b>${eokH(TA)}</b><div class="dt99-pb"><i style="width:${Math.min(100,pc(TA,TB)||0)}%"></i></div><div class="hint">${TB?`실행예산 대비 ${pc(TA,TB)}%`:""}</div></div>
+  <div class="dt99-k ${over.length?"bad":""}"><span>예산 초과 공종</span><b>${over.length}<small>건</small></b><div class="hint dt99-el">${over.map(r=>esc(r.k)).join(" · ")}</div></div></div>
+ <div class="cost99-l"><div class="cost99-lg hint"><span><i class="b"></i>실행예산</span><span><i class="a"></i>집행</span></div>${R.sort((a,b)=>Math.max(b.bd,b.ac)-Math.max(a.bd,a.ac)).map(r=>`<div class="cost99-r ${r.bd&&r.ac>r.bd?"ov":""}"><div class="k" title="${esc(r.k)}">${esc(r.k)}</div><div class="bars"><div class="bb" style="width:${r.bd/mx*100}%"></div><div class="ab" style="width:${r.ac/mx*100}%"></div></div><div class="v"><b>${eokH(r.ac)}</b><span class="hint"> / ${r.bd?eokH(r.bd):"-"}</span>${r.bd?`<span class="p">${pc(r.ac,r.bd)}%</span>`:""}</div></div>`).join("")}</div></div>`}
+{const _rd=renderDetail;renderDetail=function(){const r=_rd.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(!p||!c||c.querySelector(".ms99,.doc99,.cost99"))return r;
+ if(detailTab==="ms"){const h=ms99Html(p);if(!h)return r;const bar=c.querySelector(".ms63-bar"),T=[...c.children].filter(n=>n!==bar&&!n.classList.contains("panel")&&n.querySelector&&(n.matches("table")||n.querySelector("table")));if(!T.length)return r;T[0].insertAdjacentHTML("beforebegin",h);dt99Wrap(T,"ms","전체 표 (수정 · 순서 변경)")}
+ else if(detailTab==="docs"){const h=doc99Html(p);if(!h)return r;const kids=[...c.children];const tb=kids.findIndex(n=>n.querySelector&&n.querySelector("[onclick*=\"docF=\"]"));const T=kids.slice(tb+1).filter(n=>!(n.classList.contains("panel")&&n.querySelector(".delay")));if(!T.length||!T.some(n=>n.matches("table")||n.querySelector("table")))return r;T[0].insertAdjacentHTML("beforebegin",h);dt99Wrap(T,"docs","전체 서류 표 (수정)")}
+ else if(detailTab==="cost"){const h=cost99Html(p);if(!h)return r;const tb=[...c.querySelectorAll("table")];const bt=tb.find(t=>/항목/.test((t.rows[0]||{}).textContent||"")&&/금액/.test((t.rows[0]||{}).textContent||"")),ct=tb.find(t=>/일자/.test((t.rows[0]||{}).textContent||"")&&/공종/.test((t.rows[0]||{}).textContent||""));
+  const host=bt?(bt.closest(".panel")||bt.closest(".card")||bt.parentNode):ct&&(ct.closest(".panel")||ct.parentNode);if(!host)return r;host.insertAdjacentHTML("beforebegin",h);
+  [[bt,"cost-b","실행예산 표 (수정)"],[ct,"cost-c","직접 입력 원가 목록 (수정)"]].forEach(([t,k,l])=>{if(t){const w=t.closest("div[style*='overflow']")||t;const d=dt99Wrap([w],k,l);if(d)d.classList.add("in")}})}}catch(e){console.error("[v99]",e)}return r}}
+function v99Init(){try{if($("v99css"))return;const st=document.createElement("style");st.id="v99css";st.textContent=`
+.ms99,.doc99,.cost99{margin:4px 0 12px}.ms99,.doc99,.cost99{grid-column:1/-1;width:100%}
+.dt99-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.dt99-k{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dt99-k>span{font-size:12px;color:var(--text-dim)}.dt99-k em{font-style:normal}.dt99-k b{font-size:22px;line-height:1.2}.dt99-k b small{font-size:13px;font-weight:500;color:var(--text-dim);margin-left:3px}
+.dt99-k b.dt99-nx{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt99-k.bad b{color:#dc2626}.dt99-k.w b{color:#d97706}.dt99-el{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt99-pb{height:7px;border-radius:99px;background:var(--track,rgba(127,127,127,.18));overflow:hidden;margin-top:3px}.dt99-pb i{display:block;height:100%;background:#16a34a}.dt99-pb.sm{height:5px;margin:4px 0 8px}
+.ms99-f{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;align-items:flex-start}
+.ms99-c{flex:0 0 210px;background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:10px 10px 6px}.ms99-c.cur,.doc99-c.cur{border-color:var(--brand,#2f6fed);box-shadow:0 0 0 2px rgba(47,111,237,.2)}.ms99-c.dn{opacity:.8}
+.ms99-h{display:flex;justify-content:space-between;align-items:baseline}.ms99-h b{font-size:13.5px}
+.ms99-i{display:flex;align-items:center;gap:6px;padding:4px 4px;border-radius:6px;cursor:pointer;font-size:12.5px}.ms99-i:hover,.doc99-i:hover{background:var(--hover,rgba(127,127,127,.08))}
+.ms99-i i{flex:none;width:8px;height:8px;border-radius:50%;background:#94a3b8}.ms99-i.d i{background:#16a34a}.ms99-i.l i{background:#dc2626}.ms99-i.d .n{color:var(--text-dim)}.ms99-i.l .d{color:#dc2626;font-weight:600}
+.ms99-i .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ms99-i .d{flex:none;font-size:11.5px;color:var(--text-dim)}
+.doc99-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.doc99-c{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:10px 10px 6px}.doc99-c.dn{opacity:.75}
+.doc99-i{display:flex;align-items:center;gap:6px;padding:4px;border-radius:6px;cursor:pointer;font-size:12.5px}.doc99-i .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc99-i .rq{flex:none;font-size:10.5px;padding:0 6px;border-radius:4px;background:rgba(127,127,127,.15)}.doc99-i .rq.m{background:rgba(220,38,38,.13);color:#dc2626}.doc99-i .st{flex:none;font-size:11px;color:var(--text-dim)}
+.cost99-l{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:10px 14px}.cost99-lg{display:flex;gap:14px;margin-bottom:6px}.cost99-lg i{display:inline-block;width:10px;height:8px;border-radius:2px;margin-right:4px}.cost99-lg i.b,.cost99-r .bb{background:rgba(148,163,184,.45)}.cost99-lg i.a,.cost99-r .ab{background:var(--brand,#2f6fed)}
+.cost99-r{display:grid;grid-template-columns:minmax(110px,190px) 1fr minmax(150px,auto);gap:10px;align-items:center;padding:5px 0;border-top:1px dashed var(--border)}.cost99-r:first-of-type{border-top:0}
+.cost99-r .k{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cost99-r .bars{position:relative;height:16px}.cost99-r .bb,.cost99-r .ab{position:absolute;left:0;border-radius:3px}.cost99-r .bb{top:0;height:16px}.cost99-r .ab{top:4px;height:8px}
+.cost99-r.ov .ab{background:#dc2626}.cost99-r.ov .k{color:#dc2626;font-weight:600}.cost99-r .v{font-size:12.5px;text-align:right;white-space:nowrap}.cost99-r .p{margin-left:8px;font-size:11.5px;color:var(--text-dim)}.cost99-r.ov .p{color:#dc2626;font-weight:700}
+.dt99-d{margin-top:8px;border:1px solid var(--border);border-radius:10px;padding:0 10px}.dt99-d>summary{cursor:pointer;padding:9px 2px;font-size:13px;font-weight:600;color:var(--text-dim)}.dt99-d[open]>summary{border-bottom:1px solid var(--border);margin-bottom:8px}.dt99-d[open]{padding-bottom:10px}
+.dt99-hl{outline:2px solid var(--brand,#2f6fed);outline-offset:-2px}
+@media(max-width:620px){.cost99-r{grid-template-columns:90px 1fr;}.cost99-r .v{grid-column:1/-1;text-align:left}}`;document.head.appendChild(st)}catch(e){console.error("[v99 init]",e)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
