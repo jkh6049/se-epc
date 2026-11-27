@@ -10815,12 +10815,12 @@ function lyDraw82(pid){const p=proj(pid),host=$("ly82c"),LY=p&&layGet82(p);if(!L
   L.regs.forEach((g,ri)=>{const row=map[ri],sp=row?f(pc79(row)):f(A.struct.p!=null?A.struct.p:A.module.p),mpv=Math.min(f(A.module.p),1);const nS=Math.round(g.n*sp),nM=Math.round(g.n*Math.min(mpv,sp||mpv));
    for(let k=0;k<g.n;k++){const i=g.px[k];if(k<nM)put(i,cM,.95);else if(k<nS)put(i,cS,.9);else put(i,cP,.55)}});cx.putImageData(ov,0,0);
   const B=ly104Full?{x:0,y:0,w:L.W,h:L.H}:(L._b104||(L._b104=ly104Box(L)));const out=document.createElement("canvas");out.width=B.w;out.height=B.h;out.className="ly82cv ly104cv";out.getContext("2d").drawImage(cv,B.x,B.y,B.w,B.h,0,0,B.w,B.h);
-  const marks=L.regs.map((g,ri)=>{const row=map[ri],sp=row?pc79(row):null,l=(g.cx-B.x)/B.w*100,t=(g.cy-B.y)/B.h*100;if(l<0||l>100||t<0||t>100)return"";
+  const marks=L.regs.map((g,ri)=>{const row=map[ri],sp=row?pc79(row):null,pt=lyPt105(g,L.W),l=(pt[0]-B.x)/B.w*100,t=(pt[1]-B.y)/B.h*100;if(l<0||l>100||t<0||t>100)return"";
    return`<div class="ly104m${l>68?" rt":""}" style="left:${l}%;top:${t}%"><b>${ri+1}</b>${row?`<span>${esc(row.n.replace(/^구조물설치/,"구조물 "))} <em>${Math.round(f(sp)*100)}%</em></span>`:""}</div>`}).join("");
   const wrap=document.createElement("div");wrap.className="ly104w";wrap.style.setProperty("--r",(B.w/B.h).toFixed(4));wrap.appendChild(out);wrap.insertAdjacentHTML("beforeend",marks);
   const tg=document.createElement("div");tg.className="ly104t";tg.innerHTML=`<button class="btn btn-secondary btn-sm" onclick="ly104Set('${pid}',${!ly104Full})">${ly104Full?"배치 부분 확대":"도면 전체 보기"}</button>`;
-  host.replaceChildren(wrap,tg);
-  const sel=$("ly82m");if(sel){const rows=lyRows82(rep),m=LY.map||{};sel.innerHTML=L.regs.length?L.regs.map((g,i)=>`<label class="ly82r"><b>${i+1}</b><select class="ms-in" onchange="lyMapSet82('${pid}',${i},this.value)"><option value="-">짝 없음 (전체 진척)</option>${rows.map(r=>`<option value="${esc(r.n)}" ${(m[i]!=null?m[i]:(rows[i]&&rows[i].n))===r.n?"selected":""}>${esc(r.n)} (${r.qty}${esc(r.unit||"")})</option>`).join("")}</select></label>`).join(""):'<span class="hint">모듈 열을 찾지 못함 — 검은 모듈 열이 보이게 다시 캡처해 주세요</span>'}};
+  host.replaceChildren(wrap,tg);requestAnimationFrame(()=>ly105Fix(wrap));
+  const sel=$("ly82m");if(sel){const rows=lyRows82(rep),m=LY.map||{},AN=lyAuto105(p,L,rep);sel.innerHTML=L.regs.length?L.regs.map((g,i)=>`<label class="ly82r"><b>${i+1}</b><select class="ms-in" onchange="lyMapSet82('${pid}',${i},this.value)"><option value="-">짝 없음 (전체 진척)</option>${rows.map(r=>`<option value="${esc(r.n)}" ${AN[i]===r.n?"selected":""}>${esc(r.n)} (${r.qty}${esc(r.unit||"")})</option>`).join("")}</select></label>`).join(""):'<span class="hint">모듈 열을 찾지 못함 — 검은 모듈 열이 보이게 다시 캡처해 주세요</span>'}};
  if(C&&C.regs)return go(C);host.innerHTML='<div class="hint ly82wait">도면 읽는 중…</div>';const img=new Image();img.onload=()=>{try{const L=lyDetect82(img);window._ly82[fid]=L;go(L)}catch(e){console.error(e);host.innerHTML='<div class="hint">도면을 읽지 못함</div>'}};img.onerror=()=>{host.innerHTML='<div class="hint">도면 이미지를 불러오지 못함</div>'};img.src="/api/xfile?fid="+encodeURIComponent(fid)}
 function v104Init(){try{if($("v104css"))return;const st=document.createElement("style");st.id="v104css";st.textContent=`
 .ly82w:has(.ly104w){display:block}.ly82c:has(.ly104w){display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -10832,6 +10832,28 @@ function v104Init(){try{if($("v104css"))return;const st=document.createElement("
 .ly104t{align-self:flex-end;line-height:normal}
 @media(max-width:620px){.ly104m b{width:20px;height:20px;font-size:11px}.ly104m span{font-size:11px;padding:2px 5px}}`;document.head.appendChild(st)}catch(e){console.error("[v104 init]",e)}}
 
+// ===================== v105 공정 현황도 짝·번호 위치 보정 =====================
+// ① 자동 짝(구역 크기 순 ↔ 공종 열 수 순)에서 'OO-좌'·'OO-우' 짝은 실제 좌우(구역 중심 x)로 바로잡음 · 직접 고른 짝은 그대로
+// ② 번호 = 구역 무게중심에서 가장 가까운 '구역 안' 점 (휘어진 구역은 무게중심이 구역 밖에 떨어짐)
+function lyAuto105(p,L,rep){const rows=lyRows82(rep),m=(layGet82(p)||{}).map||{};const nm=L.regs.map((g,i)=>m[i]!=null?m[i]:(rows[i]?rows[i].n:""));
+ const sd=n=>{const k=String(n||"").match(/^(.*?)[\s\-·_()]*(좌|우)[\s)]*$/);return k?{b:k[1].trim(),s:k[2]}:null};const G={};
+ nm.forEach((n,i)=>{if(m[i]!=null)return;const k=sd(n);if(!k)return;(G[k.b]=G[k.b]||{})[k.s]=i});
+ Object.values(G).forEach(o=>{if(o.좌==null||o.우==null)return;const a=o.좌,b=o.우;if(L.regs[a].cx>L.regs[b].cx){const t=nm[a];nm[a]=nm[b];nm[b]=t}});return nm}
+function lyMap82(p,L,rep){const rows=lyRows82(rep);return lyAuto105(p,L,rep).map(n=>!n||n==="-"?null:rows.find(r=>r.n===n)||null)}
+function lyPt105(g,W){if(g._pt)return g._pt;const P=g.px;let x0=1e9,y0=1e9,x1=0,y1=0;for(let k=0;k<P.length;k++){const x=P[k]%W,y=(P[k]/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ // 구역 안에서 가장자리로부터 가장 먼 점(가장 두꺼운 곳) — 거리 변환(격자 최대 160칸) · 비슷하면 무게중심에 가까운 점
+ const s=Math.max(1,Math.ceil(Math.max(x1-x0+1,y1-y0+1)/160)),gw=Math.floor((x1-x0)/s)+3,gh=Math.floor((y1-y0)/s)+3,D=new Float32Array(gw*gh);for(let k=0;k<P.length;k++){const x=P[k]%W,y=(P[k]/W)|0;D[(Math.floor((y-y0)/s)+1)*gw+Math.floor((x-x0)/s)+1]=1e6}
+ // 모듈 열 사이 빈틈 메우기 (한 칸 닫힘)
+ const F=Float32Array.from(D);for(let y=1;y<gh-1;y++)for(let x=1;x<gw-1;x++){const i=y*gw+x;if(!D[i]&&((D[i-1]&&D[i+1])||(D[i-gw]&&D[i+gw])))F[i]=1e6}
+ for(let y=1;y<gh;y++)for(let x=1;x<gw-1;x++){const i=y*gw+x;if(F[i])F[i]=Math.min(F[i],F[i-1]+1,F[i-gw]+1,F[i-gw-1]+1.414,F[i-gw+1]+1.414)}
+ for(let y=gh-2;y>=0;y--)for(let x=gw-2;x>=1;x--){const i=y*gw+x;if(F[i])F[i]=Math.min(F[i],F[i+1]+1,F[i+gw]+1,F[i+gw+1]+1.414,F[i+gw-1]+1.414)}
+ let mx=0;for(let i=0;i<F.length;i++)if(F[i]>mx&&F[i]<1e6)mx=F[i];let best=null,bd=1e18;const cgx=(g.cx-x0)/s+1,cgy=(g.cy-y0)/s+1;
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const v=F[y*gw+x];if(v>=mx*.85&&v<1e6){const d=(x-cgx)**2+(y-cgy)**2;if(d<bd){bd=d;best=[x,y]}}}
+ return g._pt=best?[Math.round(x0+(best[0]-1+.5)*s),Math.round(y0+(best[1]-1+.5)*s)]:[g.cx,g.cy]}
+
+
+function ly105Fix(wrap){try{const M=[...wrap.querySelectorAll(".ly104m")],W=wrap.getBoundingClientRect();if(!M.length)return;const hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;const out=r=>r.left<W.left-1||r.right>W.right+1;const placed=[];
+ M.forEach(m=>{const bad=()=>{const r=m.getBoundingClientRect();return out(r)||placed.some(p=>hit(r,p.getBoundingClientRect()))};if(bad()){m.classList.toggle("rt");if(bad()){m.classList.toggle("rt");for(const dy of [26,-26,52,-52]){m.style.marginTop=dy+"px";if(!bad())break;m.classList.toggle("rt");if(!bad())break;m.classList.toggle("rt")}if(bad())m.style.marginTop=""}}placed.push(m)})}catch(e){}}
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
 embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();v100Init();v104Init();applyTheme();applySecs();renderAll();
