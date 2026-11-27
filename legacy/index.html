@@ -10814,12 +10814,12 @@ function lyDraw82(pid){const p=proj(pid),host=$("ly82c"),LY=p&&layGet82(p);if(!L
   const ep=EA.vol!=null?EA.vol:A.earth.p;if(ep!=null&&L.env){const nE=Math.round(L.env.length*f(ep));for(let k=0;k<L.env.length;k++)put(L.env[k],cE,k<nE?.3:.06)}
   L.regs.forEach((g,ri)=>{const row=map[ri],sp=row?f(pc79(row)):f(A.struct.p!=null?A.struct.p:A.module.p),mpv=Math.min(f(A.module.p),1);const nS=Math.round(g.n*sp),nM=Math.round(g.n*Math.min(mpv,sp||mpv));
    for(let k=0;k<g.n;k++){const i=g.px[k];if(k<nM)put(i,cM,.95);else if(k<nS)put(i,cS,.9);else put(i,cP,.55)}});cx.putImageData(ov,0,0);
-  const B=ly104Full?{x:0,y:0,w:L.W,h:L.H}:(L._b104||(L._b104=ly104Box(L)));const out=document.createElement("canvas");out.width=B.w;out.height=B.h;out.className="ly82cv ly104cv";out.getContext("2d").drawImage(cv,B.x,B.y,B.w,B.h,0,0,B.w,B.h);
+  const B={x:0,y:0,w:L.W,h:L.H};const out=document.createElement("canvas");out.width=B.w;out.height=B.h;out.className="ly82cv ly104cv";out.getContext("2d").drawImage(cv,B.x,B.y,B.w,B.h,0,0,B.w,B.h);
   const marks=L.regs.map((g,ri)=>{const row=map[ri],sp=row?pc79(row):null,pt=lyPt105(g,L.W),l=(pt[0]-B.x)/B.w*100,t=(pt[1]-B.y)/B.h*100;if(l<0||l>100||t<0||t>100)return"";
    return`<div class="ly104m${l>68?" rt":""}" style="left:${l}%;top:${t}%"><b>${ri+1}</b>${row?`<span>${esc(row.n.replace(/^구조물설치/,"구조물 "))} <em>${Math.round(f(sp)*100)}%</em></span>`:""}</div>`}).join("");
   const wrap=document.createElement("div");wrap.className="ly104w";wrap.style.setProperty("--r",(B.w/B.h).toFixed(4));wrap.appendChild(out);wrap.insertAdjacentHTML("beforeend",marks);
   const tg=document.createElement("div");tg.className="ly104t";tg.innerHTML=`<button class="btn btn-secondary btn-sm" onclick="ly104Set('${pid}',${!ly104Full})">${ly104Full?"배치 부분 확대":"도면 전체 보기"}</button>`;
-  host.replaceChildren(wrap,tg);requestAnimationFrame(()=>ly105Fix(wrap));
+  host.replaceChildren(wrap);requestAnimationFrame(()=>ly105Fix(wrap));
   const sel=$("ly82m");if(sel){const rows=lyRows82(rep),m=LY.map||{},AN=lyAuto105(p,L,rep);sel.innerHTML=L.regs.length?L.regs.map((g,i)=>`<label class="ly82r"><b>${i+1}</b><select class="ms-in" onchange="lyMapSet82('${pid}',${i},this.value)"><option value="-">짝 없음 (전체 진척)</option>${rows.map(r=>`<option value="${esc(r.n)}" ${AN[i]===r.n?"selected":""}>${esc(r.n)} (${r.qty}${esc(r.unit||"")})</option>`).join("")}</select></label>`).join(""):'<span class="hint">모듈 열을 찾지 못함 — 검은 모듈 열이 보이게 다시 캡처해 주세요</span>'}};
  if(C&&C.regs)return go(C);host.innerHTML='<div class="hint ly82wait">도면 읽는 중…</div>';const img=new Image();img.onload=()=>{try{const L=lyDetect82(img);window._ly82[fid]=L;go(L)}catch(e){console.error(e);host.innerHTML='<div class="hint">도면을 읽지 못함</div>'}};img.onerror=()=>{host.innerHTML='<div class="hint">도면 이미지를 불러오지 못함</div>'};img.src="/api/xfile?fid="+encodeURIComponent(fid)}
 function v104Init(){try{if($("v104css"))return;const st=document.createElement("style");st.id="v104css";st.textContent=`
