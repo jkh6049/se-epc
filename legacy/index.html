@@ -5526,7 +5526,7 @@ async function segplImport(files){if(typeof XLSX==="undefined")throw new Error("
  files=[...files].filter(f=>/\.xls[xm]?$/i.test(f.name)&&!f.name.startsWith("~$")).sort((a,b)=>a.lastModified-b.lastModified);if(!files.length)throw new Error("엑셀 파일(.xlsx)을 선택");
  const done={},by=(typeof meName==="function"&&meName())||"";
  for(const f of files){const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});const P=segParseWB(wb);
-  Object.entries(P).forEach(([ym,o])=>{const prev=S.segPL[ym];S.segPL[ym]={src:"excel",file:f.name,at:new Date().toISOString(),by,rev:o.rev,cost:o.cost,si:o.si,chk:o.chk||null,...(prev&&prev.man?{man:prev.man}:{})};done[ym]=f.name})}
+  Object.entries(P).forEach(([ym,o])=>{const prev=S.segPL[ym];S.segPL[ym]={src:"excel",file:f.name,at:new Date().toISOString(),by,rev:o.rev,cost:o.cost,si:o.si,chk:o.chk||null,pgb:o.pgb||null,...(prev&&prev.man?{man:prev.man}:{})};done[ym]=f.name})}
  erpPersist();try{if(curTab==="perf"||curTab==="perfx")renderPerf()}catch(e){}
  const yms=Object.keys(done).sort();if(!yms.length)return"EPC사업부(국내) 행이 없음 — 반영된 달 없음";
  return yms.map(ym=>{const g=segMonth(ym);const ok=g.chk&&g.chk.rev!=null?(Math.abs(g.chk.rev-g.rev)<1?" · 파일 합계 일치":` · 파일 합계 ${e8(g.chk.rev)}억과 차이`):"";return`${Number(ym.slice(5))}월 매출 ${e8(g.rev)}억 (기타 ${e8(g.etcRev)}억)${ok}`}).join(" / ")+" 반영"}
@@ -10854,9 +10854,175 @@ function lyPt105(g,W){if(g._pt)return g._pt;const P=g.px;let x0=1e9,y0=1e9,x1=0,
 
 function ly105Fix(wrap){try{const M=[...wrap.querySelectorAll(".ly104m")],W=wrap.getBoundingClientRect();if(!M.length)return;const hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;const out=r=>r.left<W.left-1||r.right>W.right+1;const placed=[];
  M.forEach(m=>{const bad=()=>{const r=m.getBoundingClientRect();return out(r)||placed.some(p=>hit(r,p.getBoundingClientRect()))};if(bad()){m.classList.toggle("rt");if(bad()){m.classList.toggle("rt");for(const dy of [26,-26,52,-52]){m.style.marginTop=dy+"px";if(!bad())break;m.classList.toggle("rt");if(!bad())break;m.classList.toggle("rt")}if(bad())m.style.marginTop=""}}placed.push(m)})}catch(e){}}
+// ===================== v105 (2026-12-02): 실적 요약 — 영업이익 항목 선택 · 카드 누르면 오른쪽 상세 패널 · 디자인 정돈 =====================
+// 1) 영업이익 = 현장 매출이익 (+ 기타 계정) (− 직접비+사업공통비) (− 전사공통비) — 항목을 골라 계산 (프로젝트 선택처럼 이 브라우저에 기억)
+// 2) 실적 요약 숫자 카드를 누르면 화면 이동 대신 오른쪽 상세 패널 (RM보증관리 방식) · 패널 아래 [상세 화면] 버튼 = 기존 이동
+// 3) 숫자 카드·연도 선택·범례 = 울산미포 플랫폼 참고 (평면 카드, 선택 카드 강조, 알약 칩)
+const OP105=[["gp","현장 매출이익","진행매출 − 매출원가 (프로젝트)",1],["etc","기타 계정 매출이익","구분손익 진행매출 외 계정(전력·O&M 등) · 미연결 코드"],["s1","판관비 · 직접비+사업공통비","목표·계획 입력 › 판관비 (실적 우선, 없으면 계획)"],["s2","판관비 · 전사공통비","본사 배부 공통비 (실적 우선, 없으면 계획)"],["pgb","발전량보증비","성능보증 미달 배상·자금보충 — 구분손익 비용 시트에서 자동 추출, 직접비와 분리 (체크 = 회계 그대로 반영)"]];
+// 발전량보증비 (2026-12-02 전무님 요청: 발전량보증 미달 손해금액은 EPC사업부 영업이익에 반영하지 않음 · 필요할 때 체크하면 반영)
+//  · 구분손익 업로드 때 '비용' 시트에서 계정과목 '발전량보증비' + 경영부서 EPC사업부 행만 월별로 저장 (segPL[ym].pgb = {amt,rows})
+//  · 판관비 직접비+사업공통비 실적(목표·계획 입력)에 이미 들어 있으므로, 제외할 때 그 달 직접비 실적에서 뺌
+//  · 홈 사업부 현황 · 실적 요약 · 실적 분석 · 실적현황 · 경영계획 · 엑셀이 모두 같은 체크를 따름 (planM20·sga29 단일 지점)
+function pgb105(ym){try{const S=segStore();const m=S&&S.segPL&&S.segPL[ym];return m&&m.pgb?+m.pgb.amt||0:0}catch(e){return 0}}
+function pgbRows105(ym){try{const m=segStore().segPL[ym];return m&&m.pgb&&m.pgb.rows||[]}catch(e){return[]}}
+function pgbOn105(){return!!op105Sel().pgb}
+// 판관비(직접비) 조정액: 실적 입력 달 = 이미 포함 → 제외 시 −pgb / 실적 미입력 달(계획값) = 미포함 → 반영 시 +pgb
+function pgbAdj105(ym,has){const v=pgb105(ym);if(!v)return 0;return has?(pgbOn105()?0:-v):(pgbOn105()?v:0)}
+{const _pm=planM20;planM20=function(Y){const r=_pm.apply(this,arguments);try{return r.map((x,i)=>{const ym=`${Y}-${String(i+1).padStart(2,"0")}`,d=pgbAdj105(ym,x.sgaAct);return d?{...x,u1:x.u1+d,pgbAdj:d}:x})}catch(e){return r}}}
+{const _sg=sga29;sga29=function(Y){const r=_sg.apply(this,arguments);try{r.forEach(d=>{if(!d.done)return;const has=d.act!=null,a=pgbAdj105(d.ym,has);if(!a)return;d.act=(has?d.act:d.plan)+a;d.est=false;d.aOp-=a})}catch(e){}return r}}
+// 구분손익 '비용' 시트 → 발전량보증비
+{const _pw=segParseWB;segParseWB=function(wb){const out=_pw.apply(this,arguments);try{const ws=wb.Sheets["비용"];if(!ws)return out;const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""});const hi=rows.findIndex(r=>String(r[0]).replace(/\s/g,"")==="년월");if(hi<0)return out;
+ const H=rows[hi].map(x=>String(x).replace(/\s/g,"")),ci=k=>H.indexOf(k),cY=ci("년월"),cD=ci("경영부서"),cE=ci("귀속부서"),cA=ci("계정과목"),cM=ci("금액"),cN=ci("비고사항");if(cD<0||cA<0||cM<0)return out;const yms=Object.keys(out),pg={};
+ rows.slice(hi+1).forEach(r=>{if(!/발전량보증/.test(String(r[cA])))return;if(!/^EPC사업부(\(국내\))?$/.test(String(r[cD]).trim()))return;const v=segNum(r[cM]);if(!v)return;const ym=segYm(r[cY])||(yms.length===1?yms[0]:"");if(!ym)return;
+  const g=pg[ym]=pg[ym]||{amt:0,rows:[]};g.amt+=v;g.rows.push({dept:String(cE>=0?r[cE]:"").trim(),amt:v,note:String(cN>=0?r[cN]:"").trim()})});
+ yms.forEach(ym=>{out[ym].pgb=pg[ym]||{amt:0,rows:[]}})}catch(e){console.error("[v105 발전량보증비]",e)}return out}}
+function op105Sel(){let s=null;try{s=JSON.parse(localStorage.getItem("op105")||"null")}catch(e){}s=Object.assign({gp:true,etc:true,s1:true,s2:true,pgb:false},s||{});s.gp=true;return s}
+function op105Set(k,v){const s=op105Sel();s[k]=!!v;try{localStorage.setItem("op105",JSON.stringify(s))}catch(e){}op105Refresh()}
+function op105All(v){const s={gp:true,etc:v,s1:v,s2:v,pgb:v};try{localStorage.setItem("op105",JSON.stringify(s))}catch(e){}op105Refresh()}
+function op105Data(Y){Y=String(Y);const last=pfLastYm()||"",AM=pfActMonths(Y),PL=planM20(Y),P=pfPlan(Y),S=op105Sel();
+ return AM.map((a,i)=>{const mm=String(i+1).padStart(2,"0"),ym=`${Y}-${mm}`,o=P[mm]||{},a1=+o.sga1a||0,a2=+o.sga2a||0,has=!!(a1||a2),done=ym<=last;
+  const pgb=done?pgb105(ym):0,gp=done?a.pRev-a.pCost:0,etc=done?a.eRev-a.eCost:0,s1=done?(has?a1-pgb:PL[i].s1):0,s2=done?(has?a2:PL[i].s2):0;
+  const op=gp+(S.etc?etc:0)-(S.s1?s1:0)-(S.s2?s2:0)-(S.pgb?pgb:0),acc=gp+etc-s1-s2-pgb,pOp=PL[i].rev-PL[i].cost-(S.s1?PL[i].s1:0)-(S.s2?PL[i].s2:0);
+  return{i,ym,done,est:done&&!has,rev:done?a.rev:0,gp,etc,s1,s2,pgb,acc,op,pOp,pGp:PL[i].rev-PL[i].cost,ps1:PL[i].s1,ps2:PL[i].s2}})}
+function op105Sum(D){const S=op105Sel(),t=f=>D.reduce((s,d)=>s+(d[f]||0),0);return{S,gp:t("gp"),etc:t("etc"),s1:t("s1"),s2:t("s2"),pgb:t("pgb"),acc:t("acc"),op:t("op"),pOp:t("pOp"),miss:D.filter(d=>d.est).length,n:OP105.filter(x=>S[x[0]]).length}}
+function op105Pop(){const S=op105Sel();return`<div class="op105-pop" onclick="event.stopPropagation()"><div class="op105-ph"><b>영업이익 계산 항목</b><span><button onclick="op105All(true)">전체</button><button onclick="op105All(false)">매출이익만</button></span></div>${OP105.map(([k,l,d,lock])=>`<label class="op105-it ${lock?"lock":""}"><input type="checkbox" ${S[k]?"checked":""} ${lock?"disabled":""} onchange="op105Set('${k}',this.checked)"><span><b>${l}</b><small>${d}</small></span><em>${k==="gp"||k==="etc"?"+":"−"}</em></label>`).join("")}<div class="op105-pf">발전량보증비 체크 해제 = 직접비에서 빼고 계산 · 체크 = 회계 그대로<br>홈·실적 분석·실적현황·경영계획·엑셀도 같은 선택 · 이 브라우저에만 기억</div></div>`}
+function op105Formula(T){const S=T.S,p=[`매출이익 ${f29(T.gp)}`];if(S.etc&&Math.abs(T.etc)>=1e6)p.push(`+ 기타 ${f29(T.etc)}`);if(S.s1)p.push(`− 직접·사업공통 ${f29(T.s1)}`);if(S.s2)p.push(`− 전사공통 ${f29(T.s2)}`);if(T.pgb>=1e6)p.push(S.pgb?`− 발전량보증 ${f29(T.pgb)}`:`(발전량보증 ${f29(T.pgb)} 제외)`);return p.join(" ")}
+function op105Card(Y,D){const T=op105Sum(D),lm=+D[D.length-1].ym.slice(5);
+ return`<div class="l">영업이익 (${Y}년 ~${lm}월)<button class="op105-btn" title="계산에 넣을 항목 선택" onclick="event.stopPropagation();op105Toggle(this)">항목 ${T.n}/${OP105.length} ▾</button></div><div class="v" style="${T.op<0?"color:var(--danger)":""}">${f29(T.op)}억</div><div class="s">${op105Formula(T)}${T.miss&&(T.S.s1||T.S.s2)?` · ${T.miss}개월 판관비 계획값`:""}${T.pOp?` · 같은 기간 목표 ${f29(T.pOp)}억`:""}${Math.abs(T.acc-T.op)>=1e6?` · <b>회계 기준 ${f29(T.acc)}억</b>`:""}</div>`}
+function op105Toggle(b){const k=b.closest(".k");const o=k.querySelector(".op105-pop");if(o){o.remove();return}document.querySelectorAll(".op105-pop").forEach(x=>x.remove());k.insertAdjacentHTML("beforeend",op105Pop())}
+function op105Refresh(){const Y=String(pfY||new Date().getFullYear());const k=document.querySelector("#tab-perf .pf-kpi .k29");if(k){const open=!!k.querySelector(".op105-pop");const D=op105Data(Y).filter(d=>d.done);if(D.length){k.innerHTML=op105Card(Y,D)+(open?op105Pop():"")}}if(dw105.k==="op")dw105Open("op",1)}
+document.addEventListener("click",e=>{if(!e.target.closest||e.target.closest(".op105-pop,.op105-btn"))return;document.querySelectorAll(".op105-pop").forEach(x=>{if(!x.closest(".dw105"))x.remove()})});
+perfKpi29=function(){const el=$("tab-perf");if(!el)return;const k=el.querySelector(".pf-kpi");if(!k||k.querySelector(".k29"))return;const Y=String(pfY||new Date().getFullYear());const D=op105Data(Y).filter(d=>d.done);if(!D.length)return;
+ k.insertAdjacentHTML("beforeend",`<div class="k k29 op105" data-k105="op">${op105Card(Y,D)}</div>`);k.style.gridTemplateColumns="repeat(6,minmax(0,1fr))";dw105Mark()};
+// 홈 사업부 현황 '영업이익' 카드도 같은 항목 선택으로
+{const _n=nums86;nums86=function(){const N=_n.apply(this,arguments);try{if(N&&N.lm){const D=op105Data(N.Y).slice(0,N.lm),T=op105Sum(D);N.opY=T.op;N.opT=T.pOp;N.opM=D[N.lm-1].op;N.op105=T}}catch(e){console.error(e)}return N}}
+{const _k=kpi86;kpi86=function(){const h=_k.apply(this,arguments);try{const N=nums86(),T=N&&N.op105;if(T&&typeof h==="string"){const lab=`영업이익 <small86>~${N.lm}월</small86>`,tag=Math.abs(T.acc-T.op)>=1e6?` · <b>회계 기준 ${eokH(T.acc)}</b>${T.pgb>=1e6&&!T.S.pgb?` (발전량보증 ${eokH(T.pgb)} 제외)`:""}`:"";const i=h.indexOf(lab);if(i>=0&&tag){const j=h.indexOf("</em>",i);if(j>0)return h.slice(0,j)+tag+h.slice(j)}}}catch(e){}return h}}
+
+// ---------- 오른쪽 상세 패널 ----------
+const dw105={k:null,go:""};
+function dw105Key(card){if(card.dataset.k105)return card.dataset.k105;const l=((card.querySelector(".l")||{}).textContent||"");return/영업이익/.test(l)?"op":/진행매출/.test(l)?"rev":/매출이익/.test(l)?"gp":/계약잔액/.test(l)?"bl":/미수금/.test(l)?"ar":/현금/.test(l)?"cash":null}
+document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("#tab-perf .pf-kpi .k");if(!c||e.target.closest(".op105-pop,.op105-btn"))return;const k=dw105Key(c);if(!k)return;
+ e.preventDefault();e.stopImmediatePropagation();dw105.go=c.getAttribute("onclick")||(k==="op"?"switchTab('plan')":"");dw105Open(k)},true);
+function dw105Mark(){document.querySelectorAll("#tab-perf .pf-kpi .k").forEach(c=>c.classList.toggle("on105",!!dw105.k&&dw105Key(c)===dw105.k))}
+function dw105Close(){const d=document.getElementById("dw105");if(d)d.classList.remove("on");const m=document.getElementById("dw105m");if(m)m.classList.remove("on");dw105.k=null;dw105Mark()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dw105.k)dw105Close()});
+{const _st=switchTab;switchTab=function(n){if(dw105.k&&n!=="perf")dw105Close();return _st.apply(this,arguments)}}
+// 막대(월별): bars=[{lab,v,tt,cls}], tgt=[값|null] 목표 점선 · 음수도 그림
+function bar105(bars,tgt,unit){const W=760,H=220,l=46,r=8,t=24,b=24,vals=bars.map(x=>x.v).concat((tgt||[]).filter(v=>v!=null));let mx=Math.max(0,...vals),mn=Math.min(0,...vals);if(mx===mn)mx=mn+1;const pad=(mx-mn)*.1;mx+=mx>0?pad:0;mn-=mn<0?pad:0;
+ const y=v=>t+(H-t-b)*(mx-v)/(mx-mn),cw=(W-l-r)/bars.length,step=(mx-mn)/4,ticks=[0,1,2,3,4].map(i=>mn+step*i);
+ return`<svg class="dw105-svg" viewBox="0 0 ${W} ${H}" role="img">${ticks.map(v=>`<line class="gl" x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${(v/1e8).toFixed(Math.abs(mx-mn)/1e8<10?1:0)}</text>`).join("")}<line class="z" x1="${l}" x2="${W-r}" y1="${y(0)}" y2="${y(0)}"/>
+ ${bars.map((d,i)=>{const x=l+cw*i+cw*.24,w=cw*.52,y0=y(0),y1=y(d.v),h=Math.abs(y1-y0);return`${d.v?`<rect class="${d.cls||""} ${d.v<0?"neg":""}" x="${x}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(h,1)}" rx="3"/>`:""}<text x="${l+cw*i+cw/2}" y="${H-7}" text-anchor="middle">${d.lab}</text>`}).join("")}
+ ${(tgt||[]).map((v,i)=>v==null||!v?"":`<line class="tg" x1="${l+cw*i+cw*.14}" x2="${l+cw*i+cw*.86}" y1="${y(v)}" y2="${y(v)}"/>`).join("")}
+ ${bars.map((d,i)=>`<rect class="hit" x="${l+cw*i}" y="${t}" width="${cw}" height="${H-t-b}" data-tt="${d.tt||""}"/>`).join("")}<text x="${l-6}" y="${t-12}" text-anchor="end">${unit||"억원"}</text></svg>`}
+// 가로 막대 목록: rows=[{nm,v,max,txt,go,tt,cls}]
+function hb105(rows,empty){if(!rows.length)return`<div class="dw105-empty">${empty||"데이터 없음"}</div>`;const mx=Math.max(1,...rows.map(r=>Math.abs(r.max!=null?r.max:r.v)));
+ return rows.map(r=>`<div class="hb105 ${r.go?"go":""}" ${r.go?`onclick="${r.go}"`:""} ${r.tt?`data-tt="${r.tt}"`:""}><span class="nm" title="">${esc(r.nm)}</span><span class="tr">${r.bg!=null?`<i class="bg" style="width:${Math.min(100,Math.abs(r.bg)/mx*100)}%"></i>`:""}<i class="${r.cls||""}" style="width:${Math.min(100,Math.abs(r.v)/mx*100)}%"></i></span><span class="vv">${r.txt}</span></div>`).join("")}
+const mk105=(l,v,s,cls)=>`<div class="mk105 ${cls||""}"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:""}</div>`;
+const box105=(t,h,body,extra)=>`<section class="bx105"><div class="bh"><b>${t}</b>${extra||""}</div>${h?`<div class="bd">${h}</div>`:""}${body}</section>`;
+function dw105Body(k,Y){const R=pfAll(Y),P=pfPlan(Y),last=pfLastYm()||"",lm=last.startsWith(Y)?+last.slice(5,7):12,AM=pfActMonths(Y),M=AM.map((a,i)=>({...a,i,done:a.ym<=last,t:(P[String(i+1).padStart(2,"0")]||{}).rev||0,tc:(P[String(i+1).padStart(2,"0")]||{}).cost||0}));
+ const ml=i=>`${i+1}월`,E=v=>e8(v)+"억",ES=v=>e8s(v)+"억";
+ if(k==="rev"){const done=M.filter(m=>m.done),a=done.reduce((s,m)=>s+m.rev,0),t=done.reduce((s,m)=>s+m.t,0),tA=M.reduce((s,m)=>s+m.t,0),best=done.slice().sort((x,y)=>y.rev-x.rev)[0];
+  const rows=R.filter(r=>r.yr.rev).sort((x,y)=>y.yr.rev-x.yr.rev).map(r=>({nm:pfNm(r.e),v:r.yr.rev,txt:`${E(r.yr.rev)} <small>${a?pc(r.yr.rev,a)+"%":""}</small>`,go:pfGo(r.e),tt:`${esc(pfNm(r.e))}&#10;${Y}년 매출 ${E(r.yr.rev)}&#10;계약 ${r.C?E(r.C):"미입력"} · 진행률 ${Math.round(r.prog)}%`}));
+  return{t:`${Y}년 진행매출`,sub:`~${lm}월 결산 기준 · ERP 결산 + 구분손익 · 목표 = 목표·계획 입력`,mk:mk105("실적 (~"+lm+"월)",E(a),`월평균 ${E(a/Math.max(1,done.length))}`)+mk105("같은 기간 목표",t?E(t):"미입력",t?`달성률 <b style="color:${a<t?"var(--danger)":"var(--success)"}">${pc(a,t)}%</b>`:"")+mk105("연간 목표",tA?E(tA):"미입력",tA?`진척 ${pc(a,tA)}% · 남은 ${E(Math.max(0,tA-a))}`:"")+mk105("최대 월",best?ml(best.i):"-",best?E(best.rev):""),
+   body:box105("월별 매출 — 실적 vs 목표","막대 = 실적 · 점선 = 목표 · 마우스를 올리면 달성률",`<div class="lg105"><span><i></i>실적</span><span><i class="t"></i>목표</span></div>`+bar105(M.map(m=>({lab:ml(m.i),v:m.done?m.rev:0,tt:`${Y}년 ${m.i+1}월&#10;실적 ${m.done?E(m.rev):"결산 전"}&#10;목표 ${m.t?E(m.t):"미입력"}${m.t&&m.done?`&#10;달성률 ${pc(m.rev,m.t)}%`:""}${m.seg?"&#10;구분손익 반영":""}`})),M.map(m=>m.t||null)))+box105("현장별 "+Y+"년 매출","큰 순 · % = 올해 매출 중 비중 · 누르면 현장 원가",hb105(rows))}}
+ if(k==="gp"){const done=M.filter(m=>m.done),rv=done.reduce((s,m)=>s+m.rev,0),co=done.reduce((s,m)=>s+m.cost,0),tg=done.reduce((s,m)=>s+m.t-m.tc,0);
+  const rows=R.filter(r=>r.yr.rev||r.yr.cost).map(r=>({r,g:r.yr.rev-r.yr.cost})).sort((x,y)=>y.g-x.g).map(({r,g})=>({nm:pfNm(r.e),v:g,cls:g<0?"neg":"",txt:`${ES(g)} <small>${r.yr.rev?pc(g,r.yr.rev)+"%":"-"}</small>`,go:pfGo(r.e),tt:`${esc(pfNm(r.e))}&#10;매출 ${E(r.yr.rev)} − 원가 ${E(r.yr.cost)}&#10;매출이익 ${ES(g)} (${r.yr.rev?pc(g,r.yr.rev)+"%":"-"})&#10;계약 기준 목표 이익률 ${r.gpr??"-"}%`}));
+  return{t:`${Y}년 매출이익`,sub:`~${lm}월 · 매출 − 매출원가 (기타 계정 포함)`,mk:mk105("매출이익",ES(rv-co),`이익률 ${rv?pc(rv-co,rv):"-"}%`,rv-co<0?"bad":"")+mk105("매출",E(rv))+mk105("매출원가",E(co),`원가율 ${rv?pc(co,rv):"-"}%`)+mk105("같은 기간 목표",tg?ES(tg):"미입력",tg?`달성률 ${pc(rv-co,tg)}%`:""),
+   body:box105("월별 매출이익","막대 = 실적 매출이익 · 점선 = 목표 (목표 매출 − 목표 원가) · 빨강 = 손실 월",`<div class="lg105"><span><i></i>매출이익</span><span><i class="n"></i>손실</span><span><i class="t"></i>목표</span></div>`+bar105(M.map(m=>({lab:ml(m.i),v:m.done?m.rev-m.cost:0,tt:`${Y}년 ${m.i+1}월&#10;매출 ${E(m.rev)} − 원가 ${E(m.cost)}&#10;매출이익 ${ES(m.rev-m.cost)} (${m.rev?pc(m.rev-m.cost,m.rev)+"%":"-"})`})),M.map(m=>m.t?m.t-m.tc:null)))+box105("현장별 매출이익",`올해 진행매출 − 원가 · 이익 큰 순 · % = 이익률`,hb105(rows))}}
+ if(k==="bl"){const C=R.reduce((s,r)=>s+r.C,0),cr=R.reduce((s,r)=>s+r.cum.rev,0),bl=C-cr,open=R.filter(r=>r.C&&r.backlog>=1e6);
+  const rows=R.filter(r=>r.C).sort((x,y)=>y.backlog-x.backlog).map(r=>({nm:pfNm(r.e),v:Math.max(0,r.cum.rev),bg:r.C,max:r.C,txt:`${E(r.backlog)} <small>${Math.round(r.prog)}%</small>`,go:pfGo(r.e),tt:`${esc(pfNm(r.e))}&#10;계약 ${E(r.C)}&#10;누적 진행매출 ${E(r.cum.rev)} (진행률 ${Math.round(r.prog)}%)&#10;계약잔액 ${E(r.backlog)}`}));
+  return{t:"계약잔액",sub:"계약금액 − 누적 진행매출 · 완료 현장 포함",mk:mk105("계약잔액",E(bl),`${open.length}곳 잔액 남음`)+mk105("계약 합계",E(C),`${R.filter(r=>r.C).length}개 현장`)+mk105("누적 진행매출",E(cr),`진행률 ${C?pc(cr,C):"-"}%`)+(()=>{const t=R.filter(r=>r.C).sort((x,y)=>y.backlog-x.backlog)[0];return mk105("최대 잔액 현장",t?E(t.backlog):"-",t?esc(pfNm(t.e)):"")})(),
+   body:box105("현장별 계약잔액","연한 막대 = 계약금액 · 진한 막대 = 누적 진행매출 · 숫자 = 잔액 · 진행률",`<div class="lg105"><span><i></i>누적 진행매출</span><span><i class="b"></i>계약금액</span></div>`+hb105(rows))}}
+ if(k==="ar"){const L=[];R.forEach(r=>(r.e.bills||[]).forEach(b=>{const bal=Number(b.amt||0)-Number(b.collected||0);if(bal>0)L.push({r,b,bal,d:b.date?-daysUntil(b.date):null})}));L.sort((x,y)=>(y.d||0)-(x.d||0));const ar=L.reduce((s,x)=>s+x.bal,0),od=L.filter(x=>x.d!=null&&x.d>=30);
+  const rows=R.filter(r=>r.ar>0).sort((x,y)=>y.ar-x.ar).map(r=>({nm:pfNm(r.e),v:r.ar,cls:"warn",txt:E(r.ar),go:"switchTab('recv')"}));
+  return{t:"미수금 (VAT 포함)",sub:"채권 발행 − 수금 · 발행일 기준 경과일",mk:mk105("미수금",E(ar),`${L.length}건`,ar?"warn":"")+mk105("30일 경과",E(od.reduce((s,x)=>s+x.bal,0)),`${od.length}건`,od.length?"bad":"")+mk105("채권 발행 합계",E(R.reduce((s,r)=>s+(r.e.bills||[]).reduce((a,b)=>a+Number(b.amt||0),0),0)))+mk105("수금 합계",E(R.reduce((s,r)=>s+(r.e.bills||[]).reduce((a,b)=>a+Number(b.collected||0),0),0))),
+   body:box105("현장별 미수금","",hb105(rows,"미수금 없음 — 발행한 채권이 모두 수금됨"))+box105("미수 채권 목록","오래된 순",L.length?`<table class="tb105"><tr><th>현장</th><th>내용</th><th>발행일</th><th>경과</th><th>잔액</th></tr>${L.map(x=>`<tr><td>${esc(pfNm(x.r.e))}</td><td>${esc(x.b.note||"-")}</td><td class="c">${esc(x.b.date||"-")}</td><td class="c ${x.d>=30?"bad":""}">${x.d!=null?x.d+"일":"-"}</td><td class="n">${E(x.bal)}</td></tr>`).join("")}</table>`:`<div class="dw105-empty">없음</div>`)}}
+ if(k==="cash"){const co=R.reduce((s,r)=>s+r.coll,0),pa=R.reduce((s,r)=>s+r.paid,0),neg=R.filter(r=>r.coll-r.paid<-1e6);
+  const rows=R.filter(r=>r.coll||r.paid).map(r=>({r,c:r.coll-r.paid})).sort((x,y)=>x.c-y.c).map(({r,c})=>({nm:pfNm(r.e),v:c,cls:c<0?"neg":"pos",txt:ES(c),go:pfGo(r.e),tt:`${esc(pfNm(r.e))}&#10;수금(VAT 별도) ${E(r.coll)}&#10;원가 지급 ${E(r.paid)}&#10;과부족 ${ES(c)}${c<0?" — 회사 자금 선투입":""}`}));
+  return{t:"현금 과부족",sub:"수금(VAT 별도 환산) − 원가 지급(전표) · 현장 누적",mk:mk105("과부족",ES(co-pa),co-pa<0?"선투입 상태":"수금이 지급보다 많음",co-pa<0?"bad":"good")+mk105("수금 (VAT 별도)",E(co))+mk105("원가 지급",E(pa))+mk105("선투입 현장",neg.length+"곳",neg.length?E(neg.reduce((s,r)=>s+r.paid-r.coll,0))+" 선투입":"",neg.length?"bad":""),
+   body:box105("현장별 현금 과부족","빨강 = 지급이 수금보다 많음(회사 자금 선투입) · 선투입 큰 순",`<div class="lg105"><span><i class="n"></i>선투입</span><span><i class="g"></i>여유</span></div>`+hb105(rows))}}
+ if(k==="op"){const D=op105Data(Y),done=D.filter(d=>d.done),T=op105Sum(done),S=T.S;
+  const trs=[["현장 매출이익","gp","+",1],["기타 계정 매출이익","etc","+",S.etc],["판관비 · 직접비+사업공통비","s1","−",S.s1],["판관비 · 전사공통비","s2","−",S.s2],["발전량보증비","pgb","−",S.pgb]];
+  const pg=done.flatMap(d=>pgbRows105(d.ym).map(r=>({...r,m:d.i+1})));
+  const pgBox=box105("발전량보증비 내역",`구분손익 비용 시트 · 계정과목 '발전량보증비' · 경영부서 EPC사업부 · 판관비 직접비 실적에 포함돼 있던 금액 · 지금 <b>${S.pgb?"영업이익에 반영":"영업이익에서 제외"}</b>`,pg.length?`<table class="tb105"><tr><th>월</th><th>내용</th><th>귀속부서</th><th>금액</th></tr>${pg.map(r=>`<tr><td class="c">${r.m}월</td><td>${esc(r.note||"-")}</td><td class="c">${esc(r.dept||"-")}</td><td class="n">${e8(r.amt)}억</td></tr>`).join("")}<tr class="tot"><td colspan="3">합계</td><td class="n">${e8(T.pgb)}억</td></tr></table>`:`<div class="dw105-empty">${done.some(d=>{try{return segStore().segPL[d.ym]&&segStore().segPL[d.ym].pgb==null&&segStore().segPL[d.ym].src}catch(e){return false}})?"구분손익을 이 기능 전에 올린 달이 있음 → 실적 분석 › 월별 목표·실적 › [구분손익 업로드]로 같은 파일을 다시 올리면 발전량보증비가 잡힘":"해당 기간 발전량보증비 없음"}</div>`);
+  const tbl=`<div class="tbw105"><table class="tb105 m"><tr><th>항목</th>${done.map(d=>`<th>${d.i+1}월</th>`).join("")}<th>합계</th></tr>${trs.map(([l,f,sg,on])=>`<tr class="${on?"":"off"}"><td>${sg} ${l}${on?"":" <small>(제외)</small>"}</td>${done.map(d=>`<td class="n ${f[0]==="s"&&d.est?"it":""}">${e8s(d[f])}</td>`).join("")}<td class="n"><b>${e8s(T[f])}</b></td></tr>`).join("")}<tr class="tot"><td>= 영업이익</td>${done.map(d=>`<td class="n ${d.op<0?"bad":""}">${e8s(d.op)}</td>`).join("")}<td class="n ${T.op<0?"bad":""}"><b>${e8s(T.op)}</b></td></tr><tr class="sub"><td>목표 (같은 항목)</td>${done.map(d=>`<td class="n">${d.pOp?e8s(d.pOp):"-"}</td>`).join("")}<td class="n">${T.pOp?e8s(T.pOp):"-"}</td></tr></table></div>`;
+  return{t:`${Y}년 영업이익`,sub:`~${done.length?done[done.length-1].i+1:0}월 · 선택한 항목으로 계산 · 기울임 = 판관비 실적 미입력 달(계획값)`,
+   mk:mk105("영업이익",f29(T.op)+"억",op105Formula(T),T.op<0?"bad":"good")+mk105("매출이익",f29(T.gp+(S.etc?T.etc:0))+"억",S.etc?"기타 계정 포함":"현장만")+mk105("판관비 (선택)",f29((S.s1?T.s1:0)+(S.s2?T.s2:0)+(S.pgb?T.pgb:0))+"억",[S.s1?"직접·사업공통":"",S.s2?"전사공통":"",S.pgb?"발전량보증":""].filter(Boolean).join(" + ")||"판관비 제외")+mk105(Math.abs(T.acc-T.op)>=1e6?"회계 기준 (전체 항목)":"같은 기간 목표",Math.abs(T.acc-T.op)>=1e6?f29(T.acc)+"억":T.pOp?f29(T.pOp)+"억":"미입력",Math.abs(T.acc-T.op)>=1e6?`선택 기준과 차이 ${e8s(T.op-T.acc)}억${T.pOp?` · 목표 ${f29(T.pOp)}억`:""}`:T.pOp?`실적 − 목표 <b style="color:${T.op<T.pOp?"var(--danger)":"var(--success)"}">${e8s(T.op-T.pOp)}억</b>`:""),
+   body:box105("계산 항목","체크한 항목만 영업이익에 반영 · 카드의 [항목] 버튼과 같은 선택",`<div class="op105-in">${OP105.map(([kk,l,d,lock])=>`<label class="op105-chip ${S[kk]?"on":""} ${lock?"lock":""}"><input type="checkbox" ${S[kk]?"checked":""} ${lock?"disabled":""} onchange="op105Set('${kk}',this.checked)"><i></i><span><b>${kk==="gp"||kk==="etc"?"+":"−"} ${l}</b><small>${d}</small></span></label>`).join("")}</div>`)
+    +box105("월별 영업이익","막대 = 실적 · 점선 = 목표(같은 항목) · 빨강 = 적자 월",`<div class="lg105"><span><i></i>흑자</span><span><i class="n"></i>적자</span><span><i class="t"></i>목표</span></div>`+bar105(D.map(d=>({lab:ml(d.i),v:d.done?d.op:0,tt:`${Y}년 ${d.i+1}월${d.done?`&#10;매출이익 ${f29(d.gp)}억${S.etc?`&#10;기타 ${f29(d.etc)}억`:""}${S.s1?`&#10;직접·사업공통 −${f29(d.s1)}억`:""}${S.s2?`&#10;전사공통 −${f29(d.s2)}억`:""}${d.pgb?`&#10;발전량보증 ${S.pgb?"−":"(제외) "}${f29(d.pgb)}억`:""}&#10;영업이익 ${f29(d.op)}억${d.est?"&#10;(판관비 계획값)":""}`:"&#10;결산 전"}${d.pOp?`&#10;목표 ${f29(d.pOp)}억`:""}`})),D.map(d=>d.pOp||null)))
+    +box105("월별 계산표","단위 억원 · 직접비+사업공통비 = 입력한 실적에서 발전량보증비를 뺀 값",tbl)+pgBox}}
+ return null}
+function dw105Open(k,keep){const Y=String(pfY||new Date().getFullYear());let B=null;try{B=dw105Body(k,Y)}catch(e){console.error("[v105]",e)}if(!B){if(dw105.go)try{(new Function(dw105.go))()}catch(e){}return}
+ let d=document.getElementById("dw105");if(!d){document.body.insertAdjacentHTML("beforeend",`<div id="dw105m" class="dw105m" onclick="dw105Close()"></div><aside id="dw105" class="dw105" role="dialog" aria-modal="true"></aside>`);d=document.getElementById("dw105")}
+ const st=keep?d.scrollTop:0;dw105.k=k;
+ d.innerHTML=`<header class="dh105"><div><h2>${B.t}</h2><p>${B.sub}</p></div><button class="x105" onclick="dw105Close()" title="닫기 (Esc)">✕</button></header><div class="db105"><div class="mks105">${B.mk}</div>${B.body}${dw105.go?`<div class="df105"><span>더 자세한 표·입력은 상세 화면에서</span><button class="btn btn-sm" onclick="dw105Go()">${k==="op"?"판관비 입력 화면":"상세 화면"} →</button></div>`:""}</div>`;
+ d.classList.add("on");document.getElementById("dw105m").classList.add("on");d.scrollTop=st;dw105Mark()}
+function dw105Go(){const g=dw105.go;dw105Close();try{(new Function(g))()}catch(e){console.error(e)}}
+{const _rp=renderPerf;renderPerf=function(){const r=_rp.apply(this,arguments);try{if(curTab==="perf"){dw105Mark();if(dw105.k)dw105Open(dw105.k,1);const h=[...document.querySelectorAll("#tab-perf .pf-bar .hint")].find(x=>/상세로 이동/.test(x.textContent));if(h)h.textContent="카드를 누르면 오른쪽에 상세 · 막대를 누르면 현장으로"}}catch(e){console.error(e)}return r}}
+
+function v105Init(){if(document.getElementById("v105css"))return;const st=document.createElement("style");st.id="v105css";st.textContent=`
+/* 숫자 카드 — 평면·여백·선택 강조 (참고: 울산미포 플랫폼 대시보드) */
+#tab-perf .pf-kpi{gap:12px!important}
+#tab-perf .pf-kpi .k{background:var(--bg-elev)!important;border:1px solid var(--border)!important;border-radius:12px!important;padding:16px 18px!important;box-shadow:none!important;position:relative;transition:border-color .15s,background .15s,transform .15s}
+#tab-perf .pf-kpi .k:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))!important;transform:translateY(-1px)}
+#tab-perf .pf-kpi .k .ic59{display:none}
+#tab-perf .pf-kpi .k>.l{font-size:13px!important;font-weight:600!important;color:var(--text-dim)!important;gap:6px}
+#tab-perf .pf-kpi .k>.v{font-size:27px!important;font-weight:800!important;margin-top:10px!important;letter-spacing:-.02em}
+#tab-perf .pf-kpi .k>.s{margin-top:6px;color:var(--text-faint)!important;font-size:12px!important}
+#tab-perf .pf-kpi .k.on105{background:color-mix(in srgb,var(--accent) 12%,var(--bg-elev))!important;border-color:var(--accent)!important}
+#tab-perf .pf-kpi .k.on105>.l{color:var(--accent)!important}
+#tab-perf .pf-kpi .k.op105.on105{background:color-mix(in srgb,var(--accent) 12%,var(--bg-elev))!important}
+.op105-btn{margin-left:auto;height:22px;padding:0 8px;border-radius:99px;border:1px solid var(--border);background:var(--bg-elev2,var(--bg));color:var(--text-dim);font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.op105-btn:hover{border-color:var(--accent);color:var(--accent)}
+.op105-pop{position:absolute;top:44px;right:8px;z-index:30;width:320px;background:var(--bg-elev);border:1px solid var(--border);border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);padding:10px;cursor:default}
+.op105-ph{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px;font-size:13px}.op105-ph button{border:0;background:none;color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;padding:2px 6px}
+.op105-it{display:grid;grid-template-columns:18px 1fr 16px;gap:8px;align-items:start;padding:8px;border-radius:8px;cursor:pointer}.op105-it:hover{background:var(--bg-elev2,rgba(127,127,127,.08))}
+.op105-it input{margin-top:2px;accent-color:var(--accent)}.op105-it b{display:block;font-size:13px;color:var(--text)}.op105-it small{display:block;font-size:11.5px;color:var(--text-faint);margin-top:1px}.op105-it em{font-style:normal;font-weight:800;color:var(--text-dim);text-align:center}.op105-it.lock{opacity:.75;cursor:default}
+.op105-pf{border-top:1px solid var(--border);margin-top:6px;padding:8px 4px 0;font-size:11.5px;color:var(--text-faint)}
+/* 연도·범례 알약 */
+#tab-perf .pf-leg span{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--border);border-radius:99px;font-size:12px;font-weight:600;color:var(--text-dim)}
+#tab-perf .pf-box{border-radius:12px!important}
+/* 오른쪽 상세 패널 (RM보증관리 drawer 방식) */
+.dw105m{position:fixed;inset:0;background:rgba(2,6,15,.45);backdrop-filter:blur(1.5px);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s}.dw105m.on{opacity:1;pointer-events:auto}
+.dw105{position:fixed;top:0;right:0;bottom:0;width:min(880px,96vw);z-index:81;background:var(--bg);border-left:1px solid var(--border);box-shadow:-16px 0 48px rgba(0,0,0,.28);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto}
+.dw105.on{transform:none}
+.dh105{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 24px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.dh105 h2{margin:0;font-size:19px;font-weight:800;color:var(--text)}.dh105 p{margin:3px 0 0;font-size:12.5px;color:var(--text-faint)}
+.x105{width:34px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);font-size:14px;cursor:pointer;flex:0 0 auto}.x105:hover{color:var(--text);border-color:var(--accent)}
+.db105{padding:18px 24px 28px;display:flex;flex-direction:column;gap:14px}
+.mks105{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mk105{background:var(--bg-elev);border:1px solid var(--border);border-radius:12px;padding:14px 16px;min-width:0}
+.mk105 .l{font-size:12.5px;color:var(--text-dim);font-weight:600}.mk105 .v{font-size:24px;font-weight:800;margin-top:8px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mk105 .s{font-size:11.5px;color:var(--text-faint);margin-top:4px;line-height:1.45}
+.mk105.bad{background:color-mix(in srgb,var(--danger) 9%,var(--bg-elev));border-color:color-mix(in srgb,var(--danger) 45%,var(--border))}.mk105.bad .v{color:var(--danger)}
+.mk105.good{background:color-mix(in srgb,var(--success) 8%,var(--bg-elev));border-color:color-mix(in srgb,var(--success) 40%,var(--border))}.mk105.good .v{color:var(--success)}
+.mk105.warn .v{color:var(--warning)}
+.bx105{background:var(--bg-elev);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.bx105 .bh{display:flex;align-items:center;gap:8px}.bx105 .bh b{font-size:15px;font-weight:800;color:var(--text)}.bx105 .bd{font-size:12px;color:var(--text-faint);margin:3px 0 10px}
+.lg105{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.lg105 span{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--border);border-radius:99px;font-size:12px;font-weight:600;color:var(--text-dim)}
+.lg105 i{width:8px;height:8px;border-radius:50%;background:var(--accent)}.lg105 i.n{background:var(--danger)}.lg105 i.g{background:var(--success)}.lg105 i.b{background:color-mix(in srgb,var(--accent) 25%,var(--bg-elev2,var(--bg)))}.lg105 i.t{width:14px;height:0;border-radius:0;border-top:2px dashed var(--text-dim);background:none}
+.dw105-svg{width:100%;height:auto;display:block}.dw105-svg text{font-size:11px;fill:var(--text-faint)}.dw105-svg .gl{stroke:var(--border);stroke-width:1;opacity:.6}.dw105-svg .z{stroke:var(--text-faint);stroke-width:1}
+.dw105-svg rect{fill:var(--accent)}.dw105-svg rect.neg{fill:var(--danger)}.dw105-svg .tg{stroke:var(--text-dim);stroke-width:2;stroke-dasharray:4 3}.dw105-svg rect.hit{fill:transparent;cursor:default}.dw105-svg rect.hit:hover{fill:color-mix(in srgb,var(--accent) 8%,transparent)}
+.hb105{display:grid;grid-template-columns:170px minmax(0,1fr) 120px;gap:10px;align-items:center;padding:7px 6px;border-radius:8px}.hb105.go{cursor:pointer}.hb105.go:hover{background:var(--bg-elev2,rgba(127,127,127,.08))}
+.hb105 .nm{font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb105 .tr{position:relative;height:10px;border-radius:99px;background:var(--trk,rgba(127,127,127,.15))}
+.hb105 .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}.hb105 .tr i.bg{background:color-mix(in srgb,var(--accent) 28%,transparent)}.hb105 .tr i.neg{background:var(--danger)}.hb105 .tr i.pos{background:var(--success)}.hb105 .tr i.warn{background:var(--warning)}
+.hb105 .vv{text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}.hb105 .vv small{font-weight:500;color:var(--text-faint);margin-left:4px}
+.dw105-empty{padding:14px 4px;color:var(--text-faint);font-size:13px}
+.tbw105{overflow-x:auto}.tb105{width:100%;border-collapse:collapse;font-size:12.5px}.tb105 th{font-weight:700;color:var(--text-dim);padding:7px 8px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}.tb105 td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent);color:var(--text)}
+.tb105 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.tb105 td.c{text-align:center;white-space:nowrap}.tb105 .bad{color:var(--danger);font-weight:700}.tb105 td.it{font-style:italic;color:var(--text-faint)}
+.tb105.m td:first-child{white-space:nowrap;font-weight:600}.tb105 tr.off td{opacity:.4;text-decoration:line-through}.tb105 tr.off td small{text-decoration:none}.tb105 tr.tot td{font-weight:800;border-top:2px solid var(--border);background:color-mix(in srgb,var(--accent) 6%,transparent)}.tb105 tr.sub td{color:var(--text-faint)}
+.op105-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.op105-chip{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:var(--bg)}.op105-chip input{position:absolute;opacity:0;pointer-events:none}
+.op105-chip>i{flex:0 0 18px;height:18px;border-radius:5px;border:1.5px solid var(--text-faint);margin-top:1px;display:grid;place-items:center}
+.op105-chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}.op105-chip.on>i{background:var(--accent);border-color:var(--accent)}.op105-chip.on>i::after{content:"✓";color:#fff;font-size:12px;font-weight:900;line-height:1}
+.op105-chip b{display:block;font-size:13px;color:var(--text)}.op105-chip small{display:block;font-size:11.5px;color:var(--text-faint);margin-top:2px}.op105-chip.lock{cursor:default;opacity:.8}
+.df105{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border:1px dashed var(--border);border-radius:12px;font-size:12.5px;color:var(--text-faint)}
+@media(max-width:760px){.mks105{grid-template-columns:repeat(2,minmax(0,1fr))}.hb105{grid-template-columns:110px minmax(0,1fr) 96px}.op105-in{grid-template-columns:1fr}.db105,.dh105{padding-left:14px;padding-right:14px}}
+`;document.head.appendChild(st)}
+
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
-embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();v100Init();v104Init();applyTheme();applySecs();renderAll();
+embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();v100Init();v104Init();v105Init();applyTheme();applySecs();renderAll();
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
