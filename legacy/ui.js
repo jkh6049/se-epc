@@ -283,3 +283,24 @@ apply();
 .m59-k:is(.warn,.bad){background:color-mix(in srgb,var(--tc) 7%,var(--bg-elev))!important}
 .m59-k:is(.warn,.bad) .ic59{background:var(--tc)!important;color:#fff!important}
 `;(document.head||document.documentElement).appendChild(st)})();
+// ===================== v105 (2026-12-02): 숫자 카드 전체 — 울산미포 플랫폼 참고 디자인 =====================
+// 평면 카드(아이콘·색 띠 없음) · 큰 숫자 · 넉넉한 여백 · 상태(적자·지연·경고)는 띠 대신 카드 전체 옅은 색 + 숫자 색
+(function(){
+const K=":is(.hl-kpi .k,.pf-kpi .k,.stat,.sk24,.main .kpi,.m59-k,.rp-kpi .kpi,.mk105)";
+const css=`
+${K}{background:var(--bg-elev)!important;border:1px solid var(--border)!important;border-radius:12px!important;box-shadow:none!important;padding:16px 18px!important;display:flex;flex-direction:column;gap:2px;min-width:0;transition:border-color .15s,background .15s,transform .15s}
+${K}:is([onclick],.go):hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))!important;transform:translateY(-1px)}
+${K} .ic59{display:none!important}
+.sk24::before{display:none!important}.k36.good,.k36.bad,.k36.warn{border-top-width:1px!important}
+:is(.hl-kpi .k>.l,.pf-kpi .k>.l,.stat>.label,.sk24>.l,.main .kpi>.l,.main .kpi>.k,.m59-k>span,.rp-kpi .kpi>.l){font-size:13px!important;font-weight:600!important;color:var(--text-dim)!important;letter-spacing:0;text-transform:none}
+:is(.hl-kpi .k>.v,.pf-kpi .k>.v,.stat>.value,.sk24>.v,.main .kpi>.v,.m59-k>b,.rp-kpi .kpi>.v){font-size:27px!important;font-weight:800!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:10px!important;line-height:1.15}
+:is(.hl-kpi .k>.v,.pf-kpi .k>.v,.main .kpi>.v,.m59-k>b) small{font-size:14px;font-weight:600;color:var(--text-dim);margin-left:2px}
+:is(.hl-kpi .k>.s,.pf-kpi .k>.s,.stat>.sub,.sk24>.s,.main .kpi>.s,.m59-k>em,.rp-kpi .kpi>.s){font-size:12px!important;color:var(--text-faint)!important;line-height:1.45;margin-top:6px}
+/* 상태 카드 — 띠 대신 카드 전체 강조 */
+:is(.sk24.s-bad,.k36.bad,.m59-k.bad,.main .kpi.red,.main .kpi.k-neg){background:color-mix(in srgb,var(--danger) 9%,var(--bg-elev))!important;border-color:color-mix(in srgb,var(--danger) 45%,var(--border))!important}
+:is(.sk24.s-bad,.k36.bad,.m59-k.bad,.main .kpi.red,.main .kpi.k-neg)>:is(.v,b){color:var(--danger)!important}
+:is(.sk24.s-warn,.k36.warn,.m59-k.warn,.main .kpi.amber){background:color-mix(in srgb,var(--warning) 8%,var(--bg-elev))!important;border-color:color-mix(in srgb,var(--warning) 40%,var(--border))!important}
+:is(.sk24.s-warn,.k36.warn,.m59-k.warn,.main .kpi.amber)>:is(.v,b){color:var(--warning)!important}
+:is(.sk24.s-good,.k36.good,.main .kpi.green,.main .kpi.k-pos){background:color-mix(in srgb,var(--success) 7%,var(--bg-elev))!important;border-color:color-mix(in srgb,var(--success) 35%,var(--border))!important}
+@media(max-width:760px){${K}{padding:12px 14px!important}:is(.hl-kpi .k>.v,.pf-kpi .k>.v,.stat>.value,.sk24>.v,.main .kpi>.v,.m59-k>b,.rp-kpi .kpi>.v){font-size:clamp(18px,5.4vw,24px)!important}}
+`;const st=document.createElement("style");st.id="ui-cards-105";st.textContent=css;document.head.appendChild(st)})();
