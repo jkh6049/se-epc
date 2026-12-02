@@ -9956,25 +9956,35 @@ function v79Init(){try{const t=$("dTabs");if(t&&!t.querySelector('[data-d="daily
 window._ly82=window._ly82||{};
 // 수상 공종 인식 (부유체·계류·진수)
 (()=>{const g=k=>KD79.find(x=>x[0]===k);g("struct")[2]=/^(?!.*진수).*(구조물|가대|프레임|부유체|플로트|float)/i;g("found")[2]=/기초|천공|파일|항타|앵커|계류|아일렛/;g("found")[1]="기초·천공·계류";g("earth")[1]="토목";g("earth")[2]=/벌목|절토|성토|토공|토목|사석|저류지|전단|쇄석|배수|포장|터파기|되메우기|정지|진입로|옹벽|법면|준설|가설/})();
-function lyDet82(img,LT){const MW=1300,s=Math.min(1,MW/img.naturalWidth),W=Math.round(img.naturalWidth*s),H=Math.round(img.naturalHeight*s);
+function lyDet82(img,LT,area){const MW=1300,s=Math.min(1,MW/img.naturalWidth),W=Math.round(img.naturalWidth*s),H=Math.round(img.naturalHeight*s);
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const cx=cv.getContext("2d",{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality="high";cx.fillStyle="#fff";cx.fillRect(0,0,W,H);cx.drawImage(img,0,0,W,H);const d=cx.getImageData(0,0,W,H).data,N=W*H;
  // 줄여 그릴 때 평균을 내면 칸칸이 그린 모듈(PDF 도면)도 회색 띠가 됨 → 밝기 150 미만
  const dk=new Uint8Array(N);for(let i=0;i<N;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],L=.299*r+.587*g+.114*b,S=Math.max(r,g,b)-Math.min(r,g,b);dk[i]=L<LT&&S<70?1:0}
  const th=new Uint8Array(N);for(let y=1;y<H-1;y++)for(let x=0;x<W;x++){const i=y*W+x;if(dk[i]&&(dk[i-W]||dk[i+W]))th[i]=1}
  const M=new Uint8Array(N);for(let y=0;y<H;y++){let x=0;while(x<W){if(!th[y*W+x]){x++;continue}let e=x;while(e<W&&th[y*W+e])e++;if(e-x>=10)for(let k=x;k<e;k++)M[y*W+k]=1;x=e}}
+ // v106: 지정한 모듈 구역 밖은 무시
+ const AR=area&&area.length?lyMask106(area,W,H):null;if(AR)for(let i=0;i<N;i++)if(!AR.AM[i])M[i]=0;
+ // 지정 구역이 사진(위성·항공)이면 검은 모듈 열 찾기가 그림자를 잡음 → 그린 도형 자체를 구역으로
+ if(AR){let sc=0,mg=0;for(let i=0;i<N;i++)if(AR.AM[i]){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],S=Math.max(r,g,b)-Math.min(r,g,b),L=.299*r+.587*g+.114*b;if(S>40)sc++;else if(L>60&&L<200)mg++}
+  if(AR.an&&(sc/AR.an>.15||mg/AR.an>.45))return{W,H,regs:lyMaskRegs106(area,W,H),tot:0,cv,env:new Int32Array(0),fb:1,photo:1}}
  const dil=(src,R)=>{const T=new Uint8Array(N),D=new Uint8Array(N);for(let y=0;y<H;y++){let c=0;for(let x=-R;x<W;x++){if(x+R<W&&src[y*W+x+R])c++;if(x-R-1>=0&&src[y*W+x-R-1])c--;if(x>=0&&c>0)T[y*W+x]=1}}
   for(let x=0;x<W;x++){let c=0;for(let y=-R;y<H;y++){if(y+R<H&&T[(y+R)*W+x])c++;if(y-R-1>=0&&T[(y-R-1)*W+x])c--;if(y>=0&&c>0)D[y*W+x]=1}}return D};
  const D=dil(M,4);const lab=new Int32Array(N);let nl=0;const st=[];for(let i=0;i<N;i++){if(!D[i]||lab[i])continue;nl++;lab[i]=nl;st.push(i);while(st.length){const j=st.pop(),x=j%W;[j-W,j+W,x>0?j-1:-1,x<W-1?j+1:-1].forEach(k=>{if(k>=0&&k<N&&D[k]&&!lab[k]){lab[k]=nl;st.push(k)}})}}
  const cnt=new Int32Array(nl+1),bx0=new Int32Array(nl+1).fill(1e9),bx1=new Int32Array(nl+1),by0=new Int32Array(nl+1).fill(1e9),by1=new Int32Array(nl+1);let tot=0;for(let i=0;i<N;i++)if(M[i]){const l=lab[i],x=i%W,y=(i-x)/W;cnt[l]++;tot++;if(x<bx0[l])bx0[l]=x;if(x>bx1[l])bx1[l]=x;if(y<by0[l])by0[l]=y;if(y>by1[l])by1[l]=y}
  // 도면틀·긴 선(가늘고 긴 모양)은 제외
  const thin=l=>{const w=bx1[l]-bx0[l]+1,h=by1[l]-by0[l]+1;return(h<H*.03&&w>W*.2)||(w<W*.03&&h>H*.2)};
- const keep=[];for(let l=1;l<=nl;l++)if(!thin(l)&&cnt[l]>=Math.max(250,W*H*.0006))keep.push(l);const kt=keep.reduce((a,l)=>a+cnt[l],0);for(let i=keep.length-1;i>=0;i--)if(cnt[keep[i]]<kt*.02)keep.splice(i,1);keep.sort((a,b)=>cnt[b]-cnt[a]);const kset=new Set(keep);
+ const keep=[];for(let l=1;l<=nl;l++)if(!thin(l)&&cnt[l]>=(AR?Math.max(120,AR.an*.003):Math.max(250,W*H*.0006)))keep.push(l);const kt=keep.reduce((a,l)=>a+cnt[l],0);for(let i=keep.length-1;i>=0;i--)if(cnt[keep[i]]<kt*.02)keep.splice(i,1);keep.sort((a,b)=>cnt[b]-cnt[a]);const kset=new Set(keep);
  const regs=keep.map(l=>{const px=new Int32Array(cnt[l]);let k=0,sx=0,sy=0;for(let i=0;i<N;i++)if(M[i]&&lab[i]===l){px[k++]=i;sx+=i%W;sy+=Math.floor(i/W)}return{px,n:k,cx:sx/k,cy:sy/k}});
  // 토목 범위(추정): 남은 구역의 모듈 열 주변 넓게 — 왼쪽→오른쪽 순서로 칠함
  const MK=new Uint8Array(N);for(let i=0;i<N;i++)if(M[i]&&kset.has(lab[i]))MK[i]=1;const E=dil(MK,Math.round(Math.max(W,H)*.022));const ev=[];for(let x=0;x<W;x++)for(let y=0;y<H;y++){const i=y*W+x;if(E[i]&&!MK[i])ev.push(i)}
+ if(AR&&!regs.length)return{W,H,regs:lyMaskRegs106(area,W,H),tot,cv,env:new Int32Array(0),fb:1};
  return{W,H,regs,tot,cv,env:Int32Array.from(ev)}}
 // 캡처(검은 막대)는 엄격한 기준, PDF(칸칸이 그린 모듈)는 느슨한 기준 — 구역을 더 잘 나누는 쪽 사용
-function lyDetect82(img){const a=lyDet82(img,95),b=lyDet82(img,150);return b.regs.length>a.regs.length?b:a}
+function lyDetect82(img,area){const a=lyDet82(img,95,area),b=lyDet82(img,150,area);if(a.fb&&!b.fb)return b;if(b.fb&&!a.fb)return a;
+ // 구역을 지정했으면: 지정한 도형 중 모듈 열을 찾은 도형이 많은 쪽 → 같으면 찾은 모듈 면적이 큰 쪽
+ if(area&&area.length&&!a.fb){const hit=L=>{const M=area.map(z=>lyMask106([z],L.W,L.H).AM);return M.filter(m=>L.regs.some(g=>{for(let k=0;k<g.n;k+=Math.max(1,g.n>>6))if(m[g.px[k]])return true;return false})).length},sum=L=>L.regs.reduce((t,g)=>t+g.n,0);
+  const ha=hit(a),hb=hit(b);if(ha!==hb)return hb>ha?b:a;return sum(b)>sum(a)*1.3?b:a}
+ return b.regs.length>a.regs.length?b:a}
 function lyRows82(rep){return(rep.rows||[]).filter(r=>kind79(r)==="struct"&&r.qty>0).sort((a,b)=>b.qty-a.qty)}
 function lyMap82(p,L,rep){const rows=lyRows82(rep),m=(layGet82(p)||{}).map||{};return L.regs.map((g,i)=>{const nm=m[i]!=null?m[i]:(rows[i]?rows[i].n:"");return nm==="-"?null:rows.find(r=>r.n===nm)||null})}
 function earth82(rep){const L=(rep.rows||[]).filter(r=>kind79(r)==="earth"),v=L.filter(r=>/㎥|m3|m³/i.test(r.unit||"")&&r.qty>0);const q=v.reduce((a,r)=>a+r.qty,0),a=v.reduce((a,r)=>a+(r.act||0),0);
@@ -11020,67 +11030,78 @@ function v105Init(){if(document.getElementById("v105css"))return;const st=docume
 `;document.head.appendChild(st)}
 
 
-// ===================== v106 (2026-12-02): 공정 현황도 — 구역 직접 지정 (자동 판독 실패 도면 대응) =====================
-// 실제 도면 8장 시험 결과 자동 판독(검은 모듈 열 찾기)은 표제란 로고·선 격자 모듈·위성사진에서 실패 → 건호 결정: 구역을 마우스로 직접 지정
-//  · [구역 지정] → 도면 위를 끌어 상자 그리기 → 상자마다 공종(구조물설치1 등·토목·짝 없음)과 칠하는 방향(위→아래 / 왼쪽→오른쪽) 선택
-//  · 상자 안을 진척 비율만큼 칠함 (모듈 = 모듈 색, 구조물만 = 진회색, 미착수 = 연회색) · 선 격자·위성사진 도면도 상자 기준이라 동일하게 동작
-//  · 저장: layGet82(p).zones = [{x,y,w,h (도면 대비 0~1), row: 공종명|"-"|"@earth", dir:"v"|"h"}] · 구역이 있으면 자동 판독 대신 구역 사용
-//  · 자동 판독이 되는 도면(가시리)은 그대로 · [자동 인식으로 채우기] = 자동 결과를 상자로 바꿔 고칠 수 있게
-window._ly106e=null;// 구역 편집 중인 현장 id
-const zones106=LY=>Array.isArray(LY&&LY.zones)?LY.zones:null;
-function lyZSave106(pid,fn){const p=proj(pid),LY=p&&layGet82(p);if(!LY)return;const before=JSON.stringify(LY.zones||null);fn(LY);p.updatedAt=new Date().toISOString();save();lyDraw82(pid);const s=$("ly82side");if(s)s.innerHTML=side82(p,window._ly82rep);return before}
-function lyEdit106(pid,on){window._ly106e=on?pid:null;const p=proj(pid),LY=p&&layGet82(p);if(!LY)return;if(on&&!zones106(LY))LY.zones=[];if(!on&&zones106(LY)&&!LY.zones.length){delete LY.zones;save()}lyDraw82(pid);const s=$("ly82side");if(s)s.innerHTML=side82(p,window._ly82rep)}
-function lyZRow106(pid,i,v){lyZSave106(pid,LY=>{if(LY.zones[i])LY.zones[i].row=v})}
-function lyZDir106(pid,i){lyZSave106(pid,LY=>{const z=LY.zones[i];if(z)z.dir=z.dir==="h"?"v":"h"})}
-function lyZDel106(pid,i){const p=proj(pid),LY=p&&layGet82(p);if(!LY||!LY.zones)return;const old=JSON.parse(JSON.stringify(LY.zones));lyZSave106(pid,L=>L.zones.splice(i,1));toast(`구역 ${i+1} 삭제`,()=>{LY.zones=old;save();lyDraw82(pid)})}
-function lyZClear106(pid){const p=proj(pid),LY=p&&layGet82(p);if(!LY)return;const old=LY.zones?JSON.parse(JSON.stringify(LY.zones)):null;window._ly106e=null;lyZSave106(pid,L=>{delete L.zones});toast("구역 지정 해제 — 자동 인식으로 돌아감",()=>{LY.zones=old;save();lyDraw82(pid)})}
-// 자동 인식 결과(구역 픽셀) → 상자
-function lyZAuto106(pid){const p=proj(pid),LY=p&&layGet82(p),L=LY&&window._ly82[LY.fid];if(!L||!L.regs){toast("도면을 아직 읽는 중");return}if(!L.regs.length){toast("자동 인식된 구역이 없음 — 직접 그려 주세요");return}
- const rep=window._ly82rep,AN=lyAuto105(p,L,rep);const Z=L.regs.map((g,i)=>{let x0=1e9,y0=1e9,x1=0,y1=0;const P=g.px,st=Math.max(1,Math.floor(P.length/6000));for(let k=0;k<P.length;k+=st){const x=P[k]%L.W,y=(P[k]/L.W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-  return{x:x0/L.W,y:y0/L.H,w:(x1-x0+1)/L.W,h:(y1-y0+1)/L.H,row:AN[i]||"-",dir:"v"}});
- const old=LY.zones?JSON.parse(JSON.stringify(LY.zones)):null;lyZSave106(pid,l=>{l.zones=Z});toast(`자동 인식 ${Z.length}개 구역을 상자로 바꿈 — 틀린 상자는 지우고 다시 그리면 됨`,()=>{LY.zones=old;save();lyDraw82(pid)})}
-// 구역 진척: 공종 행 / 토목 / 짝 없음(구조물 평균, 없으면 모듈)
-function lyZPct106(z,rep,A,EA){const f=v=>v==null?0:v;if(z.row==="@earth"){const e=EA.vol!=null?EA.vol:A.earth.p;return{lab:"토목",sp:f(e),earth:1}}
- const row=z.row&&z.row!=="-"?(rep.rows||[]).find(r=>r.n===z.row):null;const sp=row?f(pc79(row)):f(A.struct.p!=null?A.struct.p:A.module.p);return{lab:row?row.n.replace(/^구조물설치/,"구조물 "):z.row&&z.row!=="-"?z.row+" (작업일보에 없음)":"",sp,row}}
-{const _d=lyDraw82;lyDraw82=function(pid){const p=proj(pid),host=$("ly82c"),LY=p&&layGet82(p);const Z=zones106(LY),ed=window._ly106e===pid;if(!LY||!host||(!Z&&!ed)){const bar=$("ly106bar");if(bar&&LY){bar.innerHTML=ly106Btns(pid,false,false);const hl=bar.previousElementSibling;if(hl&&hl.classList.contains("hint"))hl.textContent="구역(자동 인식) ↔ 구조물 공종"}return _d.apply(this,arguments)}
- const rep=window._ly82rep;if(!rep)return;const fid=LY.fid,C=window._ly82[fid];
- const go=L=>{const A=agg79(rep),EA=earth82(rep),f=v=>v==null?0:v,mp=Math.min(f(A.module.p),1),hx=h=>`rgba(${[1,3,5].map(k=>parseInt(h.substr(k,2),16)).join(",")},`;
-  const cv=document.createElement("canvas");cv.width=L.W;cv.height=L.H;cv.className="ly82cv ly104cv";const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,L.W,L.H);cx.save();cx.globalAlpha=ed?.85:.5;cx.filter="grayscale(1)";cx.drawImage(L.cv,0,0);cx.restore();
-  const zs=Z||[];if(!ed)zs.forEach(z=>{const P=lyZPct106(z,rep,A,EA),x=z.x*L.W,y=z.y*L.H,w=z.w*L.W,h=z.h*L.H,vert=z.dir!=="h";
-   const seg=(a,b,col)=>{if(b<=a)return;cx.fillStyle=col;if(vert)cx.fillRect(x,y+h*a,w,h*(b-a));else cx.fillRect(x+w*a,y,w*(b-a),h)};
-   if(P.earth){seg(0,P.sp,hx(A.earth.c)+".45)");seg(P.sp,1,hx(A.earth.c)+".08)")}else{const m=Math.min(mp,P.sp||mp);seg(0,m,hx(A.module.c)+".62)");seg(m,P.sp,"rgba(51,65,85,.55)");seg(Math.max(m,P.sp),1,"rgba(148,163,184,.22)")}
-   cx.strokeStyle=P.earth?A.earth.c:A.module.c;cx.lineWidth=Math.max(1.5,L.W/700);cx.strokeRect(x,y,w,h)});
-  const wrap=document.createElement("div");wrap.className="ly104w"+(ed?" ly106ed":"");wrap.style.setProperty("--r",(L.W/L.H).toFixed(4));wrap.appendChild(cv);
-  if(ed){wrap.insertAdjacentHTML("beforeend",zs.map((z,i)=>`<div class="ly106z" style="left:${z.x*100}%;top:${z.y*100}%;width:${z.w*100}%;height:${z.h*100}%"><b>${i+1}</b><button title="구역 ${i+1} 지우기" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();lyZDel106('${pid}',${i})">✕</button><i class="ly106d ${z.dir==="h"?"h":""}"></i></div>`).join("")+`<div class="ly106tip">도면 위를 끌어서 구역 상자 그리기 · 상자마다 아래에서 공종·방향 선택</div>`);ly106Drag(wrap,pid)}
-  else wrap.insertAdjacentHTML("beforeend",zs.map((z,i)=>{const P=lyZPct106(z,rep,A,EA),l=(z.x+z.w/2)*100,t=(z.y+z.h/2)*100;return`<div class="ly104m${l>68?" rt":""}" style="left:${l}%;top:${t}%"><b>${i+1}</b>${P.lab?`<span>${esc(P.lab)} <em>${Math.round(P.sp*100)}%</em></span>`:""}</div>`}).join(""));
-  host.replaceChildren(wrap);if(!ed)requestAnimationFrame(()=>ly105Fix(wrap));
-  const sel=$("ly82m");if(sel){const rows=lyRows82(rep);const opt=z=>`<option value="-">짝 없음 (구조물 평균)</option>${rows.map(r=>`<option value="${esc(r.n)}" ${z.row===r.n?"selected":""}>${esc(r.n)} (${r.qty}${esc(r.unit||"")})</option>`).join("")}<option value="@earth" ${z.row==="@earth"?"selected":""}>토목 (토목 진척)</option>${z.row&&z.row!=="-"&&z.row!=="@earth"&&!rows.some(r=>r.n===z.row)?`<option selected value="${esc(z.row)}">${esc(z.row)} (작업일보에 없음)</option>`:""}`;
-   sel.innerHTML=(zs.length?zs.map((z,i)=>`<label class="ly82r"><b>${i+1}</b><select class="ms-in" onchange="lyZRow106('${pid}',${i},this.value)">${opt(z)}</select><button class="ly106b" title="칠하는 방향 바꾸기" onclick="lyZDir106('${pid}',${i})">${z.dir==="h"?"왼→오":"위→아래"}</button>${ed?`<button class="ly106b" title="구역 지우기" onclick="lyZDel106('${pid}',${i})">✕</button>`:""}</label>`).join(""):`<span class="hint">${ed?"도면 위를 끌어서 첫 구역을 그려 주세요":"구역 없음"}</span>`)}
-  const bar=$("ly106bar");if(bar){bar.innerHTML=ly106Btns(pid,ed,true);const hl=bar.previousElementSibling;if(hl&&hl.classList.contains("hint"))hl.textContent="구역(직접 지정) ↔ 공종"}};
- if(C&&C.cv)return go(C);host.innerHTML='<div class="hint ly82wait">도면 읽는 중…</div>';const img=new Image();img.onload=()=>{try{const L=lyDetect82(img);window._ly82[fid]=L;go(L)}catch(e){console.error(e);host.innerHTML='<div class="hint">도면을 읽지 못함</div>'}};img.onerror=()=>{host.innerHTML='<div class="hint">도면 이미지를 불러오지 못함</div>'};img.src="/api/xfile?fid="+encodeURIComponent(fid)}}
-function ly106Btns(pid,ed,man){return ed?`<button class="btn btn-sm" onclick="lyEdit106('${pid}',false)">구역 지정 완료</button><button class="btn btn-secondary btn-sm" onclick="lyZAuto106('${pid}')" title="자동 인식 결과를 상자로 바꿈 (지금 상자는 바뀜 · 되돌리기 가능)">자동 인식으로 채우기</button><button class="btn-ghost" onclick="lyZClear106('${pid}')" title="직접 지정한 구역을 모두 빼고 자동 인식으로">구역 해제</button>`
- :`<button class="btn btn-secondary btn-sm" onclick="lyEdit106('${pid}',true)">${man?"구역 수정":"구역 직접 지정"}</button>`}
-// 끌어서 상자 그리기 (도면 대비 비율로 저장)
-function ly106Drag(wrap,pid){let st=null,box=null;const pos=e=>{const r=wrap.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};
- wrap.addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("button"))return;e.preventDefault();st=pos(e);box=document.createElement("div");box.className="ly106z ly106new";wrap.appendChild(box);wrap.setPointerCapture(e.pointerId)});
- wrap.addEventListener("pointermove",e=>{if(!st)return;const q=pos(e),x=Math.min(st[0],q[0]),y=Math.min(st[1],q[1]);Object.assign(box.style,{left:x*100+"%",top:y*100+"%",width:Math.abs(q[0]-st[0])*100+"%",height:Math.abs(q[1]-st[1])*100+"%"})});
- wrap.addEventListener("pointerup",e=>{if(!st)return;const q=pos(e),z={x:Math.min(st[0],q[0]),y:Math.min(st[1],q[1]),w:Math.abs(q[0]-st[0]),h:Math.abs(q[1]-st[1]),row:"-",dir:"v"};st=null;box&&box.remove();
-  if(z.w<.01||z.h<.01)return;const p=proj(pid),LY=p&&layGet82(p),rows=lyRows82(window._ly82rep),used=new Set((LY.zones||[]).map(x=>x.row));const nx=rows.find(r=>!used.has(r.n));if(nx)z.row=nx.n;lyZSave106(pid,L=>{(L.zones=L.zones||[]).push(z)})})}
-// 짝 고르는 줄 앞에 [구역 직접 지정] 버튼
-{const _s=sec82;sec82=function(p){const h=_s.apply(this,arguments);try{if(!p.lay79&&!layGet82(p))return h;const LY=layGet82(p),man=!!zones106(LY),ed=window._ly106e===p.id;
- return h.replace('<span class="hint">구역 ↔ 구조물 공종</span>',`<span class="hint">${man||ed?"구역(직접 지정) ↔ 공종":"구역(자동 인식) ↔ 구조물 공종"}</span><span id="ly106bar" class="ly106bar">${ly106Btns(p.id,ed,man)}</span>`).replace("(구역마다 위에서부터 진척 비율만큼 · 토목은 배열 주변을 왼쪽부터)",man?"(구역마다 지정한 방향으로 진척 비율만큼)":"(구역마다 위에서부터 진척 비율만큼 · 토목은 배열 주변을 왼쪽부터)")}catch(e){console.error("[v106]",e)}return h}}
-// 다른 현장·탭으로 가면 편집 종료
-{const _st=switchTab;switchTab=function(){window._ly106e=null;return _st.apply(this,arguments)}}
+// ===================== v106 (2026-12-02): 공정 현황도 — 모듈 구역 지정 후 그 안에서 자동 판독 =====================
+// 자동 판독(검은 모듈 열 찾기)은 표제란 로고·범례·위성사진 주변 등 엉뚱한 곳을 잡는 도면이 있음 → 건호 결정:
+//  ① [모듈 구역 지정] → 도면에서 모듈이 있는 부분을 사각형·원·자유형(끌어서 감싸기)으로 지정 (여러 개·겹쳐도 됨 = 합친 범위)
+//  ② [완료] → 지정한 범위 안에서만 기존 자동 판독(모듈 열 찾기·구역 나누기·공종 짝·진척 색칠)
+//  · 범위 안에서 모듈 열을 못 찾으면(선 격자·위성사진) 지정한 범위 자체를 구역으로 칠함
+//  · 저장: layGet82(p).area = [{t:"r"|"e",x,y,w,h} | {t:"p",pts:[[x,y]..]}] (도면 대비 0~1) · 범위를 바꾸면 구역 짝(map)은 초기화
+window._ly106e=null;window._ly106d=null;window._ly106t="r";
+const area106=LY=>Array.isArray(LY&&LY.area)&&LY.area.length?LY.area:null;
+const ak106=a=>a?JSON.stringify(a):"";
+// 지정 범위 → W×H 마스크 (lyDet82에서 사용)
+function lyMask106(area,W,H){const c=document.createElement("canvas");c.width=W;c.height=H;const m=c.getContext("2d");m.fillStyle="#000";
+ area.forEach(a=>{m.beginPath();if(a.t==="e")m.ellipse((a.x+a.w/2)*W,(a.y+a.h/2)*H,Math.max(1,a.w/2*W),Math.max(1,a.h/2*H),0,0,Math.PI*2);else if(a.t==="p"){a.pts.forEach(([x,y],k)=>k?m.lineTo(x*W,y*H):m.moveTo(x*W,y*H));m.closePath()}else m.rect(a.x*W,a.y*H,a.w*W,a.h*H);m.fill()});
+ const d=m.getImageData(0,0,W,H).data,N=W*H,AM=new Uint8Array(N);let an=0;for(let i=0;i<N;i++)if(d[i*4+3]>127){AM[i]=1;an++}return{AM,an}}
+// 범위 안에서 모듈 열을 못 찾았을 때(선 격자·위성사진): 그린 도형마다 하나의 구역 (겹친 곳은 먼저 그린 도형)
+function lyMaskRegs106(area,W,H){const N=W*H,used=new Uint8Array(N),out=[];area.forEach(z=>{const {AM}=lyMask106([z],W,H),px=[];let sx=0,sy=0;
+ for(let i=0;i<N;i++)if(AM[i]&&!used[i]){used[i]=1;px.push(i);const x=i%W;sx+=x;sy+=(i-x)/W}if(px.length>=200)out.push({px:Int32Array.from(px),n:px.length,cx:sx/px.length,cy:sy/px.length})});return out}
+// 도면 읽기 (지정 범위 반영) — 같은 도면·같은 범위면 다시 읽지 않음
+function lyLoad106(fid,area,cb){const k=ak106(area),C=window._ly82[fid];if(C&&C.regs&&(C.ak||"")===k)return cb(C);const h=$("ly82c");
+ if(h)h.innerHTML=`<div class="hint ly82wait">${area?"지정한 구역 안에서 모듈 열 찾는 중…":"도면 읽는 중…"}</div>`;const img=new Image();
+ img.onload=()=>{try{const L=lyDetect82(img,area);L.ak=k;window._ly82[fid]=L;cb(L)}catch(e){console.error(e);if(h)h.innerHTML='<div class="hint">도면을 읽지 못함</div>'}};
+ img.onerror=()=>{if(h)h.innerHTML='<div class="hint">도면 이미지를 불러오지 못함</div>'};img.src="/api/xfile?fid="+encodeURIComponent(fid)}
+{const _d=lyDraw82;lyDraw82=function(pid){const p=proj(pid),host=$("ly82c"),LY=p&&layGet82(p);if(!LY||!host||!window._ly82rep)return _d.apply(this,arguments);
+ const ed=window._ly106e===pid,ar=area106(LY),self=this,args=arguments;bar106(pid);
+ if(ed){const C=window._ly82[LY.fid];if(C&&C.cv)return lyEdDraw106(pid,C);return lyLoad106(LY.fid,ar,L=>lyEdDraw106(pid,L))}
+ lyLoad106(LY.fid,ar,L=>{_d.apply(self,args);bar106(pid,L)})}}
+function bar106(pid,L){const bar=$("ly106bar");if(!bar)return;const p=proj(pid),LY=p&&layGet82(p),ar=area106(LY),ed=window._ly106e===pid,t=window._ly106t;
+ const tb=(k,ic,n)=>`<button class="ly106b${t===k?" on":""}" onclick="lyTool106('${pid}','${k}')">${ic} ${n}</button>`;
+ bar.innerHTML=ed?`<span class="ly106g">${tb("r","▭","사각형")}${tb("e","◯","원")}${tb("p","✎","자유형")}</span><button class="ly106b" onclick="lyUndo106('${pid}')">마지막 지우기</button><button class="ly106b" onclick="lyClr106('${pid}')">모두 지우기</button><button class="btn btn-sm" onclick="lyDone106('${pid}')">완료</button><button class="btn-ghost" onclick="lyEdit106('${pid}',false)">취소</button>`
+  :`${L&&L.fb?`<span class="hint ly106fb">${L.photo?"사진 도면 — 그린 구역 전체를 칠함":"모듈 열을 못 찾아 그린 구역 전체를 칠함"}</span>`:""}<button class="btn btn-secondary btn-sm" onclick="lyEdit106('${pid}',true)">${ar?"모듈 구역 수정":"모듈 구역 지정"}</button>${ar?`<button class="btn-ghost" onclick="lyOff106('${pid}')" title="지정 구역을 빼고 도면 전체에서 자동 판독">구역 해제</button>`:""}`}
+const side106=pid=>{const p=proj(pid),s=$("ly82side");if(p&&s)s.innerHTML=side82(p,window._ly82rep)};
+function lyEdit106(pid,on){const p=proj(pid),LY=p&&layGet82(p);if(!LY)return;window._ly106e=on?pid:null;window._ly106d=on?JSON.parse(JSON.stringify(LY.area||[])):null;lyDraw82(pid)}
+function lyTool106(pid,t){window._ly106t=t;bar106(pid)}
+function lyUndo106(pid){const D=window._ly106d;if(D&&D.length){D.pop();lyDraw82(pid)}}
+function lyClr106(pid){if(window._ly106d&&window._ly106d.length){window._ly106d=[];lyDraw82(pid)}}
+function lyApply106(pid,area,msg){const p=proj(pid),LY=p&&layGet82(p);if(!LY)return;const old={area:LY.area,map:LY.map};
+ if(area&&area.length)LY.area=area;else delete LY.area;if(ak106(area106(LY))!==ak106(area106(old)))delete LY.map;window._ly106e=null;window._ly106d=null;
+ p.updatedAt=new Date().toISOString();save();lyDraw82(pid);side106(pid);
+ if(msg)toast(msg,()=>{if(old.area)LY.area=old.area;else delete LY.area;if(old.map)LY.map=old.map;else delete LY.map;save();lyDraw82(pid);side106(pid)})}
+function lyDone106(pid){const D=window._ly106d||[];lyApply106(pid,D,D.length?`모듈 구역 ${D.length}개 지정 — 그 안에서 자동 판독`:"모듈 구역 없음 — 도면 전체에서 자동 판독")}
+function lyOff106(pid){lyApply106(pid,null,"구역 해제 — 도면 전체에서 자동 판독")}
+// 편집 화면: 원본 도면(컬러) + 지정한 도형(겹친 곳은 하나로 보이게)
+function shp106(a,W,H){if(a.t==="e")return`<ellipse cx="${(a.x+a.w/2)*W}" cy="${(a.y+a.h/2)*H}" rx="${a.w/2*W}" ry="${a.h/2*H}"/>`;if(a.t==="p")return`<polygon points="${a.pts.map(([x,y])=>x*W+","+y*H).join(" ")}"/>`;return`<rect x="${a.x*W}" y="${a.y*H}" width="${a.w*W}" height="${a.h*H}"/>`}
+function lyEdDraw106(pid,L){const host=$("ly82c");if(!host)return;const D=window._ly106d||[],W=L.W,H=L.H;const wrap=document.createElement("div");wrap.className="ly104w ly106ed";wrap.style.setProperty("--r",(W/H).toFixed(4));
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;cv.className="ly82cv ly104cv";cv.getContext("2d").drawImage(L.cv,0,0);wrap.appendChild(cv);const all=D.map(a=>shp106(a,W,H)).join("");
+ wrap.insertAdjacentHTML("beforeend",`<svg class="ly106s" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><g class="f">${all}</g><g class="l">${all}</g><g class="n"></g></svg><div class="ly106tip">${D.length?`구역 ${D.length}개 · 더 그리거나 [완료]`:"모듈이 있는 부분을 끌어서 감싸 주세요 (여러 개·겹쳐도 됨)"}</div>`);
+ host.replaceChildren(wrap);ly106Drag(wrap,pid,W,H);
+ const sel=$("ly82m");if(sel)sel.innerHTML='<span class="hint">위 도구(사각형·원·자유형)로 모듈이 있는 부분을 감싼 뒤 [완료] → 그 안에서 모듈 열을 찾아 구역·공종 짝을 자동으로 잡음</span>'}
+function ly106Drag(wrap,pid,W,H){const svg=wrap.querySelector("svg"),G=svg.querySelector("g.n"),NS="http://www.w3.org/2000/svg";let st=null,pts=null,el=null,t="r";
+ const pos=e=>{const r=wrap.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};
+ const box=(a,b)=>({x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])});
+ wrap.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.preventDefault();t=window._ly106t;st=pos(e);pts=[st];el=document.createElementNS(NS,t==="e"?"ellipse":t==="p"?"polyline":"rect");G.appendChild(el);wrap.setPointerCapture(e.pointerId)});
+ wrap.addEventListener("pointermove",e=>{if(!st)return;const q=pos(e);
+  if(t==="p"){const l=pts[pts.length-1];if(Math.hypot((q[0]-l[0])*W,(q[1]-l[1])*H)<W/300)return;pts.push(q);el.setAttribute("points",pts.map(([x,y])=>x*W+","+y*H).join(" "));return}
+  const b=box(st,q);if(t==="e"){el.setAttribute("cx",(b.x+b.w/2)*W);el.setAttribute("cy",(b.y+b.h/2)*H);el.setAttribute("rx",b.w/2*W);el.setAttribute("ry",b.h/2*H)}else{el.setAttribute("x",b.x*W);el.setAttribute("y",b.y*H);el.setAttribute("width",b.w*W);el.setAttribute("height",b.h*H)}});
+ wrap.addEventListener("pointerup",e=>{if(!st)return;const q=pos(e),b=box(st,q);st=null;el&&el.remove();let a=null;
+  if(t==="p"){if(pts.length>=3){let x0=1,y0=1,x1=0,y1=0;pts.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});if(x1-x0>.01&&y1-y0>.01)a={t:"p",pts:pts.map(([x,y])=>[+x.toFixed(4),+y.toFixed(4)])}}}
+  else if(b.w>.01&&b.h>.01)a={t,x:+b.x.toFixed(4),y:+b.y.toFixed(4),w:+b.w.toFixed(4),h:+b.h.toFixed(4)};
+  if(a){(window._ly106d=window._ly106d||[]).push(a);lyDraw82(pid)}})}
+// 짝 고르는 줄 앞에 [모듈 구역 지정] 버튼
+{const _s=sec82;sec82=function(p){const h=_s.apply(this,arguments);try{if(!p.lay79&&!layGet82(p))return h;
+ return h.replace('<span class="hint">구역 ↔ 구조물 공종</span>','<span class="hint">구역 ↔ 구조물 공종</span><span id="ly106bar" class="ly106bar"></span>')}catch(e){console.error("[v106]",e)}return h}}
+// 다른 현장·탭으로 가면 편집 종료 (그리던 도형은 버림)
+{const _st=switchTab;switchTab=function(){window._ly106e=null;window._ly106d=null;return _st.apply(this,arguments)}}
 function v106Init(){try{if($("v106css"))return;const st=document.createElement("style");st.id="v106css";st.textContent=`
-.ly106bar{display:inline-flex;gap:6px;align-items:center;margin-right:4px}
+.ly106bar{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-right:4px}
+.ly106g{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--bg-elev)}.ly106g .ly106b{border:0;background:transparent}.ly106g .ly106b.on{background:var(--accent);color:#fff}
 .ly104w.ly106ed{cursor:crosshair;touch-action:none;user-select:none;outline:2px dashed var(--accent);outline-offset:3px;border-radius:8px}
-.ly106z{position:absolute;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:3px;line-height:1.2}
-.ly106z.ly106new{border-style:dashed;pointer-events:none}
-.ly106z b{position:absolute;left:4px;top:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:800}
-.ly106z button{position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:6px;border:0;background:rgba(15,23,42,.8);color:#fff;font-size:11px;cursor:pointer}.ly106z button:hover{background:var(--danger)}
-.ly106d{position:absolute;right:6px;bottom:6px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid var(--accent)}.ly106d.h{border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid var(--accent);border-right:0}
+.ly106s{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ly106s g.f{fill:var(--accent);opacity:.22}.ly106s g.l>*,.ly106s g.n>*{fill:none;stroke:var(--accent);stroke-width:2.5px;vector-effect:non-scaling-stroke}.ly106s g.n>*{stroke-dasharray:6 4;fill:color-mix(in srgb,var(--accent) 12%,transparent)}
 .ly106tip{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(15,23,42,.86);color:#fff;font-size:12.5px;padding:5px 10px;border-radius:99px;pointer-events:none;white-space:nowrap;line-height:1.4}
-.ly106b{height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);font-size:12px;cursor:pointer;white-space:nowrap}.ly106b:hover{border-color:var(--accent);color:var(--accent)}`;document.head.appendChild(st)}catch(e){console.error("[v106 init]",e)}}
+.ly106fb{color:var(--warning,#b45309)}
+.ly106b{height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);font-size:12px;cursor:pointer;white-space:nowrap}.ly106b:hover{border-color:var(--accent);color:var(--accent)}.ly106g .ly106b.on:hover{color:#fff}`;document.head.appendChild(st)}catch(e){console.error("[v106 init]",e)}}
 
 
 // ===================== 초기화 =====================
