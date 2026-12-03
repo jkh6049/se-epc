@@ -2822,6 +2822,13 @@ const _applyTx=applyTemplate;applyTemplate=function(db,parsed,stamp){const only=
   p.vouchers=p.vouchers.concat(made);const msg=["ok","수기 전표 "+made.length+"건 (11_수기전표 시트 기준)"];
   if(made.length!==before.length||made.some(v=>{const o=byNo.get(v.no);return!o||o.amt!==v.amt||o.date!==v.date||o.memo!==v.memo||o.tag!==v.tag})){const e=out.find(x=>x.p===p);if(e)e.msgs.push(msg);else out.push({p,isNew:false,msgs:[msg],diff:null})}});
  return out};
+/* ---- v109 (2026-12-03): 실적관리 팝업(업로드 미리보기 등)이 프레임 높이에 갇혀 작고 끝까지 스크롤이 안 되던 문제
+   팝업이 열려 있는 동안만 실적관리 프레임을 화면 전체로 띄움 → 팝업 = 브라우저 화면 기준 크기 · 닫으면 원래대로 */
+(()=>{try{const fe=window.frameElement;if(!fe||fe.id!=="erpFrame")return;const pd=fe.ownerDocument;
+ if(!pd.getElementById("v109css")){const st=pd.createElement("style");st.id="v109css";st.textContent=".erp-frame.erp-pop{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;min-height:0!important;z-index:9000!important;border-radius:0!important;background:#0b1220!important}";pd.head.appendChild(st)}
+ const st2=document.createElement("style");st2.textContent=".modal{max-height:92vh}html.erp-pop-on .mb{background:rgba(8,12,24,.82)}";document.head.appendChild(st2);
+ const go=()=>{const mb=document.getElementById("mb");if(!mb)return setTimeout(go,300);const sync=()=>{const on=mb.classList.contains("on");fe.classList.toggle("erp-pop",on);document.documentElement.classList.toggle("erp-pop-on",on);if(on)pd.body.style.overflow="hidden";else pd.body.style.overflow=""};
+  new MutationObserver(sync).observe(mb,{attributes:true,attributeFilter:["class"]});sync()};go()}catch(e){console.error("[v109]",e)}})();
 /* ---- v108 (2026-12-03): 임시코드(TMP…)·코드 없는 현장에 실제 프로젝트코드를 넣어 올리면 새 현장을 만들지 않고 기존 현장의 코드를 교체 ----
    업로드는 프로젝트코드로 기존 현장을 찾음 → 코드를 바꾸면 못 찾아 같은 현장이 하나 더 생기던 문제 (세종·스펙트럼 중복)
    · 기준: 올린 코드가 없고, 1_프로젝트 시트 현장명이 '임시코드(TMP로 시작)이거나 코드가 빈' 기존 현장 1곳과 같으면(띄어쓰기·(주)·기호 무시) 그 현장으로 */
