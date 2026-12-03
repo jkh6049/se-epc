@@ -130,9 +130,11 @@
       // 첫 서버 데이터를 받기 전에 생긴 변경 = 예전 브라우저 데이터 정리 과정 → 보내지 않음 (서버 데이터를 덮어쓰지 않게)
       if (!L.everReady) return;
       var b = ++L.bid;
-      L.pending.push({ b: b, ops: ops });
+      // 전체 복원(통합 엑셀·백업 파일) 직후 20초 안의 묶음 = 복원 묶음 표시 → 서버가 대량 삭제 차단 대신 복원 직전 백업 후 반영
+      var r = window.__epcRestore && Date.now() < window.__epcRestore ? 1 : 0;
+      L.pending.push({ b: b, ops: ops, r: r });
       savePending();
-      if (L.ready) raw({ t: "ops", b: b, ops: ops });
+      if (L.ready) raw({ t: "ops", b: b, ops: ops, r: r });
       paint();
     },
   });
@@ -158,7 +160,7 @@
           var all = [];
           L.pending.forEach(function (p) { all = all.concat(p.ops); });
           applyOps(all);
-          L.pending.forEach(function (p) { raw({ t: "ops", b: p.b, ops: p.ops }); });
+          L.pending.forEach(function (p) { raw({ t: "ops", b: p.b, ops: p.ops, r: p.r || 0 }); });
         }
         if (rescue) try { recoverOutage(rescue, m.recs || []); } catch (x) { console.error("[live] outage", x); }
         // 서버 데이터를 받은 뒤에만 돌려야 하는 데이터 맞춤(마이그레이션) — 받기 전 로컬 데이터는 오래됐을 수 있음
