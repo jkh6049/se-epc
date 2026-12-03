@@ -11104,6 +11104,10 @@ function v106Init(){try{if($("v106css"))return;const st=document.createElement("
 .ly106b{height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);font-size:12px;cursor:pointer;white-space:nowrap}.ly106b:hover{border-color:var(--accent);color:var(--accent)}.ly106g .ly106b.on:hover{color:#fff}`;document.head.appendChild(st)}catch(e){console.error("[v106 init]",e)}}
 
 
+// ===================== v107 (2026-12-03): 화면 전체 복원이 대량 삭제 차단에 막히는 문제 =====================
+// 통합 엑셀·백업 파일로 전체 복원(applyImported) → 20초 동안 보내는 묶음에 '복원' 표시 → 서버는 복원 직전 상태를 백업(pre-restore)하고 반영
+{const _ai=applyImported;applyImported=function(){window.__epcRestore=Date.now()+20000;return _ai.apply(this,arguments)}}
+
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
 embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Init();v19Init();v20Init();v21Init();v22Init();v23Init();v24Init();v25Init();v26Init();v27Init();v28Init();v30Init();v32Init();v34Init();v35Init();v36Init();v38Init();v39Init();v40Init();v49Init();v63Init();v64Init();v65Init();v66Init();v68Init();v69Init();v70Init();v71Init();v73Init();v74Init();v77Init();v79Init();v80Init();v82Init();v85Init();v86Init();v88Init();v89Init();v90Init();v91Init();v98Init();v99Init();v100Init();v104Init();v105Init();v106Init();applyTheme();applySecs();renderAll();

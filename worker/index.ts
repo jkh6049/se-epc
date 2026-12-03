@@ -99,6 +99,8 @@ export default {
 export class Hub extends DurableObject<Env> {
   sql: SqlStorage;
   wins = new Map<string, Win>();
+  // 전체 복원(통합 엑셀·백업 파일) 묶음: 접속자별 마지막 '복원 직전' 백업 시각 (2분 안 연속 묶음은 백업 1번)
+  restoreSnapAt = new Map<string, number>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -545,6 +547,20 @@ export class Hub extends DurableObject<Env> {
       const dels = ops.filter((o) => o && o.op === "del" && this.sql.exec("SELECT 1 FROM rec WHERE c=? AND id=?", o.c, String(o.id)).toArray().length);
       const win = this.wins.get(a.cid) || { t0: Date.now(), top: 0, del: 0 };
       this.wins.set(a.cid, win);
+      // 화면의 "전체 복원"(통합 엑셀·백업 파일)으로 생긴 묶음: 대량 삭제 차단 대신 복원 직전 상태를 백업(pre-restore)으로 남기고 반영
+      //  · 삭제분은 평소처럼 휴지통 보관 · 잘못 복원했으면 /admin 의 '복원 직전' 백업으로 되돌림
+      if (m.r === 1) {
+        const now = Date.now(), last = this.restoreSnapAt.get(a.cid) || 0;
+        if (now - last > 2 * 60 * 1000) {
+          await this.snapshot("pre-restore");
+          this.restoreSnapAt.set(a.cid, now);
+        }
+        this.audit(a.name || a.cid, "화면 전체 복원", `삭제 ${dels.length}건 · 묶음 ${ops.length}건 (직전 상태는 'pre-restore' 백업)`);
+        const seq = this.applyOps(ops, a.name);
+        this.send(ws, { t: "ack", b: m.b, seq });
+        this.broadcast({ t: "ops", seq, from: a.cid, ops }, ws);
+        return;
+      }
       const reason = checkDeletes(dels, (c) => this.count(c), win, Date.now());
       if (reason) {
         this.audit(a.name || a.cid, "대량 삭제 차단", `${reason} · 묶음 ${ops.length}건`);
