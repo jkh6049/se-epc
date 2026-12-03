@@ -2826,11 +2826,19 @@ const _applyTx=applyTemplate;applyTemplate=function(db,parsed,stamp){const only=
    업로드는 프로젝트코드로 기존 현장을 찾음 → 코드를 바꾸면 못 찾아 같은 현장이 하나 더 생기던 문제 (세종·스펙트럼 중복)
    · 기준: 올린 코드가 없고, 1_프로젝트 시트 현장명이 '임시코드(TMP로 시작)이거나 코드가 빈' 기존 현장 1곳과 같으면(띄어쓰기·(주)·기호 무시) 그 현장으로 */
 const nm108=v=>s(v).replace(/\(주\)|㈜|주식회사/g,"").replace(/[\s·,.\-_()\[\]]/g,"").toLowerCase();
-const _applyT108=applyTemplate;applyTemplate=function(db,parsed,stamp){const moved=[];
- Object.values(parsed.P).forEach(t=>{if(db.projects.some(x=>s(x.code).toUpperCase()===t.code))return;const n=nm108(t.fields&&t.fields.name);if(!n)return;
-  const c=db.projects.filter(x=>(!s(x.code)||/^TMP/i.test(s(x.code)))&&nm108(x.name)===n);if(c.length!==1)return;const old=s(c[0].code);c[0].code=t.code;moved.push([c[0],old,t.code])});
+// 다른 시트(2_실행예산 등)에 옛 코드가 남아 있어도 같은 현장으로: 코드를 바꾼 현장은 옛 코드를 prevCodes 에 기억 → 옛 코드 블록을 새 코드 블록에 합침
+const mergeT108=(a,b)=>{if(!a.fields&&b.fields)a.fields=b.fields;["lines","budgetRows","appr","unappr"].forEach(k=>{if(b[k])a[k]=(a[k]||[]).concat(b[k])});
+ ["closings","bills","colls","pays"].forEach(k=>{a[k]=(a[k]||[]).concat(b[k]||[])});a.esum=Object.assign({},b.esum,a.esum);a.summary=Object.assign({},b.summary,a.summary);
+ ["manual"].forEach(k=>{if(Array.isArray(b[k]))a[k]=(Array.isArray(a[k])?a[k]:[]).concat(b[k])});return a};
+const _applyT108=applyTemplate;applyTemplate=function(db,parsed,stamp){const moved=[],U=v=>s(v).toUpperCase(),has=c=>db.projects.some(x=>U(x.code)===c);
+ Object.values(parsed.P).forEach(t=>{if(has(t.code))return;const n=nm108(t.fields&&t.fields.name);if(!n)return;
+  const c=db.projects.filter(x=>(!s(x.code)||/^TMP/i.test(s(x.code)))&&nm108(x.name)===n);if(c.length!==1)return;const old=s(c[0].code);
+  if(old)c[0].prevCodes=[...new Set([...(c[0].prevCodes||[]),U(old)])];c[0].code=t.code;moved.push([c[0],old,t.code])});
+ const P=parsed.P,ali=[];Object.keys(P).forEach(k=>{if(has(k))return;const p=db.projects.find(x=>(x.prevCodes||[]).map(U).includes(k));if(!p)return;const nk=U(p.code);
+  const t=P[k];delete P[k];t.code=nk;P[nk]=P[nk]?mergeT108(P[nk],t):t;ali.push([p,k,nk])});
  const out=_applyT108(db,parsed,stamp);
  moved.forEach(([p,o,n])=>{const m=["ok","프로젝트코드 "+(o||"(없음)")+" → "+n+" (같은 현장명의 기존 현장에 반영)"];const e=out.find(x=>x.p===p);if(e)e.msgs.unshift(m);else out.push({p,isNew:false,msgs:[m],diff:null})});
+ ali.forEach(([p,o,n])=>{const e=out.find(x=>x.p===p);if(e)e.msgs.push(["ok","옛 코드 "+o+" 블록을 "+n+" 현장에 반영"])});
  return out};
 /* ---- 화면: 전표·원가 분류에 수기 전표 등록·수정 ---- */
 const _rLedgerx=rLedger;rLedger=function(){_rLedgerx();try{manDecorate()}catch(e){console.error(e)}};
