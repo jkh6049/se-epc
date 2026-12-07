@@ -350,6 +350,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <span class="tb-info" id="tbInfo"></span>
   <div style="position:relative"><button class="btn" onclick="toggleMenu('newMenu')">+ 만들기</button><div class="menu-pop" id="newMenu"><button onclick="closeMenus();openProjectModal()">▣ 새 현장</button><button onclick="closeMenus();openTaskModal()">☑ 새 Task</button><button onclick="closeMenus();openEventModal()">▦ 새 일정</button><button onclick="closeMenus();openRecurModal()">↻ 새 정기 업무</button><button onclick="closeMenus();openPlantModal()">⚙ 발전소 추가</button><button onclick="closeMenus();openVendorModal()">☷ 업체 추가</button></div></div>
   <button class="btn btn-secondary" id="helpBtn" onclick="toggleHelp()" title="이 화면의 용어 설명">?<span class="tb-lb"> 도움말</span></button>
+  <button class="btn" onclick="hubOpen110()" title="모든 엑셀 업로드를 한 곳에서 — 파일 종류 자동 인식">⇧<span class="tb-lb"> 업로드</span></button>
   <button class="tb-icon" onclick="exportBackup()" title="데이터 백업 (JSON · 서버 전체 데이터)">⇩</button>
   <button class="tb-icon" onclick="toggleTheme()" id="tbTheme" title="테마">☾</button>
   <button class="tb-icon" onclick="switchTab('data')" title="관리·설정">⚙</button>
@@ -504,7 +505,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  <div id="data-excel">
   <div class="two">
    <div class="panel"><b>엑셀 다운로드</b><div class="hint" style="margin:4px 0 8px">전체 데이터를 시트별로 나눈 .xlsx 1개. 그대로 수정해서 다시 올리면 됨. ID 컬럼은 지우지 말 것.</div><button class="btn btn-sm" onclick="exportExcel()">전체 다운로드 (.xlsx)</button> <button class="btn btn-secondary btn-sm" onclick="exportExcel(true)">빈 양식만 (.xlsx)</button></div>
-   <div class="panel"><b>엑셀 업로드</b><div class="hint" style="margin:4px 0 8px">시트명·헤더로 자동 인식. ID 있는 행은 갱신, ID 비어 있으면 신규 추가. 파일에 없는 기존 행은 유지(삭제는 화면에서만).</div><input type="file" id="xlsxFile" accept=".xlsx,.xls" onchange="previewExcel(event)" style="font-size:12px"><div id="xlsxPreview" style="margin-top:8px"></div></div>
+   <div class="panel"><b>엑셀 업로드</b><div class="hint" style="margin:4px 0 8px">시트명·헤더로 자동 인식. ID 있는 행은 갱신, ID 비어 있으면 신규 추가. 파일에 없는 기존 행은 유지(삭제는 화면에서만).</div><button class="btn btn-sm" onclick="hubOpen110()">⇧ 통합 업로드에서 올리기</button><div id="xlsxPreview" style="margin-top:8px"></div></div>
   </div>
   <div class="panel" style="border-left-color:var(--text-faint)"><b>시트 구성</b><div class="hint">프로젝트 / 마일스톤 / 금액 / 요청사항 / 기록 / Task / 정기업무 / 일정 / OM발전소 / OM점검 / OM이력 / 업체 · "안내" 시트에 유형·단계 코드표 포함. 마일스톤·금액 등은 "현장ID"로 프로젝트와 연결되니 신규 현장은 프로젝트 시트에 먼저 넣고 저장한 뒤 ID를 받아서 쓰거나, 한 파일에서 현장ID 칸에 현장명을 적어도 됨(이름으로 자동 매칭).</div></div>
  </div>
@@ -2822,6 +2823,19 @@ const _applyTx=applyTemplate;applyTemplate=function(db,parsed,stamp){const only=
   p.vouchers=p.vouchers.concat(made);const msg=["ok","수기 전표 "+made.length+"건 (11_수기전표 시트 기준)"];
   if(made.length!==before.length||made.some(v=>{const o=byNo.get(v.no);return!o||o.amt!==v.amt||o.date!==v.date||o.memo!==v.memo||o.tag!==v.tag})){const e=out.find(x=>x.p===p);if(e)e.msgs.push(msg);else out.push({p,isNew:false,msgs:[msg],diff:null})}});
  return out};
+/* ---- v111 (2026-12-07): 통합 양식 반영 기록 — settings.up110 = {at, who, file} (업로드 창 'ERP 실적 데이터' 갈래에 마지막 업로드 표시) */
+(()=>{try{const fe=window.frameElement;if(!fe||fe.id!=="erpFrame")return;const P=window.parent;
+ const _pv=previewTemplate;previewTemplate=function(parsed,fname){window.__up111=fname||"";return _pv.apply(this,arguments)};
+ const _cp=commitPreview;commitPreview=function(){if(UI.preview){const st=UI.preview.settings=UI.preview.settings||{};st.up110={at:new Date().toISOString(),who:(P.meName&&P.meName())||"",file:window.__up111||""}}return _cp.apply(this,arguments)};
+}catch(e){console.error("[v111]",e)}})();
+/* ---- v110 (2026-12-03): 업로드 창구 일원화 — 실적관리 '데이터 업로드' 끌어놓기·구분손익 올리기도 화면 위 [⇧ 업로드] 한 곳으로
+   통합 업로드가 파일 종류를 알아본 뒤 실적관리 통합 양식이면 다시 이 화면 미리보기(readFiles)로 보냄 (__hubDirect) */
+(()=>{try{const fe=window.frameElement;if(!fe||fe.id!=="erpFrame")return;const P=window.parent;if(!P||typeof P.hubAdd110!=="function")return;
+ const _rf=readFiles;readFiles=function(files){if(window.__hubDirect)return _rf.apply(this,arguments);P.hubOpen110("");P.hubAdd110([...files])};
+ if(typeof segPick35==="function")segPick35=function(){P.hubOpen110("")};
+ const st=document.createElement("style");st.textContent="#drop:after{content:'→ 화면 위 [⇧ 업로드]와 같은 창으로 열림';display:block;margin-top:6px;font-size:12px;opacity:.7}";document.head.appendChild(st);
+ const _bd=bindDrop;bindDrop=function(){_bd.apply(this,arguments);const d=$("drop");if(d)d.onclick=()=>P.hubOpen110("",true)};
+}catch(e){console.error("[v110]",e)}})();
 /* ---- v109 (2026-12-03): 실적관리 팝업(업로드 미리보기 등)이 프레임 높이에 갇혀 작고 끝까지 스크롤이 안 되던 문제
    팝업이 열려 있는 동안만 실적관리 프레임을 화면 전체로 띄움 → 팝업 = 브라우저 화면 기준 크기 · 닫으면 원래대로 */
 (()=>{try{const fe=window.frameElement;if(!fe||fe.id!=="erpFrame")return;const pd=fe.ownerDocument;
@@ -11132,6 +11146,152 @@ function v106Init(){try{if($("v106css"))return;const st=document.createElement("
 // ===================== v107 (2026-12-03): 화면 전체 복원이 대량 삭제 차단에 막히는 문제 =====================
 // 통합 엑셀·백업 파일로 전체 복원(applyImported) → 20초 동안 보내는 묶음에 '복원' 표시 → 서버는 복원 직전 상태를 백업(pre-restore)하고 반영
 {const _ai=applyImported;applyImported=function(){window.__epcRestore=Date.now()+20000;return _ai.apply(this,arguments)}}
+
+
+// ===================== v110 (2026-12-03): 업로드 창구 일원화 =====================
+// 업로드하는 곳이 여러 군데(현장 등록·실행예산·전표·구분손익·실적관리 통합 양식·관리 엑셀)라 헷갈리고 같은 데이터를 서로 다른 곳에서 덮어씀
+// → 화면 위 [⇧ 업로드] 한 곳에 파일을 넣으면 종류를 알아보고, 각 종류의 기존 미리보기·반영 화면으로 보냄 (읽는 방식·반영 규칙은 그대로)
+//  · 한 파일에 여러 양식 시트를 합쳐 둬도 됨 (통합 양식 시트 + 구분손익 시트 + 사업구조 요약 시트 → 종류별로 나눠 처리)
+//  · 기존 개별 버튼(엑셀로 올리기·실행예산 올리기·ERP 전표 올리기·구분손익 올리기)은 모두 이 창을 엶
+let HUB110=null,HUBX110=0;
+const HUBK110={erp:["실적관리 통합 양식","ERP 전표·실행예산·진행매출·채권·수금·지급결의 → 실적관리 (프로젝트코드로 현장 매칭)"],
+ seg:["재무 구분손익","EPC사업부(국내) 월별 매출·원가 → 실적 분석 (같은 달은 새 파일로 덮어씀)"],
+ xl66:["사업구조 요약 (사업지원 양식)","현장 등록·기본정보·용역사 → 사업관리 현장 (시트 하나 = 현장 하나)"],
+ bud:["실행예산 (ERP 실행예산대비실적)","공종별 실행예산 → 고른 현장"],
+ vch:["ERP 전표 (실적·미승인 원가)","전표 → 고른 현장 (수기 전표는 유지)"],
+ dbx:["사업관리 전체 엑셀 (ID 양식)","마일스톤·금액·Task 등 → ID로 갱신·추가"],
+ backup:["전체 백업 엑셀","전체 데이터를 덮어쓰는 파일 — 여기서는 올리지 않음 (관리·설정 › 백업/복원)"],
+ unk:["알 수 없는 파일","공정표·조치계획·도면·작업일보는 해당 현장 화면에서 올림"]};
+function hubGuess110(wb){const C={};projects.forEach(p=>{const c=String(p.code||"").trim().toUpperCase();if(c.length>=5)C[c]=p.id});const ks=Object.keys(C),hit=new Set();
+ if(ks.length)wb.SheetNames.forEach(n=>{const ws=wb.Sheets[n];Object.keys(ws).forEach(a=>{if(a[0]==="!")return;const v=String(ws[a].v??"").toUpperCase();if(v.length<5)return;ks.forEach(k=>{if(v.includes(k))hit.add(C[k])})})});
+ const ctx=HUB110&&HUB110.pid;return hit.size===1?[...hit][0]:ctx&&(hit.has(ctx)||!hit.size)?ctx:""}
+// 시트 일부만 담은 파일 (한 파일에 여러 양식이 섞였을 때 종류별로 나눔)
+function hubSub110(wb,names,f){if(names.length===wb.SheetNames.length)return f;const nb=XLSX.utils.book_new();names.forEach(n=>XLSX.utils.book_append_sheet(nb,wb.Sheets[n],n));nb.Props=wb.Props;
+ const out=new File([XLSX.write(nb,{type:"array",bookType:"xlsx"})],f.name,{lastModified:f.lastModified});return out}
+async function hubRead110(f){const wb=XLSX.read(await f.arrayBuffer(),{type:"array"}),N=wb.SheetNames,R=[],add=(kind,names,note,pid)=>R.push({f:hubSub110(wb,names,f),name:f.name,kind,note:note||"",pid:pid||"",done:""});
+ if(N.includes("_백업데이터")){add("backup",N);return R}
+ const tpl=N.filter(n=>/^\d{1,2}_/.test(n));if(tpl.some(n=>/승인전표|^1_프로젝트/.test(n)))add("erp",tpl,tpl.length+"개 시트");
+ try{const P=segParseWB(wb),y=Object.keys(P).sort();if(y.length)add("seg",N.filter(n=>n==="매출액"||n==="원가"),y.map(m=>m.slice(2,4)+"년 "+Number(m.slice(5))+"월").join(" · "))}catch(e){}
+ try{const b=parseBook66(wb),S=b.sheets.map(s=>s.sheet).filter(n=>!/^\d{1,2}_/.test(n)&&n!=="매출액"&&n!=="원가");if(S.length)add("xl66",S,S.length+"개 현장 시트: "+S.slice(0,4).join(", ")+(S.length>4?" 외":""))}catch(e){}
+ if(R.length)return R;
+ const pid=hubGuess110(wb);
+ try{const v=vchParse70(wb);if(v.ap.length+v.un.length){add("vch",N,"실적 "+v.ap.length+"건 · 미승인 "+v.un.length+"건",pid);return R}}catch(e){}
+ try{const b=parseBud68(wb,"");if(b.rows.length){add("bud",N,b.rows.length+"줄 · 시트 "+b.sheet,pid);return R}}catch(e){}
+ const xs=Object.values(XCOLS).flatMap(d=>[d.sheet,d.old,d.old2].filter(Boolean));if(N.some(n=>xs.includes(n))){add("dbx",N,N.filter(n=>xs.includes(n)).join(", "));return R}
+ add("unk",N,"시트: "+N.slice(0,5).join(", "));return R}
+function hubOpen110(pid,pick){if(!HUB110||!HUB110.rows.some(x=>!x.done))HUB110={pid:"",rows:[]};HUB110.pid=pid||HUB110.pid||"";HUB110.cur=null;hubRender110();
+ if(pick)setTimeout(()=>{const i=document.querySelector("#hub110Drop input");if(i)i.click()},50)}
+async function hubAdd110(files){if(typeof XLSX==="undefined"){alert("엑셀 라이브러리 로드 실패 (인터넷 연결 확인)");return}if(!HUB110)HUB110={pid:"",rows:[]};
+ files=[...files].filter(f=>/\.xls[xm]?$/i.test(f.name)&&!f.name.startsWith("~$")).map(f=>new File([f],f.name,{lastModified:f.lastModified}));if(!files.length){toast("엑셀 파일(.xlsx)만 올릴 수 있음");return}
+ for(const f of files){try{HUB110.rows.push(...await hubRead110(f))}catch(e){HUB110.rows.push({f,name:f.name,kind:"unk",note:"읽기 실패: "+e.message,done:""})}}
+ if($("hub110Drop"))hubRender110();else hubOpen110()}
+function hubDel110(i){HUB110.rows.splice(i,1);hubRender110()}
+function hubRender110(){const H=HUB110;const pl=projects.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ const opts=pid=>'<option value="">현장 선택</option>'+pl.map(p=>`<option value="${p.id}"${p.id===pid?" selected":""}>${esc(p.name)}${p.code?" · "+esc(p.code):""}</option>`).join("");
+ const rows=H.rows.map((x,i)=>{const K=HUBK110[x.kind],need=x.kind==="bud"||x.kind==="vch",ok=x.kind!=="backup"&&x.kind!=="unk";
+  return`<tr class="${x.done?"hub110-done":""}"><td><b>${esc(x.name)}</b>${x.note?`<div class="hint">${esc(x.note)}</div>`:""}</td>
+  <td><span class="hub110-k hub110-${x.kind}">${K[0]}</span><div class="hint">${K[1]}</div></td>
+  <td>${need?`<select onchange="HUB110.rows[${i}].pid=this.value">${opts(x.pid)}</select>`:ok?'<span class="hint">파일 안의 코드·현장명으로</span>':'<span class="hint">—</span>'}</td>
+  <td style="text-align:right;white-space:nowrap">${x.done?`<span class="hub110-ok">${esc(x.done)}</span> `:""}${ok?`<button class="btn btn-sm${x.done?" btn-secondary":""}" onclick="hubGo110(${i})">${x.done?"다시 열기":x.kind==="seg"?"반영":"미리보기"}</button> `:""}<button class="btn btn-secondary btn-sm" onclick="hubDel110(${i})" title="목록에서 빼기">✕</button></td></tr>`}).join("");
+ v15Modal(`<h2>통합 업로드</h2>
+ <div class="hint" style="margin:-4px 0 10px">올릴 엑셀을 모두 여기에 넣으면 종류를 알아보고 각자 들어갈 곳으로 보냅니다 · 파일마다 [미리보기]에서 확인한 뒤 반영 · 한 파일에 여러 양식 시트를 합쳐 둬도 종류별로 나눠 처리</div>
+ <label class="xl66-drop" id="hub110Drop"><input type="file" multiple accept=".xlsx,.xlsm,.xls" onchange="hubAdd110([...this.files]);this.value=''"><b>엑셀 파일을 여기로 끌어다 놓거나 눌러서 선택 (여러 개 한 번에 가능)</b><span class="hint">실적관리 통합 양식 · 재무 구분손익 · 사업구조 요약 · 실행예산 · ERP 전표 · 사업관리 전체 엑셀</span></label>
+ ${H.rows.length?`<div style="overflow-x:auto;margin-top:12px"><table class="hub110-t"><tr><th>파일</th><th>종류 → 들어갈 곳</th><th>현장</th><th></th></tr>${rows}</table></div>`:""}
+ <div class="hint" style="margin-top:10px">양식: <a href="#" onclick="hubTpl110();return false">실적관리 통합 양식 받기 (현재 데이터 포함)</a> · 사업구조 요약은 현장 › 기본정보 [프로젝트 다운로드] · 백업 복원은 관리·설정 › 백업/복원</div>
+ <div class="modal-actions"><button class="btn btn-secondary" onclick="HUB110.cur=null;closeModal('v15Backdrop')">닫기</button></div>`,true);
+ const d=$("hub110Drop");["dragover","dragenter"].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add("on")}));["dragleave","drop"].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove("on")}));
+ d.addEventListener("drop",ev=>{const f=ev.dataTransfer&&ev.dataTransfer.files;if(f&&f.length)hubAdd110([...f])})}
+async function hubTpl110(){await erpEnsureFrame();const w=$("erpFrame").contentWindow;if(w&&w.dlTemplate)w.dlTemplate(true);else toast("실적관리 화면을 불러오지 못함")}
+async function hubGo110(i){const H=HUB110,x=H.rows[i];if(!x)return;H.cur=i;HUBX110=1;
+ try{if(x.kind==="erp"){await erpEnsureFrame();const w=$("erpFrame").contentWindow;if(!w||!w.readFiles){toast("실적관리 화면을 불러오지 못함");return}H.cur=null;x.done="미리보기 열림";closeModal("v15Backdrop");switchTab("erp");
+   const ff=new w.File([await x.f.arrayBuffer()],x.name,{lastModified:x.f.lastModified});w.__hubDirect=1;try{await w.readFiles([ff])}finally{w.__hubDirect=0}const left=H.rows.filter(y=>!y.done).length;if(left)toast("남은 파일 "+left+"개 — 화면 위 [⇧ 업로드]에서 이어서");return}
+  if(x.kind==="seg"){H.cur=null;if(!confirm(x.name+"\n구분손익 "+x.note+"을(를) 반영합니다. 같은 달 기존 값은 이 파일로 바뀝니다."))return;try{const m=await segplImport([x.f]);x.done="반영 완료";toast(m)}catch(e){alert("구분손익 업로드 실패: "+e.message)}hubRender110();return}
+  if(x.kind==="dbx"){H.cur=null;x.done="미리보기 열림";closeModal("v15Backdrop");switchTab("data");switchData("excel");previewExcel({target:{files:[x.f],value:""}});return}
+  if((x.kind==="bud"||x.kind==="vch")&&!x.pid){H.cur=null;alert("반영할 현장을 먼저 고르세요");return}
+  if(x.kind==="vch"){const p=proj(x.pid),e=erpLinkOf(p);if(!e||!e.code){H.cur=null;alert((p?p.name:"")+": 실적관리 현장·프로젝트코드가 연결되지 않아 전표를 넣을 수 없음");return}}
+  x.done="확인함";
+  if(x.kind==="xl66"){xlOpen66(H.pid||"");await xlFile66(x.f)}
+  else if(x.kind==="bud"){bgOpen68(x.pid);await bgFile68(x.f)}
+  else if(x.kind==="vch"){vchUp70(x.pid);await vchFile70(x.f)}}
+ finally{HUBX110=0}}
+// 기존 개별 업로드 버튼 → 통합 업로드 (통합 업로드 안에서 부를 때만 원래 창)
+{const w=(f,ctx)=>function(){if(HUBX110)return f.apply(this,arguments);hubOpen110(ctx?arguments[0]:"",true)};
+ xlOpen66=w(xlOpen66,1);bgOpen68=w(bgOpen68,1);vchUp70=w(vchUp70,1);segPick=w(segPick,0)}
+// 미리보기 창을 닫으면(반영·취소) 남은 파일이 있을 때 통합 업로드 목록으로 돌아옴
+{const _c=closeModal;closeModal=function(id){const r=_c.apply(this,arguments);if(id==="v15Backdrop"&&HUB110&&HUB110.cur!=null){HUB110.cur=null;if(HUB110.rows.some(x=>!x.done))setTimeout(()=>hubRender110(),60)}return r}}
+{const st=document.createElement("style");st.textContent=`.hub110-t{width:100%;border-collapse:collapse;font-size:13px}.hub110-t th{text-align:left;font-weight:600;color:var(--text-dim);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--border)}.hub110-t td{padding:8px;border-bottom:1px solid var(--border);vertical-align:top}.hub110-t select{max-width:220px;font-size:12.5px;padding:4px 6px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-input);color:var(--text)}
+.hub110-k{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--bg-elev);border:1px solid var(--border)}.hub110-erp,.hub110-bud,.hub110-vch{color:var(--accent);border-color:var(--accent)}.hub110-seg{color:#0f766e;border-color:#0f766e}.hub110-xl66,.hub110-dbx{color:#7c3aed;border-color:#7c3aed}.hub110-backup,.hub110-unk{color:var(--text-faint)}
+.hub110-done td{opacity:.6}.hub110-ok{font-size:12px;color:#0f766e;font-weight:600}`;document.head.appendChild(st)}
+
+
+// ===================== v111 (2026-12-07): 업로드 창 — 두 갈래(ERP 실적 데이터 / 진행 사업 현황) · 담당·최신 여부 · 같은 현장 중복 생성 방지 =====================
+// 쓰는 사람별로
+//  · 사업관리(ERP 담당): 매주 실적관리 통합 양식 1개 → ① 갈래. 마지막 반영이 7일 넘으면 '갱신 필요'
+//  · 사업지원: 진행 사업이 바뀔 때 사업구조 요약(현장 1개) 또는 사업지원 대장(진행 현장 전체, 시트 하나 = 현장 하나) → ② 갈래. 양식 미등록 현장 표시
+//  · 팀장·대표(보는 사람): 화면 위 [⇧ 업로드] 버튼의 점 = ERP 자료가 7일 넘게 안 올라옴 → 숫자 기준일을 바로 알 수 있게
+//  · 그 밖의 파일(재무 구분손익·개별 실행예산·전표·관리 엑셀)은 아래 '그 밖의 파일'에서 같은 방식으로
+// 중복 방지: 사업관리 현장을 실적관리로 넘길 때(erpPushAll) 같은 코드·같은 현장명(띄어쓰기·(주)·기호 무시)의 연결 안 된 실적관리 현장이 있으면 새로 만들지 않고 연결
+//           실적관리 → 사업관리 자동 연결(erpAutoLink)도 같은 기준을 먼저 적용
+const nm111=v=>String(v??"").replace(/\(주\)|㈜|주식회사/g,"").replace(/[\s·,.\-_()\[\]]/g,"").toLowerCase();
+function erpLink111(){if(!ERPDB)return 0;let n=0;const free=()=>ERPDB.projects.filter(e=>!e.dashSkip&&!dashOf(e));
+ projects.forEach(p=>{if(p.erpId||p.erpOff)return;const c=String(p.code||"").trim().toUpperCase(),nm=nm111(p.name);
+  const F=free();let e=c?F.filter(e=>String(e.code||"").trim().toUpperCase()===c):[];if(e.length!==1)e=nm?F.filter(e=>nm111(e.name)===nm):[];
+  if(e.length===1){p.erpId=e[0].id;e[0].dashLinked=true;if(!p.code&&e[0].code)p.code=e[0].code;n++}});return n}
+{const _p=erpPushAll;erpPushAll=function(){try{if(!erpSyncing)erpLink111()}catch(e){console.error("[v111] link",e)}return _p.apply(this,arguments)}}
+{const _a=erpAutoLink;erpAutoLink=function(){try{erpLink111()}catch(e){}return _a.apply(this,arguments)}}
+// 사업지원 양식 → 기존 현장 찾기: 시트명·현장명(띄어쓰기만 무시)으로 못 찾으면 (주)·기호까지 무시한 현장명이 1곳만 같을 때 그 현장
+{const _t=xlTarget66;xlTarget66=function(s){const r=_t.apply(this,arguments);if(r)return r;const n=nm111(s&&s.ov&&s.ov.name);if(!n)return null;const c=projects.filter(p=>nm111(p.name)===n);return c.length===1?{id:c[0].id,how:"현장명((주)·기호 무시)"}:null}}
+// 갈래별 최신 상태
+function hubStat111(){const now=Date.now(),days=at=>at?Math.floor((now-new Date(at).getTime())/864e5):null;
+ const st=(ERPDB&&ERPDB.settings&&ERPDB.settings.up110)||null;let at=st&&st.at,who=st&&st.who,file=st&&st.file;
+ if(!at&&ERPDB)ERPDB.projects.forEach(e=>{if(e.importedAt&&(!at||e.importedAt>at))at=e.importedAt});
+ const live=projects.filter(p=>!isClosed(p)),L=p=>p.xl66&&(p.xl66.log||[]).find(x=>!x.undo&&!x.cx);let b=null;
+ live.forEach(p=>{const l=L(p);if(l&&(!b||l.at>b.at))b=l});
+ return{erp:{at,who,file,d:days(at)},biz:{at:b&&b.at,who:b&&b.who,file:b&&b.file,d:days(b&&b.at),n:live.length,on:live.filter(L).length,miss:live.filter(p=>!L(p)).map(p=>p.short||p.name)}}}
+function hubDot111(){const b=document.querySelector('.topbar button[onclick="hubOpen110()"]');if(!b)return;const s=hubStat111(),old=s.erp.d==null||s.erp.d>7;
+ b.classList.toggle("hub111-old",old);b.title="모든 엑셀 업로드를 한 곳에서 — 파일 종류 자동 인식\nERP 실적 데이터: "+(s.erp.at?dt66(s.erp.at)+(old?" · 7일 넘음 (갱신 필요)":""):"올린 기록 없음")+"\n진행 사업 현황: "+(s.biz.at?dt66(s.biz.at):"올린 기록 없음")+" · 양식 등록 "+s.biz.on+"/"+s.biz.n+" 현장"}
+const HUBL111={erp:["erp","bud","vch"],biz:["xl66"]};
+function hubLane111(k,S){const L=k==="erp"?{t:"① ERP 실적 데이터",who:"사업관리 · 매주",d:"ERP 화면을 실적관리 통합 양식 한 파일에 붙여넣어 올림 → 전표·실행예산·진행매출·채권·수금·지급결의",tpl:'<a href="#" onclick="hubTpl110();return false">통합 양식 받기 (현재 데이터 포함)</a>',s:S.erp}
+ :{t:"② 진행 사업 현황",who:"사업지원 · 바뀔 때",d:"사업구조 요약(현장 1개) 또는 사업지원 대장(진행 현장 전체, 시트 하나 = 현장 하나) → 현장 등록·기본정보·용역사·매출·매입",tpl:'<a href="#" onclick="hubBook111();return false">사업지원 대장 받기 (진행 현장 전체)</a>',s:S.biz};
+ const s=L.s,old=s.d==null||(k==="erp"?s.d>7:false);
+ const last=s.at?`마지막 <b>${dt66(s.at)}</b>${s.d!=null?` (${s.d?s.d+"일 전":"오늘"})`:""}${s.who?" · "+esc(s.who):""}${s.file?`<div class="hint hub111-f" title="${esc(s.file)}">${esc(s.file)}</div>`:""}`:"올린 기록 없음";
+ const extra=k==="biz"?`<div class="hint">양식 등록 ${s.on}/${s.n} 진행 현장${s.miss.length?` · 미등록: ${esc(s.miss.slice(0,4).join(", "))}${s.miss.length>4?" 외 "+(s.miss.length-4):""}`:""}</div>`:"";
+ const rows=HUB110.rows.filter(x=>HUBL111[k].includes(x.kind)).length;
+ return`<div class="hub111-lane"><div class="hub111-h"><b>${L.t}</b><span class="hub111-who">${L.who}</span>${k==="erp"&&old?'<span class="hub111-old-b">갱신 필요</span>':""}</div>
+ <div class="hint">${L.d}</div><div class="hub111-last">${last}${extra}</div>
+ <div class="hub111-act"><button class="btn btn-sm" onclick="hubPick111()">파일 올리기</button><span class="hint">${L.tpl}</span>${rows?`<span class="hub111-n">${rows}개 대기</span>`:""}</div></div>`}
+function hubPick111(){const i=document.querySelector("#hub110Drop input");if(i)i.click()}
+async function hubBook111(){if(typeof xlBook66!=="function")return;HUBX110=1;try{await xlBook66()}finally{HUBX110=0}}
+hubRender110=function(){const H=HUB110,S=hubStat111();const pl=projects.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ const opts=pid=>'<option value="">현장 선택</option>'+pl.map(p=>`<option value="${p.id}"${p.id===pid?" selected":""}>${esc(p.name)}${p.code?" · "+esc(p.code):""}</option>`).join("");
+ const lane=x=>HUBL111.erp.includes(x.kind)?"①":HUBL111.biz.includes(x.kind)?"②":"기타";
+ const rows=H.rows.map((x,i)=>{const K=HUBK110[x.kind],need=x.kind==="bud"||x.kind==="vch",ok=x.kind!=="backup"&&x.kind!=="unk";
+  return`<tr class="${x.done?"hub110-done":""}"><td class="hub111-ln">${lane(x)}</td><td><b>${esc(x.name)}</b>${x.note?`<div class="hint">${esc(x.note)}</div>`:""}</td>
+  <td><span class="hub110-k hub110-${x.kind}">${K[0]}</span><div class="hint">${K[1]}</div></td>
+  <td>${need?`<select onchange="HUB110.rows[${i}].pid=this.value">${opts(x.pid)}</select>`:ok?'<span class="hint">파일 안의 코드·현장명으로</span>':'<span class="hint">—</span>'}</td>
+  <td style="text-align:right;white-space:nowrap">${x.done?`<span class="hub110-ok">${esc(x.done)}</span> `:""}${ok?`<button class="btn btn-sm${x.done?" btn-secondary":""}" onclick="hubGo110(${i})">${x.done?"다시 열기":x.kind==="seg"?"반영":"미리보기"}</button> `:""}<button class="btn btn-secondary btn-sm" onclick="hubDel110(${i})" title="목록에서 빼기">✕</button></td></tr>`}).join("");
+ v15Modal(`<h2>업로드</h2>
+ <div class="hint" style="margin:-4px 0 12px">올릴 파일은 두 가지 — ① ERP 실적 데이터 · ② 진행 사업 현황. 아무 칸에 넣어도 종류를 알아보고 맞는 곳으로 보냄 · 파일마다 [미리보기]에서 확인 후 반영 · 한 파일에 두 양식 시트를 합쳐 둬도 나눠 처리</div>
+ <div class="hub111-lanes">${hubLane111("erp",S)}${hubLane111("biz",S)}</div>
+ <label class="xl66-drop" id="hub110Drop" style="margin-top:12px"><input type="file" multiple accept=".xlsx,.xlsm,.xls" onchange="hubAdd110([...this.files]);this.value=''"><b>엑셀 파일을 여기로 끌어다 놓거나 눌러서 선택 (여러 개 한 번에 가능)</b><span class="hint">그 밖의 파일도 여기로: 재무 구분손익 · 개별 실행예산·전표 · 사업관리 전체 엑셀</span></label>
+ ${H.rows.length?`<div style="overflow-x:auto;margin-top:12px"><table class="hub110-t"><tr><th></th><th>파일</th><th>종류 → 들어갈 곳</th><th>현장</th><th></th></tr>${rows}</table></div>`:""}
+ <div class="hint" style="margin-top:10px">공정표·조치계획·도면·작업일보는 각 현장·발전소 화면에서 · 전체 복원은 관리·설정 › 백업/복원</div>
+ <div class="modal-actions"><button class="btn btn-secondary" onclick="HUB110.cur=null;closeModal('v15Backdrop')">닫기</button></div>`,true);
+ const d=$("hub110Drop");["dragover","dragenter"].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add("on")}));["dragleave","drop"].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove("on")}));
+ d.addEventListener("drop",ev=>{const f=ev.dataTransfer&&ev.dataTransfer.files;if(f&&f.length)hubAdd110([...f])});
+ document.querySelectorAll(".hub111-lane").forEach(l=>{["dragover","dragenter"].forEach(e=>l.addEventListener(e,ev=>{ev.preventDefault();l.classList.add("on")}));["dragleave","drop"].forEach(e=>l.addEventListener(e,ev=>{ev.preventDefault();l.classList.remove("on")}));l.addEventListener("drop",ev=>{const f=ev.dataTransfer&&ev.dataTransfer.files;if(f&&f.length)hubAdd110([...f])})});
+ hubDot111()};
+{const _s=save;save=function(){const r=_s.apply(this,arguments);try{setTimeout(hubDot111,0)}catch(e){}return r}}
+// 처음 화면: 데이터(ERPDB) 불러온 뒤 점 표시 — 불러오기 전이면 다시 시도
+(function d111(n){try{if(typeof ERPDB!=="undefined"&&ERPDB&&projects.length){hubDot111();return}}catch(e){}if(n<40)setTimeout(()=>d111(n+1),750)})(0);
+{const st=document.createElement("style");st.textContent=`.hub111-lanes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:760px){.hub111-lanes{grid-template-columns:1fr}}
+.hub111-lane{border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--bg-elev);display:flex;flex-direction:column;gap:6px}.hub111-lane.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.hub111-h{display:flex;align-items:center;gap:8px;font-size:14px}.hub111-who{font-size:11.5px;color:var(--text-dim);border:1px solid var(--border);border-radius:999px;padding:1px 8px}
+.hub111-old-b{font-size:11.5px;font-weight:600;color:#b45309;background:color-mix(in srgb,#f59e0b 16%,transparent);border-radius:999px;padding:1px 8px}
+.hub111-last{font-size:12.5px;color:var(--text);padding:6px 8px;border-radius:6px;background:var(--bg)}.hub111-last .hint{margin-top:2px}.hub111-last .hub111-f{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub111-act{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto}.hub111-n{font-size:12px;color:var(--accent);font-weight:600}
+.hub111-ln{font-weight:700;color:var(--text-dim);width:28px}
+.topbar .hub111-old{position:relative}.topbar .hub111-old:after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#f59e0b}`;document.head.appendChild(st)}
 
 // ===================== 초기화 =====================
 // 팝업 바깥을 눌러도 닫지 않음 (입력 중 내용 보호) — 닫기는 취소·저장·✕ 버튼으로만
