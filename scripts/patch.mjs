@@ -80,9 +80,16 @@ for (const it of items) {
   const d = structuredClone(ex);
   const diffs = [];
   for (const [k, v] of Object.entries(it.set || {})) {
-    if (JSON.stringify(d[k]) === JSON.stringify(v)) continue;
-    diffs.push(`      ${k}: ${short(d[k])}  →  ${short(v)}`);
-    d[k] = v;
+    // 점 경로(예: "budget.lines", "bills.0.amt")는 안쪽 칸만 바꿈 — 바깥 객체가 서버에 없으면 건너뜀
+    const ks = k.split("."), pk = ks.slice(0, -1), lk = ks[ks.length - 1];
+    const par = pk.reduce((a, x) => (a == null ? undefined : a[x]), d);
+    if (par == null || typeof par !== "object") {
+      diffs.push(`      ! ${k}: 서버에 '${pk.join(".")}' 없음 → 건너뜀`);
+      continue;
+    }
+    if (JSON.stringify(par[lk]) === JSON.stringify(v)) continue;
+    diffs.push(`      ${k}: ${short(par[lk])}  →  ${short(v)}`);
+    par[lk] = v;
   }
   for (const [k, v] of Object.entries(it.append || {})) {
     const old = d[k] == null ? "" : String(d[k]);
@@ -90,8 +97,8 @@ for (const it of items) {
     d[k] = old ? `${old}\n${v}` : v;
     diffs.push(`      ${k} += ${short(v)}`);
   }
-  if (!diffs.length) {
-    lines.push(`  = ${label} 바뀔 내용 없음`);
+  if (!diffs.some((x) => !x.trimStart().startsWith("!"))) {
+    lines.push(`  = ${label} 바뀔 내용 없음`, ...diffs);
     continue;
   }
   d.updatedAt = now;
