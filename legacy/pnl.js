@@ -80,7 +80,7 @@ function trendCard(){const{gy}=closedInfo(),Yr=String(gy||new Date().getFullYear
  const tiles=["rev","gp","op"].map(k=>{const c=cum(B,k),v=c&&c.a!=null?E(c.a):null,h=c?ach(k,c.a,c.t):null;return{label:KL[k],value:v==null?"-":v.toFixed(1)+"억",neg:v<0,sub:c&&c.t?(h.r==null?h.txt:"목표 대비 "+h.txt):"",on:k===TK,onclick:`pnl116Tr('${k}')`}});
  const seg=`<div class="sc-seg"><button class="${TM==="cum"?"on":""}" onclick="pnl116Tr(null,'cum')">누적</button><button class="${TM==="mon"?"on":""}" onclick="pnl116Tr(null,'mon')">월별</button></div>`;
  return S.card({id:"tr116",title:`${KL[TK]} 추이`,desc:`${Yr}년 ${TM==="cum"?"1월부터 누적":"월별"} · 단위 억원 · 실적은 ERP 결산 ${n}월까지`,tiles,
-  body:seg.replace('class="sc-seg"','class="sc-seg" style="margin:0 0 6px"')+S.area({labels:MLB,h:290,noY:1,series:[{label:"목표",color:"var(--scB)",fo:.38,values:T},{label:"실적",color:"var(--scA)",values:A,sw:2.2}],lines:hasP?[{label:"전년",color:"var(--text-dim)",values:P}]:[],
+  body:seg.replace('class="sc-seg"','class="sc-seg" style="margin:0 0 6px"')+S.area({labels:MLB,h:290,noY:1,series:[{label:"목표",color:"var(--scT)",fo:.22,values:T},{label:"실적",color:"var(--scA)",values:A,sw:2.2}],lines:hasP?[{label:"전년",color:"var(--text-dim)",values:P}]:[],
    fmt:v=>(+v).toFixed(1)+"억",tipTitle:i=>`${i+1}월${TM==="cum"?" 누적":""} ${KL[TK]}`,tipExtra:i=>{const a=A[i],t=T[i];if(a==null)return"결산 전";if(!t)return null;const d=a-t;return`목표 대비 ${d>=0?"+":""}${d.toFixed(1)}억${t>0&&a>=0?` (${(a/t*100).toFixed(1)}%)`:""}`}})})}
 // 홈 일별 자금 카드 (12/10) — ERP 원가 전표(외주비·경비)와 수금 내역을 날짜별로 · 기간 30/90/180일 · 일별/누적
 let CK="out",CD=90,CM="wk";
@@ -90,7 +90,7 @@ function cashCard(){if(typeof ERPDB==="undefined"||!ERPDB||!ERPDB.projects)retur
  const os=sum(V,v=>v.biz==="외주비"),ex=sum(V,v=>v.biz!=="외주비"),ci=sum(C,()=>1),tot=a=>a.reduce((s,v)=>s+v,0);
  const tiles=[{k:"out",label:"원가 집행",value:(tot(os)+tot(ex))/1e8},{k:"in",label:"수금",value:tot(ci)/1e8}].map(t=>({label:t.label,value:t.value.toFixed(1)+"억",sub:`최근 ${CD}일 · ~${last.slice(5).replace("-","/")}`,on:t.k===CK,onclick:`pnl116Cash('${t.k}')`}));
  const seg=(L,cur,fn)=>`<div class="sc-seg">${L.map(([v,l])=>`<button class="${v===cur?"on":""}" onclick="pnl116Cash(${fn(v)})">${l}</button>`).join("")}</div>`;
- const series=CK==="out"?[{label:"경비",color:"var(--scB)",fo:.45,values:cv(ex)},{label:"외주비",color:"var(--scA)",values:cv(os)}]:[{label:"수금",color:"var(--sc2)",values:cv(ci)}];
+ const series=CK==="out"?[{label:"경비",color:"var(--sc4)",fo:.45,values:cv(ex)},{label:"외주비",color:"var(--scA)",values:cv(os)}]:[{label:"수금",color:"var(--sc2)",values:cv(ci)}];
  const lab=days.map(d=>+d.slice(5,7)+"/"+ +d.slice(8));
  return S.card({id:"cs116",title:CK==="out"?"원가 집행 흐름":"수금 흐름",desc:(CK==="out"?"ERP 원가 전표 (외주비 · 경비) · 전표일 기준":"ERP 수금 내역 · 입금일 기준")+(CM==="wk"?" · 날마다 최근 7일 합계":"")+" · 단위 백만원",tiles,
   body:`<div style="display:flex;gap:8px;margin:0 0 6px">${seg([[30,"30일"],[90,"3개월"],[180,"6개월"]],CD,v=>`null,${v}`)}${seg([["wk","7일 합계"],["day","일별"],["cum","누적"]],CM,v=>`null,null,'${v}'`)}</div>`.replace(/class="sc-seg"/g,'class="sc-seg" style="margin:0"')+S.area({labels:lab,h:280,noY:1,stack:CK==="out"&&CM==="day"?0:0,series,fmt:v=>(+v).toLocaleString("ko-KR",{maximumFractionDigits:1})+"백만",tipTitle:i=>days[i].replace(/-/g,".")+(CM==="cum"?" 누적":CM==="wk"?" · 최근 7일 합계":"")})})}

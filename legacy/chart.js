@@ -110,7 +110,7 @@ new MutationObserver(()=>{if(!pend)pend=requestAnimationFrame(hydrate)}).observe
 const UP='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>',DN='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17 13.5 8.5 8.5 13.5 2 7"/><path d="M16 17h6v-6"/></svg>';
 function card(o){const f=o.foot;return`<div class="sc-card ${o.cls||""}${o.tiles?" sc-tl":""}"${o.id?` id="${o.id}"`:""}>${o.title||o.action||o.tiles?`<div class="sc-hd"><div><h4>${esc(o.title||"")}</h4>${o.desc?`<p>${esc(o.desc)}</p>`:""}</div>${o.action?`<div class="sc-ac">${o.action}</div>`:""}${o.tiles?`<div class="sc-kts">${o.tiles.map(t=>`<button class="sc-kt${t.on?" on":""}" ${t.onclick?`onclick="${t.onclick}"`:""}><span>${esc(t.label)}</span><b class="${t.neg?"neg":""}">${esc(t.value)}</b>${t.sub?`<em>${esc(t.sub)}</em>`:""}</button>`).join("")}</div>`:""}</div>`:""}<div class="sc-bd">${o.body||""}</div>${f?`<div class="sc-ft">${f.text?`<div class="tr">${esc(f.text)}${f.dir===1?UP:f.dir===-1?DN:""}</div>`:""}${f.sub?`<div class="sb">${esc(f.sub)}</div>`:""}</div>`:""}</div>`}
 
-const LT={sc1:"#1d4ed8",sc2:"#0d9488",sc3:"#d97706",sc4:"#7c3aed",scA:"#1d4ed8",scB:"#5b9cf0",scNeg:"#dc2626",scMute:"#cbd5e1"};
+const LT={sc1:"#1d4ed8",sc2:"#0d9488",sc3:"#d97706",sc4:"#7c3aed",scA:"#1d4ed8",scB:"#5b9cf0",scNeg:"#dc2626",scMute:"#cbd5e1",scT:"#8a96a8"};
 const fbk=s=>s.replace(/var\(--(sc\w+)\)/g,(m,k)=>LT[k]?`var(--${k},${LT[k]})`:m);
 let SVC="";const svgCss=()=>SVC||(SVC=fbk(CSS.split("\n").filter(l=>l.startsWith(".sc-svg")).join("")));
 function still(type,o,W,H,inner){const s=DR[type](o,W,H,"st"+(++seq),false).replace(/<svg width="[\d.]+" height="[\d.]+"([^>]*)>/,(m,r)=>`<svg style="width:100%;height:${inner?"100%":"auto"};display:block"${r}><style>${svgCss()}</style>`);return fbk(s+(inner||o.legend===false||type==="hbar"?"":legend([...(o.series||[]),...(o.lines||[])].map((x,i)=>({label:x.label,color:col(x,i)})))))}
@@ -118,8 +118,8 @@ window.SC116={card,still,area:o=>put("area",o),line:o=>put("area",Object.assign(
 
 // ---------- 스타일 ----------
 const CSS=`
-:root{--sc1:#1d4ed8;--sc2:#0d9488;--sc3:#d97706;--sc4:#7c3aed;--scA:#1d4ed8;--scB:#5b9cf0;--scNeg:#dc2626;--scMute:#cbd5e1}
-[data-theme=dark]{--sc1:#5b9cf6;--sc2:#0e9d8f;--sc3:#c98a12;--sc4:#9277ea;--scA:#5d9bf5;--scB:#2c5fd0;--scNeg:#ef6b6b;--scMute:#334155}
+:root{--sc1:#1d4ed8;--sc2:#0d9488;--sc3:#d97706;--sc4:#7c3aed;--scA:#1d4ed8;--scB:#5b9cf0;--scNeg:#dc2626;--scMute:#cbd5e1;--scT:#8a96a8}
+[data-theme=dark]{--sc1:#5b9cf6;--sc2:#0e9d8f;--sc3:#c98a12;--sc4:#9277ea;--scA:#5d9bf5;--scB:#2c5fd0;--scNeg:#ef6b6b;--scMute:#334155;--scT:#8c99ae}
 .sc-card{background:var(--bg-elev,#fff);border:1px solid var(--border,#e5e7eb);border-radius:14px;min-width:0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 .sc-hd{display:flex;align-items:flex-start;gap:12px;padding:18px 22px 14px}
 .sc-hd h4{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.01em;color:var(--text,#0f172a);line-height:1.3}
