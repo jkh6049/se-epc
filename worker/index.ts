@@ -13,6 +13,7 @@ export interface Env {
   ASSETS: Fetcher;
   SITE_PASSWORD?: string;
   ADMIN_PASSWORD?: string;
+  KMA_KEY?: string; // 공공데이터포털 기상청 ASOS 일자료 인증키 (Decoding) · wrangler secret put KMA_KEY
 }
 
 type Att = { cid: string; name: string; color: string; page: string };
@@ -70,6 +71,81 @@ function histPid(c: string, id: string, d: any): string {
 }
 const kstDay = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
 
+// ---------- 기상청 ASOS 일자료 (발전량 예측 시뮬레이터) ----------
+// /api/kma/asos?stn=133&y=2020 → 그 해 월별 일사량 합(MJ/m²)·관측일수 · 지난 해는 바뀌지 않으므로 30일 캐시
+async function kmaAsos(url: URL, env: Env): Promise<Response> {
+  const stn = (url.searchParams.get("stn") || "").replace(/\D/g, ""), y = +(url.searchParams.get("y") || 0);
+  const nowY = new Date(Date.now() + 9 * 3600e3).getUTCFullYear();
+  if (!stn || !(y >= 1990 && y < nowY)) return json({ error: "stn·y 확인 (y는 작년까지)" }, 400);
+  if (!env.KMA_KEY) return json({ error: "no-key", msg: "서버에 KMA_KEY 가 설정되지 않음" }, 503);
+  const cache = (caches as any).default as Cache, ck = new Request("https://kma.cache/asos/" + stn + "/" + y);
+  const hit = await cache.match(ck).catch(() => null);
+  if (hit) return hit;
+  const q = new URLSearchParams({ pageNo: "1", numOfRows: "999", dataType: "JSON", dataCd: "ASOS", dateCd: "DAY", startDt: y + "0101", endDt: y + "1231", stnIds: stn });
+  let j: any;
+  try {
+    const r = await fetch("https://apis.data.go.kr/1360000/AsosDalyInfoService/getWthrDataList?serviceKey=" + encodeURIComponent(env.KMA_KEY) + "&" + q.toString());
+    const t = await r.text();
+    try { j = JSON.parse(t); } catch { return json({ error: "kma", msg: t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) }, 502); }
+  } catch (e: any) { return json({ error: "kma", msg: String(e?.message || e) }, 502); }
+  // 인증 오류는 다른 모양으로 옴: {OpenAPI_ServiceResponse:{cmmMsgHeader:{errMsg, returnAuthMsg, returnReasonCode}}}
+  const ce = j?.OpenAPI_ServiceResponse?.cmmMsgHeader;
+  if (ce) return json({ error: "kma-auth", code: ce.returnReasonCode, msg: (ce.returnAuthMsg || ce.errMsg || "인증 오류") + (String(ce.returnReasonCode) === "30" ? " — 활용신청 직후면 1~2시간 뒤 다시 시도, 아니면 ASOS 일자료 서비스 활용신청 여부 확인" : "") }, 502);
+  const hd = j?.response?.header;
+  if (!hd) return json({ error: "kma", msg: "응답 형식이 예상과 다름" }, 502);
+  if (hd && hd.resultCode !== "00") return json({ error: "kma", code: hd.resultCode, msg: hd.resultMsg }, 502);
+  const items: any[] = j?.response?.body?.items?.item || [];
+  const m = Array(12).fill(0), n = Array(12).fill(0), d: number[] = [];
+  let name = "";
+  for (const it of items) {
+    name = name || it.stnNm || "";
+    const g = it.sumGsr === "" || it.sumGsr == null ? NaN : +it.sumGsr;
+    const mi = +String(it.tm).slice(5, 7) - 1;
+    if (isFinite(g) && mi >= 0) { m[mi] += g; n[mi]++; }
+    d.push(isFinite(g) ? g : -1);
+  }
+  const res = json({ stn, y, name, m: m.map((v) => Math.round(v * 100) / 100), n, days: items.length });
+  const out = new Response(res.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=2592000" } });
+  if (items.length) await cache.put(ck, out.clone()).catch(() => {});
+  return out;
+}
+
+// 기상청 ASOS 시간자료 한 달치 → 시각 순서 배열 (일사 0.01 MJ/m² 정수, 없으면 -1 · 기온 0.1℃ 정수, 없으면 -999)
+// 발전량 시뮬레이터가 경사면 일사·온도 손실을 시간 단위로 계산할 때 씀 · 30일 캐시
+async function kmaAsosH(url: URL, env: Env): Promise<Response> {
+  const stn = (url.searchParams.get("stn") || "").replace(/\D/g, ""), y = +(url.searchParams.get("y") || 0), m = +(url.searchParams.get("m") || 0);
+  const now = new Date(Date.now() + 9 * 3600e3);
+  if (!stn || !(y >= 2000) || !(m >= 1 && m <= 12) || y * 12 + m >= now.getUTCFullYear() * 12 + now.getUTCMonth() + 1) return json({ error: "stn·y·m 확인 (지난달까지)" }, 400);
+  if (!env.KMA_KEY) return json({ error: "no-key", msg: "서버에 KMA_KEY 가 설정되지 않음" }, 503);
+  const cache = (caches as any).default as Cache, ck = new Request("https://kma.cache/asosh/" + stn + "/" + y + "/" + m);
+  const hit = await cache.match(ck).catch(() => null);
+  if (hit) return hit;
+  const mm = String(m).padStart(2, "0"), nd = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const q = new URLSearchParams({ pageNo: "1", numOfRows: "999", dataType: "JSON", dataCd: "ASOS", dateCd: "HR", startDt: `${y}${mm}01`, startHh: "00", endDt: `${y}${mm}${nd}`, endHh: "23", stnIds: stn });
+  let j: any;
+  try {
+    const r = await fetch("https://apis.data.go.kr/1360000/AsosHourlyInfoService/getWthrDataList?serviceKey=" + encodeURIComponent(env.KMA_KEY) + "&" + q.toString());
+    const t = await r.text();
+    try { j = JSON.parse(t); } catch { return json({ error: "kma", msg: t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) }, 502); }
+  } catch (e: any) { return json({ error: "kma", msg: String(e?.message || e) }, 502); }
+  const ce = j?.OpenAPI_ServiceResponse?.cmmMsgHeader;
+  if (ce) return json({ error: "kma-auth", code: ce.returnReasonCode, msg: (ce.returnAuthMsg || ce.errMsg || "인증 오류") + (String(ce.returnReasonCode) === "30" ? " — ASOS 시간자료 서비스 활용신청 여부 확인" : "") }, 502);
+  const hd = j?.response?.header;
+  if (!hd) return json({ error: "kma", msg: "응답 형식이 예상과 다름" }, 502);
+  if (hd.resultCode !== "00") return json({ error: "kma", code: hd.resultCode, msg: hd.resultMsg }, 502);
+  const items: any[] = j?.response?.body?.items?.item || [];
+  const ic = Array(nd * 24).fill(-1), ta = Array(nd * 24).fill(-999);
+  for (const it of items) {
+    const tm = String(it.tm || ""), d = +tm.slice(8, 10), h = +tm.slice(11, 13), i = (d - 1) * 24 + h;
+    if (!(i >= 0 && i < ic.length)) continue;
+    if (it.icsr !== "" && it.icsr != null && isFinite(+it.icsr)) ic[i] = Math.round(+it.icsr * 100);
+    if (it.ta !== "" && it.ta != null && isFinite(+it.ta)) ta[i] = Math.round(+it.ta * 10);
+  }
+  const out = new Response(JSON.stringify({ stn, y, m, ic, ta }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=2592000" } });
+  if (items.length) await cache.put(ck, out.clone()).catch(() => {});
+  return out;
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -77,6 +153,8 @@ export default {
     const blocked = await gate(req, env.SITE_PASSWORD);
     if (blocked) return blocked;
     if (url.pathname === "/admin" || url.pathname === "/admin/") return adminPage();
+    if (url.pathname === "/api/kma/asos") return kmaAsos(url, env);
+    if (url.pathname === "/api/kma/asosh") return kmaAsosH(url, env);
     if (url.pathname.startsWith("/api/")) {
       // 관리자 기능은 관리자 비밀번호까지 확인 (공용 비밀번호만으로는 불가)
       const needAdmin = url.pathname.startsWith("/api/admin/") || (url.pathname === "/api/seed" && url.searchParams.get("force") === "1");

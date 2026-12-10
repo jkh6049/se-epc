@@ -417,7 +417,7 @@ ${S}[data-theme="dark"] :is(.hl-bar,.pbar,.kb36,.bl38b,.ho-bar,.m59-bar)>i{box-s
 `;
 const st=document.createElement("style");st.id="skin114";st.textContent=css;document.head.appendChild(st);
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-let skin=ls("epc-skin114")==="old"?"old":"114",nav=ls("epc-nav114")||"left";if(!["left","rail","top"].includes(nav))nav="left";
+let skin=ls("epc-skin114")==="old"?"old":"114",nav=ls("epc-nav115")||"top";if(!["left","rail","top"].includes(nav))nav="top";
 function apply(){if(skin==="114")H.setAttribute("data-skin","114");else H.removeAttribute("data-skin");H.setAttribute("data-nav",nav);
  const sb=document.getElementById("sidebar"),b=document.getElementById("sbColBtn");if(sb)sb.classList.toggle("collapsed",nav==="rail");if(b){b.textContent=nav==="rail"?"›":"‹";b.title=nav==="rail"?"메뉴 펼치기":"메뉴 접기"}
  try{const doc=document.getElementById("erpFrame").contentDocument;if(doc&&doc.head){let s=doc.getElementById("font114");if(!s){s=doc.createElement("style");s.id="font114";doc.head.appendChild(s)}
@@ -429,7 +429,7 @@ function menu(){const o=(on,f,ic,l)=>`<button class="${on?"on":""}" onclick="${f
  return`<h4>디자인</h4>${o(skin==="114","v114Set('skin','114')","","새 디자인")}${o(skin==="old","v114Set('skin','old')","","이전 디자인")}
  <h4>밝기</h4>${o(!dk,"v114Theme('light')","","밝게 (화이트)")}${o(dk,"v114Theme('dark')","","어둡게 (다크)")}
  <h4>메뉴 위치</h4>${o(nav==="left","v114Set('nav','left')","l","왼쪽")}${o(nav==="rail","v114Set('nav','rail')","r","왼쪽 접힘 (아이콘만)")}${o(nav==="top","v114Set('nav','top')","t","위쪽 가로 메뉴")}`}
-window.v114Set=function(k,v){if(k==="skin"){skin=v;ls("epc-skin114",v)}else{nav=v;ls("epc-nav114",v)}apply();try{erpSkin()}catch(e){}};
+window.v114Set=function(k,v){if(k==="skin"){skin=v;ls("epc-skin114",v)}else{nav=v;ls("epc-nav115",v)}apply();try{erpSkin()}catch(e){}};
 window.v114Theme=function(t){if((H.getAttribute("data-theme")||"light")!==t)toggleTheme();apply()};
 // 메뉴 접기 = 이 브라우저 설정 (공용 settings.sbCollapsed 대신)
 window.toggleCollapse=function(){v114Set("nav",nav==="rail"?"left":"rail")};
@@ -439,7 +439,7 @@ document.addEventListener("click",e=>{if(nav!=="top"||innerWidth<=900)return;con
  document.querySelectorAll(".sb-group.dd114").forEach(x=>{if(!g||x!==g.parentElement)x.classList.remove("dd114")});
  if(g){e.preventDefault();e.stopImmediatePropagation();g.parentElement.classList.toggle("dd114");return}
  if(e.target.closest&&e.target.closest(".sb-nav .sb-item")){const x=e.target.closest(".sb-group");if(x){x.classList.remove("dd114");x.classList.add("nohv114");setTimeout(()=>x.classList.remove("nohv114"),400)}document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}},true);
-const st2=document.createElement("style");st2.textContent=`@media(min-width:901px){:root[data-nav="top"] .sb-group.nohv114:not(.dd114) .sb-nav{display:none!important}}`;document.head.appendChild(st2);
+const st2=document.createElement("style");st2.textContent=`@media(min-width:901px){:root[data-nav="top"] .sb-group.nohv114:not(.dd114):not([data-g="common"]) .sb-nav{display:none!important}}`;document.head.appendChild(st2);
 // 위 막대: [▥ 화면] 버튼
 const tb=document.querySelector(".tb-right");if(tb&&!document.getElementById("v114b")){const th=document.getElementById("tbTheme");const w=document.createElement("div");w.style.position="relative";
  w.innerHTML='<button class="tb-icon" id="v114b" title="화면 설정 — 디자인·밝기·메뉴 위치 (이 브라우저만)">▥</button><div class="v114m" id="v114m"></div>';(th||tb.lastChild).before(w);
@@ -449,3 +449,340 @@ const _sk=erpSkin;erpSkin=function(){const r=_sk.apply(this,arguments);try{apply
 const _at=typeof applyTheme==="function"?applyTheme:null;if(_at)applyTheme=function(){const r=_at.apply(this,arguments);try{const m=document.getElementById("v114m");if(m)m.innerHTML=menu()}catch(e){}return r};
 apply();
 })();
+
+// ===================== v115 (2026-12-10): 디자인 개편 3안 — 구성 개편 (ppainfo.com 참고) =====================
+// 1안(v114)은 색·글꼴·카드 톤만 바꿨음 → 건호 12/10: "카드 모양·전체 구성이 바뀌길 원함"
+//  ① 메뉴: 위쪽 가로 메뉴가 기본(v114 epc-nav115) · 한 줄 머리(로고·메뉴·검색·버튼) · 묶음에 마우스를 올리면 전체 메뉴판(메가 메뉴)
+//     묶음 이름 옆에 그 묶음 배지 합계 · 공통은 홈·현장·일정만 펼치고 나머지는 메뉴판에
+//  ② 홈(사업부 현황): 머리 배너(오늘 현황 + 확인할 일) · 바로가기 타일 6개 · 구역을 화면 폭 띠(흰/연회색)로 · 큰 구역 제목
+//     지난달과 비교 | 다가오는 일정(타임라인) 두 칸 · 아래 짙은 남색 바닥글
+//  · 새 디자인(data-skin=114)에서만 · 계산·데이터·버튼 동작은 그대로 (기존 요소를 띠 안으로 옮기기만 함)
+(function(){
+const H=document.documentElement;
+const SK=':root[data-skin="114"]',TOP=':root[data-nav="top"]';
+const ic=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={
+ site:ic('<path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/>'),
+ bill:ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
+ permit:ic('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/>'),
+ task:ic('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
+ report:ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+ upload:ic('<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'),
+ warn:ic('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'),
+ cal:ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+ chev:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'};
+const css=`
+/* ---------- ① 위쪽 가로 메뉴: 한 줄 머리 ---------- */
+@media(min-width:901px){
+${TOP} .sidebar,${TOP} .sidebar.collapsed{height:64px!important;padding:0 28px!important;box-shadow:0 1px 0 var(--sb-line);border-bottom:0!important}
+${TOP} .sb-grp,${TOP} .sb-group[data-g="common"] .sb-item{height:64px!important}
+${TOP} .sb-brand .t{font-size:16px!important;letter-spacing:-.02em}
+${TOP} .sb-brand .sb-logo{width:30px;height:30px}
+${TOP} .sb-group[data-g="common"] .sb-item:not([data-tab="home"]):not([data-tab="projects"]):not([data-tab="calendar"]){display:none!important}
+${TOP} .sb-group:not([data-g="common"]) .sb-nav{display:none!important}
+${TOP} .sb-grp{font-size:15px!important;padding:0 14px!important}
+${TOP} .sb-group[data-g="common"] .sb-item{font-size:15px!important;padding:0 14px!important}
+${TOP} .sb-grp.mg-on{color:var(--accent)!important}
+${TOP} .gb115{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;margin-left:2px}
+${TOP} .gb115.amber{background:var(--warning)}
+${TOP} .gb115:empty{display:none}
+${TOP} .sb-group[data-g="common"] .sb-item.active .bd:not(:empty),#mega115 .sb-item.active .bd:not(:empty){background:var(--accent)!important;color:#fff!important}
+/* 위 막대(검색·버튼)를 메뉴 줄 오른쪽에 겹쳐 한 줄로 */
+${TOP} .topbar,${TOP}[data-bg] .topbar{position:fixed!important;top:0!important;right:0;left:auto;z-index:76;height:64px;padding:0 24px 0 0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;display:flex;align-items:center;gap:8px;width:auto}
+${TOP} .tb-info{display:none!important}
+${TOP} .tb-right{gap:6px}
+${TOP} .tb-search{width:40px;min-width:40px;height:38px;padding:0 0 0 12px;overflow:hidden;transition:width .2s;background:var(--bg-elev);border:1px solid var(--border)}
+${TOP} .tb-search:focus-within{width:340px;overflow:visible;box-shadow:0 8px 24px -10px rgba(15,27,45,.25)}
+${TOP} .tb-search:not(:focus-within) .k{display:none}
+${TOP} .tb-search input{min-width:0}
+${TOP} .tb-search:not(:focus-within){cursor:pointer}
+${TOP} .main{padding-top:24px}
+${TOP} .sidebar{padding-right:520px!important}
+}
+@media(min-width:901px) and (max-width:1366px){${TOP} .tb-lb{display:none}${TOP} .sb-brand .t{display:none!important}}
+/* 전체 메뉴판 */
+#mega115{position:fixed;left:0;right:0;top:64px;z-index:79;background:var(--bg-elev);border-bottom:1px solid var(--border);box-shadow:0 24px 40px -24px rgba(15,27,45,.35);display:none}
+#mega115.on{display:block}
+#mega115 .mg-in{max-width:1240px;margin:0 auto;padding:22px 28px 26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 28px}
+#mega115 .mg-c h5{margin:0 0 10px;padding-bottom:10px;border-bottom:2px solid var(--border);font-size:14px;font-weight:800;color:var(--text)}
+#mega115 .mg-c.cur h5{border-color:var(--accent);color:var(--accent)}
+#mega115 .sb-item{all:unset;box-sizing:border-box;cursor:pointer;display:flex!important;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:8px;font-size:14px;color:var(--text-dim)}
+#mega115 .sb-item:hover{background:var(--accent-dim);color:var(--accent)}
+#mega115 .sb-item.active{color:var(--accent);font-weight:700}
+#mega115 .sb-item .ic{width:18px;text-align:center;opacity:.6}
+#mega115 .sb-item .lb{display:inline!important}
+#mega115 .sb-item .bd{margin-left:auto}
+#mega115 .sb-item .bd:empty{display:none}
+
+/* ---------- ② 홈: 띠 구성 ---------- */
+${SK}[data-home115] .main-head{display:none!important}
+${SK} #tab-home.home115{--bl:24px;--br:24px}
+${SK} #tab-home.home115 #h57{display:block}
+.bd115{margin-left:calc(-1*var(--bl));margin-right:calc(-1*var(--br));padding:56px var(--br) 60px var(--bl);background:var(--bg-elev)}
+.bd115.g{background:var(--bg)}
+.bd115>.in{max-width:none;margin:0}
+.bh115{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.bh115 h3{margin:0;font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.2;color:var(--text)}
+.bh115 p{margin:0 0 3px auto;font-size:14px;color:var(--text-dim)}
+.bh115 .more{margin:0 0 3px auto;font-size:14px;color:var(--text-dim);cursor:pointer;display:inline-flex;gap:4px;align-items:center}.bh115 .more:hover{color:var(--accent)}
+/* 머리 배너 */
+.hero115{margin-left:calc(-1*var(--bl));margin-right:calc(-1*var(--br));margin-top:calc(-1*var(--bt,24px));padding:54px var(--br) 50px var(--bl);color:#fff;position:relative;overflow:hidden;
+ background:radial-gradient(900px 420px at 85% -10%,rgba(93,157,237,.45),transparent 60%),radial-gradient(700px 380px at 0% 120%,rgba(0,80,160,.55),transparent 60%),linear-gradient(120deg,#0a1f3d 0%,#0b2f5e 55%,#0d3f7a 100%)}
+.hero115::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,transparent 35%,#000 100%);-webkit-mask-image:linear-gradient(90deg,transparent 35%,#000 100%);pointer-events:none}
+.hero115>.in{position:relative;max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:40px;align-items:center}
+.hero115 .eb{font-size:13px;font-weight:700;letter-spacing:.08em;color:#9cc3f5;text-transform:uppercase}
+.hero115 h2{margin:12px 0 14px;font-size:42px;font-weight:800;letter-spacing:-.045em;line-height:1.18;color:#fff}
+.hero115 .ds{font-size:15.5px;line-height:1.7;color:rgba(255,255,255,.82)}
+.hero115 .ds b{color:#fff}
+.hero115 .t57-row{margin:26px 0 0!important}
+.hero115 .v59t{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.18)}
+.hero115 .v59t button{color:rgba(255,255,255,.75)}
+.hero115 .v59t button.on{background:#fff;color:#0b2f5e;box-shadow:none}
+.hero115 .t57-row .hint{color:rgba(255,255,255,.6)}
+.hero115 .ck{background:rgba(255,255,255,.97);border-radius:16px;box-shadow:0 24px 48px -20px rgba(0,0,0,.5);overflow:hidden;color:#0f1b2d}
+.hero115 .ck h4{margin:0;padding:16px 20px 12px;font-size:14px;font-weight:800;color:#0f1b2d;display:flex;align-items:center;gap:8px}
+.hero115 .ck h4 span{margin-left:auto;font-size:12px;font-weight:500;color:#64738a}
+.hero115 .ck button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;padding:13px 20px;border-top:1px solid #edf1f6}
+.hero115 .ck button:hover{background:#f4f8fd}
+.hero115 .ck i{flex:0 0 38px;height:38px;border-radius:10px;display:grid;place-items:center;font-style:normal;background:#e7f0fa;color:#0050a0}
+.hero115 .ck i.r{background:#fdecea;color:#cf3a2f}.hero115 .ck i.a{background:#fdf3e2;color:#b26b00}
+.hero115 .ck i svg{width:19px;height:19px}
+.hero115 .ck .tx{flex:1;min-width:0}.hero115 .ck .tx b{display:block;font-size:14.5px;font-weight:700}.hero115 .ck .tx em{display:block;font-style:normal;font-size:12.5px;color:#64738a;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero115 .ck .n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:#0f1b2d}.hero115 .ck .n.r{color:#cf3a2f}.hero115 .ck .n.z{color:#a7b4c6}
+.hero115 .ck .go{color:#0050a0;font-size:13px;font-weight:700;display:inline-flex;align-items:center}
+:root[data-theme="dark"] .hero115 .ck{background:#111a28;color:#e7edf6}
+:root[data-theme="dark"] .hero115 .ck h4,:root[data-theme="dark"] .hero115 .ck .n{color:#e7edf6}
+:root[data-theme="dark"] .hero115 .ck button{border-color:#213049}:root[data-theme="dark"] .hero115 .ck button:hover{background:#162133}
+:root[data-theme="dark"] .hero115 .ck i{background:rgba(93,157,237,.15);color:#5d9ded}
+:root[data-theme="dark"] .hero115 .ck .go{color:#5d9ded}
+/* 바로가기 타일 */
+.qk115{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.qk115 button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;min-height:196px;padding:24px 22px 20px;border-radius:14px;background:var(--bg-elev);border:1px solid var(--border-strong);transition:border-color .15s,box-shadow .15s,transform .15s}
+.qk115 button:hover{border-color:var(--accent);box-shadow:0 14px 28px -18px color-mix(in srgb,var(--accent) 70%,transparent);transform:translateY(-2px)}
+.qk115 .q-ic{color:var(--accent);margin-bottom:16px}
+.qk115 .q-ic svg{width:26px;height:26px}
+.qk115 b{font-size:19px;font-weight:800;letter-spacing:-.03em;color:var(--text)}
+.qk115 .q-ds{margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--text-dim)}
+.qk115 .q-go{margin-top:auto;padding-top:16px;font-size:14px;font-weight:700;color:var(--accent);display:inline-flex;align-items:center;gap:2px}
+.qk115 .q-bd{position:absolute;top:18px;right:18px;min-width:24px;height:24px;padding:0 8px;border-radius:99px;display:grid;place-items:center;font-size:12.5px;font-weight:800;background:var(--danger-dim);color:var(--danger)}
+.qk115 .q-bd.a{background:color-mix(in srgb,var(--warning) 14%,transparent);color:var(--warning)}
+.qk115 .q-bd.b{background:var(--accent-dim);color:var(--accent)}
+/* 띠 안의 기존 구역: 카드 테두리 걷고 구역 제목 크게 */
+.bd115 .m59-top{margin:0 0 22px!important;align-items:flex-end!important}
+.bd115 .m59-top>div>b{font-size:27px!important;font-weight:800;letter-spacing:-.035em}
+.bd115 .m59-asof{font-size:13.5px!important}
+.bd115>.in>.panel,.bd115 .col115>.panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important;overflow:visible!important}
+.bd115 .m59-h{margin-bottom:22px!important;padding:0!important}
+.bd115 .m59-h>b,.bd115 .mp68-top>b{font-size:27px!important;font-weight:800!important;letter-spacing:-.035em;margin-right:6px}
+.bd115 .mp68-top{margin-bottom:20px}
+/* 숫자 칸: 흰 타일 · 큰 숫자 · 상태는 숫자 색과 작은 표시로 (칸 칠하기 없음) */
+${SK} #tab-home .bd115 .m59-ks{gap:14px;margin:0!important}
+${SK} #tab-home .bd115 .m59-k,${SK} #tab-home .bd115 .m59-k:is(.bad,.warn,.good){background:var(--bg-elev)!important;border:1px solid var(--border-strong)!important;border-radius:14px!important;padding:20px 22px!important;position:relative;box-shadow:none!important}
+${SK} #tab-home .bd115 .m59-k.go:hover{border-color:var(--accent)!important;box-shadow:0 14px 28px -18px color-mix(in srgb,var(--accent) 70%,transparent)!important}
+${SK} #tab-home .bd115 .m59-k>span{font-size:13.5px!important;color:var(--text-dim)!important}
+${SK} #tab-home .bd115 .m59-k>b{font-size:30px!important;margin-top:10px!important}
+${SK} #tab-home .bd115 .m59-k.bad::after{content:"주의";position:absolute;top:16px;right:16px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--danger-dim);color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent)}
+${SK} #tab-home .bd115 .ic59{background:var(--accent-dim)!important;color:var(--accent)!important;box-shadow:none!important}
+/* 표·지도는 흰 판 위에 */
+.bd115 .wh115{background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.bd115.g .i86{background:var(--bg-elev)}
+/* 월별 추이 카드 두 장 (SC116 · 12/10) */
+#tr116,#cs116{margin-top:18px}
+/* 두 칸 (지난달과 비교 | 다가오는 일정) */
+.two115{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0}
+.two115>.col115:first-child{padding-right:44px;border-right:1px solid var(--border)}
+.two115>.col115+.col115{padding-left:44px}
+.tl115{list-style:none;margin:0;padding:0;position:relative}
+.tl115::before{content:"";position:absolute;left:5px;top:12px;bottom:12px;width:1px;background:var(--border-strong)}
+.tl115 li{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 14px;padding:13px 0 13px 26px;border-bottom:1px solid var(--border);cursor:pointer}
+.tl115 li:hover .t{color:var(--accent)}
+.tl115 li::before{content:"";position:absolute;left:0;top:19px;width:7px;height:7px;border-radius:50%;border:2px solid var(--accent);background:var(--bg)}
+.tl115 li.past::before{border-color:var(--text-faint)}
+.tl115 .d{font-size:16px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.tl115 li.past .d{color:var(--text-faint)}
+.tl115 .t{font-size:15px;font-weight:600;color:var(--text);line-height:1.45}
+.tl115 .s{grid-column:2;font-size:13px;color:var(--text-dim);margin-top:-2px}
+.tl115 .bg{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:5px;border:1px solid;width:max-content}
+.bg115{background:var(--accent-dim);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)!important}
+.bg115.r{background:var(--danger-dim);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,transparent)!important}
+.bg115.a{background:color-mix(in srgb,var(--warning) 12%,transparent);color:var(--warning);border-color:color-mix(in srgb,var(--warning) 35%,transparent)!important}
+.tl115-e{padding:30px 0;color:var(--text-faint);font-size:14px}
+/* 바닥글 */
+.ft115{margin-left:calc(-1*var(--bl));margin-right:calc(-1*var(--br));margin-bottom:-40px;padding:40px var(--br) 44px var(--bl);background:#0b1a33;color:rgba(255,255,255,.72);font-size:13px;line-height:1.8}
+.ft115>.in{max-width:none;margin:0;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end}
+.ft115 b{display:block;color:#fff;font-size:16px;font-weight:800;margin-bottom:6px}
+.ft115 .r{margin-left:auto;text-align:right}
+.ft115 a{color:#fff;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1280px){.qk115{grid-template-columns:repeat(3,minmax(0,1fr))}.hero115>.in{grid-template-columns:minmax(0,1fr) 380px}}
+@media(max-width:1100px){.hero115>.in{grid-template-columns:1fr}.two115{grid-template-columns:1fr}.two115>.col115:first-child{padding-right:0;border-right:0;padding-bottom:36px}.two115>.col115+.col115{padding-left:0}}
+@media(max-width:760px){.qk115{grid-template-columns:repeat(2,minmax(0,1fr))}.hero115 h2{font-size:30px}.bh115 h3,.bd115 .m59-h>b,.bd115 .mp68-top>b,.bd115 .m59-top>div>b{font-size:22px!important}.bd115{padding-top:40px;padding-bottom:44px}}
+/* ---------- v116 (12/10): 홈 역할 선택 · 실무자 홈 · 다른 화면에도 같은 구성 ---------- */
+.hero115.pk{padding-top:64px;padding-bottom:76px}
+.hero115.pk .pk116{position:relative;margin:0 auto}
+.hero115.pk .pk116-h .eb{color:#9cc3f5}
+.hero115.pk .pk116-h h2{color:#fff;font-size:42px;letter-spacing:-.045em}
+.hero115.pk .pk116-h p{color:rgba(255,255,255,.8);font-size:15.5px}
+.hero115.pk .pk116-c{background:rgba(255,255,255,.97);border-color:transparent;box-shadow:0 24px 48px -24px rgba(0,0,0,.55)}
+.hero115.pk .pk116-c:hover{border-color:#5d9ded;box-shadow:0 30px 56px -24px rgba(0,0,0,.6)}
+.hero115.pk .pk116-c>b,.hero115.pk .pk116-c li{color:#0f1b2d}.hero115.pk .pk116-d{color:#64738a}.hero115.pk .pk116-c ul{border-color:#e3e9f1}
+.hero115.pk .pk116-i{background:#e7f0fa;color:#0050a0}.hero115.pk .pk116-go{color:#0050a0}.hero115.pk .pk116-c li::before{background:#0050a0}
+:root[data-theme="dark"] .hero115.pk .pk116-c{background:#111a28}
+:root[data-theme="dark"] .hero115.pk .pk116-c>b,:root[data-theme="dark"] .hero115.pk .pk116-c li{color:#e7edf6}
+:root[data-theme="dark"] .hero115.pk .pk116-c ul{border-color:#213049}
+:root[data-theme="dark"] .hero115.pk .pk116-i{background:rgba(93,157,237,.15);color:#5d9ded}
+:root[data-theme="dark"] .hero115.pk :is(.pk116-go){color:#5d9ded}
+.hero115 .t57-row{display:flex;flex-wrap:wrap;gap:8px 0;align-items:center}
+${SK} #tab-home .bd115.first{margin-top:calc(-1*var(--bt,24px))}
+${SK} #tab-home .bd115 .t57-row{margin:0 0 24px!important}
+${SK} #tab-home.work115 .bd115.wk{padding-top:44px;padding-bottom:8px}${SK} #tab-home.work115 .bd115.wk>.in{max-width:none}
+${SK} #tab-home.work115>:not(#h57){position:relative}
+/* 다른 화면: 머리글을 짙은 남색 배너로 (홈 배너와 같은 톤) */
+${SK}:not([data-home115]) .main-head{position:relative;overflow:hidden;align-items:flex-end;margin:calc(-1*var(--mpt,24px)) calc(-1*var(--mpr,24px)) 28px calc(-1*var(--mpl,24px));padding:40px calc(var(--mpr,24px) + 4px) 34px calc(var(--mpl,24px) + 4px);color:#fff;
+ background:radial-gradient(800px 360px at 88% -20%,rgba(93,157,237,.42),transparent 60%),radial-gradient(600px 320px at 0% 130%,rgba(0,80,160,.5),transparent 60%),linear-gradient(120deg,#0a1f3d 0%,#0b2f5e 55%,#0d3f7a 100%)}
+${SK}:not([data-home115]) .main-head::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,transparent 40%,#000 100%);-webkit-mask-image:linear-gradient(90deg,transparent 40%,#000 100%);pointer-events:none}
+${SK}:not([data-home115]) .main-head>*{position:relative;z-index:1}
+${SK}:not([data-home115]) .main-head::after{content:"";position:absolute;right:0;bottom:0;width:min(64%,980px);height:100%;z-index:0;background:var(--art116) right 3% top 28%/auto 175% no-repeat;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 38%);mask-image:linear-gradient(90deg,transparent 0%,#000 38%)}
+@media(max-width:760px){${SK}:not([data-home115]) .main-head::after{opacity:.45}}
+${SK}:not([data-home115]) .main-head .crumb{font-size:13px;font-weight:700;letter-spacing:.04em;color:#9cc3f5!important;margin-bottom:10px}
+${SK}:not([data-home115]) .main-head .crumb :is(a,b){color:inherit!important;font-weight:700}
+${SK}:not([data-home115]) .main-head .crumb a{cursor:pointer;opacity:.85}${SK}:not([data-home115]) .main-head .crumb a:hover{opacity:1;text-decoration:underline}
+${SK}:not([data-home115]) .main-head h2{font-size:34px!important;font-weight:800!important;letter-spacing:-.04em;line-height:1.2;color:#fff!important}
+${SK}:not([data-home115]) .main-head .sub{font-size:15px!important;color:rgba(255,255,255,.8)!important;margin-top:10px!important}
+${SK}:not([data-home115]) .main-head #pageActions :is(.btn,button,a.btn){background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important;box-shadow:none!important}
+${SK}:not([data-home115]) .main-head #pageActions :is(.btn,button):hover{background:rgba(255,255,255,.2)!important}
+${SK}:not([data-home115]) .main-head #pageActions :is(.btn-primary,.primary){background:#fff!important;color:#0b2f5e!important;border-color:#fff!important}
+${SK}:not([data-home115]) .main-head #pageActions :is(select,input){background:rgba(255,255,255,.95)!important;color:#0f1b2d!important}
+/* 화면 본문 구역 제목 크게 */
+${SK}:not([data-home115]) .main .sec-h{font-size:18px!important;font-weight:800!important;letter-spacing:-.02em}
+/* 모든 화면 바닥글 */
+#ft116{display:none}
+${SK} #ft116{display:block;margin:56px calc(-1*var(--mpr,24px)) calc(-1*var(--mpb,40px)) calc(-1*var(--mpl,24px));padding:40px calc(var(--mpr,24px) + 4px) 44px calc(var(--mpl,24px) + 4px)}
+${SK}[data-home115] #ft116{margin-top:0}
+${SK}[data-home115] #tab-home.work115~#ft116{margin-top:56px}
+@media(max-width:760px){${SK}:not([data-home115]) .main-head{padding-top:28px;padding-bottom:24px;margin-bottom:18px}${SK}:not([data-home115]) .main-head h2{font-size:24px!important}.hero115.pk .pk116-h h2{font-size:28px}}
+@media print{#ft116{display:none!important}}
+`;
+const st=document.createElement("style");st.id="skin115";st.textContent=css;document.head.appendChild(st);
+const on114=()=>H.getAttribute("data-skin")==="114";
+const isTop=()=>H.getAttribute("data-nav")==="top"&&innerWidth>900;
+const T=s=>((document.getElementById(s)||{}).textContent||"").trim();
+const num=s=>parseInt(T(s),10)||0;
+
+// ---------- ① 전체 메뉴판 ----------
+const GN={common:"공통",pm:"사업관리",erp:"실적관리",sales:"영업",support:"사업지원"};
+let mg=null,mgT=0,mvAt=0;
+// 화면 전환 등으로 메뉴 줄이 밀려 마우스 밑에 묶음이 들어와도 메뉴판이 열리지 않게: 실제 마우스 움직임이 있을 때만 (12/10 잔상)
+document.addEventListener("mousemove",()=>{mvAt=Date.now()},{capture:true,passive:true});
+function megaBuild(cur){if(!mg){mg=document.createElement("div");mg.id="mega115";document.body.appendChild(mg);
+  mg.addEventListener("mouseenter",()=>clearTimeout(mgT));mg.addEventListener("mouseleave",megaLater);
+  mg.addEventListener("click",e=>{if(e.target.closest(".sb-item"))megaHide()})}
+ const cols=[...document.querySelectorAll("#sidebar .sb-group")].filter(g=>getComputedStyle(g).display!=="none").map(g=>{const k=g.dataset.g,items=[...g.querySelectorAll(".sb-nav .sb-item")];if(!items.length)return"";
+  return`<div class="mg-c ${k===cur?"cur":""}"><h5>${esc(GN[k]||((g.querySelector(".sb-grp span")||{}).textContent||""))}</h5>${items.map(b=>b.outerHTML.replace(/\sid="[^"]*"/g,"")).join("")}</div>`}).join("");
+ mg.innerHTML=`<div class="mg-in">${cols}</div>`;mg.querySelector(".mg-in").style.gridTemplateColumns=`repeat(${mg.querySelectorAll(".mg-c").length},minmax(0,1fr))`}
+function megaShow(g){clearTimeout(mgT);megaBuild(g&&g.dataset.g);mg.classList.add("on");document.querySelectorAll("#sidebar .sb-grp").forEach(x=>x.classList.toggle("mg-on",!!g&&x.parentElement===g))}
+function megaHide(){clearTimeout(mgT);if(mg)mg.classList.remove("on");document.querySelectorAll("#sidebar .sb-grp.mg-on").forEach(x=>x.classList.remove("mg-on"))}
+function megaLater(){clearTimeout(mgT);mgT=setTimeout(megaHide,180)}
+document.querySelectorAll("#sidebar .sb-group:not([data-g='common'])").forEach(g=>{const b=g.querySelector(".sb-grp");if(!b)return;
+ b.addEventListener("mouseenter",()=>{if(isTop()&&Date.now()-mvAt<120)megaShow(g)});b.addEventListener("mousemove",()=>{if(isTop()&&!(mg&&mg.classList.contains("on")&&b.classList.contains("mg-on")))megaShow(g)});b.addEventListener("mouseleave",()=>{if(isTop())megaLater()})});
+// 묶음 이름을 누르면 (터치) 메뉴판 열고 닫기 — v114 의 묶음별 펼침 대신
+window.addEventListener("click",e=>{if(!isTop())return;const b=e.target.closest&&e.target.closest("#sidebar .sb-grp");if(!b)return;
+ e.preventDefault();e.stopImmediatePropagation();const g=b.parentElement;if(mg&&mg.classList.contains("on")&&b.classList.contains("mg-on"))megaHide();else megaShow(g)},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")megaHide()});
+// 묶음 배지 합계
+function grpBadges(){document.querySelectorAll("#sidebar .sb-group:not([data-g='common'])").forEach(g=>{const b=g.querySelector(".sb-grp");if(!b)return;let s=b.querySelector(".gb115");if(!s){s=document.createElement("span");s.className="gb115";const c=b.querySelector(".chev");c?c.before(s):b.appendChild(s)}
+ let n=0,red=false;g.querySelectorAll(".sb-nav .bd").forEach(x=>{const v=parseInt(x.textContent,10);if(v>0){n+=v;if(x.classList.contains("red"))red=true}});s.textContent=n||"";s.classList.toggle("amber",!red)})}
+if(typeof renderNavBadges==="function"){const _nb=renderNavBadges;renderNavBadges=function(){const r=_nb.apply(this,arguments);try{grpBadges()}catch(e){}return r}}
+grpBadges();
+// 검색 아이콘 누르면 펼침
+const ts=document.querySelector(".tb-search");if(ts)ts.addEventListener("mousedown",e=>{if(isTop()&&e.target===ts){e.preventDefault();const i=document.getElementById("gSearch");i&&i.focus()}});
+
+// ---------- ② 홈 ----------
+const md=s=>s?s.slice(5).replace("-","."):"";
+function upcoming(){const L=[];try{projects.filter(p=>!isClosed(p)).forEach(p=>milestones.filter(m=>m.projectId===p.id&&m.status!=="완료"&&m.status!=="해당없음"&&m.planDate).forEach(m=>{const d=daysUntil(m.planDate);if(d!=null&&d>=-7&&d<=21)L.push({p,m,d})}))}catch(e){}
+ L.sort((a,b)=>(a.d<0)-(b.d<0)||a.d-b.d);return L}
+function tl(){const L=upcoming(),f=L.filter(x=>x.d>=0).slice(0,6),late=L.filter(x=>x.d<0);
+ const li=x=>{const bg=x.d<0?`<span class="bg bg115 r">${-x.d}일 지남</span>`:x.d===0?'<span class="bg bg115 r">오늘</span>':x.d<=3?`<span class="bg bg115 a">D-${x.d}</span>`:`<span class="bg bg115">D-${x.d}</span>`;
+  return`<li class="${x.d<0?"past":""}" onclick="openDetail('${x.p.id}')"><div><div class="d">${md(x.m.planDate)}</div>${bg}</div><div><div class="t">${esc(x.m.name)}</div><div class="s">${esc(pname(x.p))}</div></div></li>`};
+ const rows=f.concat(late.slice(0,Math.max(0,6-f.length)));
+ return`<div class="bh115"><h3>다가오는 일정</h3><span class="more" onclick="switchTab('calendar')">일정 전체 보기 ${I.chev}</span></div>${rows.length?`<ul class="tl115">${rows.map(li).join("")}</ul>`:'<div class="tl115-e">3주 안에 예정된 마일스톤이 없습니다.</div>'}`}
+function bleed(t){const m=document.querySelector(".main");if(!m)return;const a=t.getBoundingClientRect(),b=m.getBoundingClientRect();if(!a.height||!a.width)return;// 숨겨진 순간에 재면 0 → 위쪽 띠가 생김 (12/10)
+ t.style.setProperty("--bl",Math.max(0,a.left-b.left)+"px");t.style.setProperty("--br",Math.max(0,b.right-a.right)+"px");
+ const tb=document.querySelector(".topbar"),tbb=isTop()?64:(tb?tb.getBoundingClientRect().bottom:0);// 배너의 음수 위 여백이 홈 영역까지 같이 끌어올려서(여백 겹침) 홈 위치로 재면 0↔24px 오락가락 → 본문 안쪽 여백 기준으로 잼 (12/10)
+ const nat=b.top+parseFloat(getComputedStyle(m).paddingTop)||a.top;t.style.setProperty("--bt",Math.max(0,nat+scrollY-(tbb+(isTop()?0:scrollY)))+"px")}
+// v116b (12/10 건호): 단계(depth) 분리 — 첫 화면(보기 선택) → 대표·임원진 / 실무자 화면. 들어간 화면에는 배너·확인할 일·바로가기·역할 전환 없음
+//  다른 보기로 가려면 왼쪽 위 로고 → 첫 화면
+function decorate(){const t=document.getElementById("tab-home"),h=document.getElementById("h57");
+ const home=on114()&&t&&h&&typeof curTab!=="undefined"&&curTab==="home",role=t&&t.dataset.role116;
+ const P=home&&h.querySelector(":scope > .pk116"),M=home&&h.querySelector(":scope > .m59"),St=home&&role==="staff"&&h.querySelector(":scope > .t57-row");
+ // 한 틱에 홈을 두 번 그리면(로고 → 첫 화면) 두 번째 호출은 이미 띠로 옮긴 화면을 봄 → 그대로 둠 (머리글이 다시 켜져 검은 줄 생기던 문제, 12/10)
+ if(home&&!P&&!M&&!St&&h.querySelector(":scope > .hero115,:scope > .bd115")){requestAnimationFrame(()=>bleed(t));return}
+ const ok=!!(P||M||St);
+ H.toggleAttribute("data-home115",ok);if(t){t.classList.toggle("home115",ok);t.classList.toggle("work115",ok&&!!St&&!h.querySelector("#sum100"))}if(!ok)return;
+ const band=(g,...els)=>{const b=document.createElement("section");b.className="bd115"+(g?" g":"");const i=document.createElement("div");i.className="in";els.filter(Boolean).forEach(e=>i.appendChild(e));b.appendChild(i);return b};
+ const frag=s=>{const d=document.createElement("div");d.innerHTML=s;return[...d.childNodes]};
+ // ⓐ 첫 화면: 보기 선택 — 짙은 남색 배너 위에 큰 카드 두 장
+ if(P){const hz=document.createElement("section");hz.className="hero115 pk";hz.appendChild(P);h.replaceChildren(hz);bleed(t);return}
+ // ⓑ 실무자: 머리(제목 + [종합 요약 | 실무 화면]) · 종합 요약 띠 또는 실무 화면 (실무 화면 본문은 #h57 다음 형제로 그대로 이어짐)
+ if(St){const sum=h.querySelector("#sum100");
+  const b=band(0,...frag('<div class="bh115"><h3>실무자 화면</h3><p>'+(sum?"EPC사업부 종합 요약 · 경영보고·주간보고와 같은 계산":"현장·일정·지연 항목을 누르면 해당 화면으로 이동합니다.")+'</p></div>'),St,sum);
+  b.classList.add("first",sum?"last":"wk");h.replaceChildren(b);bleed(t);return}
+ // ⓒ 대표·임원진: 사업부 현황 구역을 띠로
+ const top=M.querySelector(".m59-top"),ks=M.querySelector(".m59-ks"),req=M.querySelector("#c86"),map=M.querySelector("#map68"),cmp=M.querySelector("#cmp71");
+ const panels=[...M.querySelectorAll(":scope > .panel")];const flow=panels.find(p=>p.querySelector(".fl61")),tbl=panels.find(p=>p.querySelector(".m59-t"));
+ const used=new Set([req,map,cmp,flow,tbl].filter(Boolean));const rest=panels.filter(p=>!used.has(p));
+ const trd=typeof pnl116Trend==="function"?frag(pnl116Trend()+(typeof pnl116CashCard==="function"?pnl116CashCard():"")):[];
+ const out=[band(0,top,ks,...trd)];
+ if(req)out.push(band(0,req));
+ if(map)out.push(band(0,map));
+ const two=document.createElement("div");two.className="two115";const c1=document.createElement("div");c1.className="col115";const c2=document.createElement("div");c2.className="col115";
+ if(cmp){c1.appendChild(cmp);const tw=cmp.querySelector("table");if(tw&&!tw.parentElement.classList.contains("wh115"))tw.parentElement.classList.add("wh115")}
+ c2.innerHTML=tl();two.append(c1,c2);out.push(band(0,two));
+ if(flow)out.push(band(0,flow));
+ if(tbl){const w=tbl.querySelector(".m59-t");if(w&&w.parentElement)w.parentElement.classList.add("wh115");out.push(band(0,tbl))}
+ rest.forEach(p=>out.push(band(0,p)));
+ out.forEach((b,i)=>b.classList.toggle("g",i%2===1));
+ out[0].classList.add("first");out[out.length-1].classList.add("last");
+ h.replaceChildren(...out);bleed(t);requestAnimationFrame(()=>bleed(t));setTimeout(()=>bleed(t),400)}// 처음 열 때 메뉴 위치 설정이 늦게 붙어 위쪽 여백이 바뀜 → 한 번 더 잼
+// mgr.js(뒤에 실림)가 #h57 을 다시 그리고, 지도·비교(place68)는 마이크로태스크로 붙음 → 모든 스크립트가 실린 뒤 가장 바깥에서 감싸고, 그 마이크로태스크 다음에 띠로 옮김
+function hook(){if(hook.done||typeof renderHome!=="function")return;hook.done=1;const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);queueMicrotask(()=>{try{decorate()}catch(e){console.error("[v115 home]",e)}});return r};try{if(typeof curTab!=="undefined"&&curTab==="home")renderHome()}catch(e){}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",hook);else setTimeout(hook,0);
+const _sw=typeof switchTab==="function"?switchTab:null;if(_sw)switchTab=function(){const r=_sw.apply(this,arguments);try{if(curTab!=="home"){H.removeAttribute("data-home115");const t=document.getElementById("tab-home");t&&t.classList.remove("home115")}megaHide()}catch(e){}return r};
+addEventListener("resize",()=>{const t=document.getElementById("tab-home");if(t&&t.classList.contains("home115"))bleed(t);pad()});
+// ---------- v116: 모든 화면 머리 배너·바닥글 — .main 안쪽 여백을 변수로 넘겨 화면 폭 끝까지 칠함 ----------
+function pad(){const m=document.querySelector(".main");if(!m)return;const c=getComputedStyle(m);
+ [["--mpt","paddingTop"],["--mpr","paddingRight"],["--mpb","paddingBottom"],["--mpl","paddingLeft"]].forEach(([k,p])=>m.style.setProperty(k,c[p]))}
+function foot(){const m=document.querySelector(".main");if(!m)return;let f=document.getElementById("ft116");
+ if(!f){f=document.createElement("footer");f.id="ft116";f.className="ft115";
+  f.innerHTML=`<div class="in"><div><b>SE EPC 사업부 관리 시스템</b>에스에너지 EPC사업부 · 사업관리 · 실적관리 · O&amp;M<br>금액은 주간보고 실적관리 계산과 같은 값 · 칸·행을 누르면 해당 화면으로 이동</div><div class="r">화면 설정(디자인·밝기·메뉴 위치)은 위쪽 <a onclick="document.getElementById('v114b').click();event.stopPropagation()">▥ 화면</a> 버튼<br>왼쪽 위 로고를 누르면 첫 화면(대표·임원진 / 실무자 선택) · 화면 설정은 이 브라우저에만 저장됩니다</div></div>`}
+ if(f.parentElement!==m||m.lastElementChild!==f)m.appendChild(f);
+ const t=document.getElementById("tab-home");f.style.marginTop=curTab==="home"&&t&&t.classList.contains("home115")&&!t.classList.contains("work115")?"0":""}
+function page(){try{pad();foot()}catch(e){console.error("[v116 page]",e)}}
+if(typeof renderAll==="function"){const _ra=renderAll;renderAll=function(){const r=_ra.apply(this,arguments);queueMicrotask(page);return r}}
+page();
+// 디자인·메뉴 위치를 바꾸면 홈 다시 그림
+if(typeof v114Set==="function"){const _v=v114Set;window.v114Set=function(){const r=_v.apply(this,arguments);try{megaHide();if(curTab==="home")renderHome()}catch(e){}return r}}
+})();
+
+// ---------- v116c: 머리 배너 오른쪽 일러스트 (태양광 단지 · 직접 그린 SVG, 12/10 건호 "배너가 비어 보임") ----------
+(function(){const W=900,H=240,ln="rgba(175,208,248,.62)",lf="rgba(120,170,235,.16)",lt="rgba(165,200,245,.28)";let g="";
+ const P=(pts,f,s,w)=>`<path d="M${pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L")}Z" fill="${f}" stroke="${s}" stroke-width="${w||1}"/>`;
+ const L=(a,b,s,w)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${s}" stroke-width="${w||1}"/>`;
+ // 해 · 궤적
+ g+=`<circle cx="760" cy="58" r="20" fill="rgba(140,190,250,.16)" stroke="${ln}"/>`;[36,54,74].forEach((r,i)=>g+=`<circle cx="760" cy="58" r="${r}" fill="none" stroke="rgba(165,200,245,${.22-i*.06})"/>`);
+ g+=`<path d="M430 210 Q 640 -20 880 150" fill="none" stroke="rgba(165,200,245,.18)" stroke-dasharray="3 6"/>`;
+ // 지평선 · 언덕
+ g+=`<path d="M300 200 Q 470 160 640 178 T 900 168" fill="none" stroke="${lt}"/>`;
+ // 풍력 2기
+ [[640,92,70],[700,112,52]].forEach(([x,y,h])=>{g+=L([x,y],[x+1.5,y+h],ln,1.4);[0,120,240].forEach(a=>{const r=a*Math.PI/180-0.5;g+=L([x,y],[x+Math.cos(r)*h*.42,y+Math.sin(r)*h*.42],ln,1.2)});g+=`<circle cx="${x}" cy="${y}" r="2.2" fill="${ln}"/>`});
+ // 태양광 어레이 (아이소메트릭 · 줄마다 모듈 칸)
+ const u=[1,-0.3],v=[0.62,0.36];
+ for(let r=0;r<3;r++){const ox=360+r*66,oy=150+r*36;for(let k=0;k<5;k++){const x0=ox+k*92,y0=oy+k*92*u[1];if(x0+86+30>900)continue;const lw=84,dw=44;
+  const A=[x0,y0],B=[x0+u[0]*lw,y0+u[1]*lw],C=[B[0]+v[0]*dw,B[1]+v[1]*dw],D=[x0+v[0]*dw,y0+v[1]*dw];
+  g+=L([D[0],D[1]],[D[0],D[1]+12],lt)+L([C[0],C[1]],[C[0],C[1]+12],lt);
+  g+=P([A,B,C,D],lf,ln,1.1);for(let i=1;i<8;i++){const t=i/8;g+=L([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],[D[0]+(C[0]-D[0])*t,D[1]+(C[1]-D[1])*t],lt,.8)}
+  g+=L([(A[0]+D[0])/2,(A[1]+D[1])/2],[(B[0]+C[0])/2,(B[1]+C[1])/2],lt,.8)}}
+ // 송전 철탑
+ const tx=860,ty=70;g+=L([tx,ty],[tx-14,ty+120],ln)+L([tx,ty],[tx+14,ty+120],ln)+L([tx-10,ty+28],[tx+10,ty+28],ln)+L([tx-16,ty+14],[tx+16,ty+14],ln)+L([tx-8,ty+60],[tx+8,ty+60],lt)+L([tx-6,ty+28],[tx+8,ty+60],lt)+L([tx+6,ty+28],[tx-8,ty+60],lt);
+ g+=`<path d="M${tx-16} ${ty+14} Q 800 40 760 96" fill="none" stroke="rgba(165,200,245,.2)"/>`;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax meet">${g}</svg>`;
+ document.documentElement.style.setProperty("--art116",`url("data:image/svg+xml,${encodeURIComponent(svg)}")`)})();

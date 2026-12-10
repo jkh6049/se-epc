@@ -11,9 +11,30 @@ const E=v=>eokH(v||0);
 const amt=p=>{const n=v=>{if(v==null||v==="")return 0;const x=Number(String(v).replace(/[^\d.-]/g,""));return isFinite(x)?x:0};return n(p.amount)||n((p.bid57||{}).est)};
 const q=t=>`<span class="q59" title="${esc(t)}">?</span>`;
 const go=x=>V57()?`team57Set('all');ph57='${x}';switchTab('projects')`:`switchTab('projects')`;
-// 2026-11-26 건호: 홈 기본 = 사업부 현황 (예전에 저장된 선택은 새 키로 초기화)
-let view="mgr";try{view=localStorage.getItem("epc-homeview2")||"mgr"}catch(e){}
-window.mgrView=function(v){view=v;try{localStorage.setItem("epc-homeview2",v)}catch(e){}renderHome()};
+// 2026-12-10 건호: 홈 첫 화면에서 '대표·임원진 / 실무자'를 고름 → 대표·임원진 = 사업부 현황 · 실무자 = [종합 요약 | 실무 화면]
+//  단계 분리(12/10 건호 정정): 첫 화면 = 보기 선택 → 들어간 화면에는 역할 전환 없음 · 왼쪽 위 로고를 누르면 첫 화면으로
+//  고른 보기는 이 탭에서만 기억(sessionStorage) → 새로 접속하면 첫 화면부터 · 실무자의 [종합 요약 | 실무 화면]은 브라우저에 저장
+let role=null,sv="sum";try{role=sessionStorage.getItem("epc-role116");sv=localStorage.getItem("epc-staffview116")||"sum"}catch(e){}
+if(role!=="exec"&&role!=="staff")role=null;if(sv!=="sum"&&sv!=="work")sv="sum";
+let view=role==="exec"?"mgr":role==="staff"?sv:"pick";
+const ss=(k,v)=>{try{const S=k==="epc-role116"?sessionStorage:localStorage;v==null?S.removeItem(k):S.setItem(k,v)}catch(e){}};
+window.mgrRole=function(r){role=r==="exec"||r==="staff"?r:null;ss("epc-role116",role);view=role==="exec"?"mgr":role==="staff"?sv:"pick";try{window.scrollTo({top:0})}catch(e){}renderHome()};
+window.mgrView=function(v){if(v==="mgr"){mgrRole("exec");return}if(v==="pick"){mgrRole(null);return}role="staff";sv=v==="work"?"work":"sum";ss("epc-role116","staff");ss("epc-staffview116",sv);view=sv;renderHome()};
+window.mgrViewNow=()=>view;
+// 왼쪽 위 로고 = 첫 화면(보기 선택)
+window.goFirst116=function(){try{if(typeof curTab==="undefined"||curTab!=="home")switchTab("home")}catch(e){}mgrRole(null)};
+const SVG=(p,w)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC_EX=SVG('<path d="M3 20h18"/><path d="M6 16v-5M10.5 16V7M15 16v-3M19.5 16V4"/>',30);
+const IC_ST=SVG('<rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 3h6v3H9z"/><path d="m8.5 13 2.3 2.3L15.5 10.5"/>',30);
+const CHV=SVG('<path d="m9 6 6 6-6 6"/>',15);
+function pickHtml(){
+ const c=(r,ic,t,d,li,go)=>`<button class="pk116-c" onclick="mgrRole('${r}')"><span class="pk116-i">${ic}</span><b>${t}</b><span class="pk116-d">${d}</span><ul>${li.map(x=>"<li>"+x+"</li>").join("")}</ul><span class="pk116-go">${go} ${CHV}</span></button>`;
+ return`<div class="pk116"><div class="pk116-h"><div class="eb">S-Energy · EPC 사업부</div><h2>어떤 화면으로 시작할까요?</h2><p>보는 사람에 맞춰 홈 구성이 달라집니다. 다른 화면으로 바꾸려면 왼쪽 위 로고를 누르면 이 화면으로 돌아옵니다.</p></div>
+ <div class="pk116-g">${c("exec",IC_EX,"대표 · 임원진","사업부 전체를 숫자와 신호등으로 한눈에",["매출·영업이익·수주·수주잔고·수금 핵심 숫자","요청 안건 (대표 판단·경영진 요청)","지난달 비교 · 사업 흐름 · 현장별 현황"],"사업부 현황 보기")}
+ ${c("staff",IC_ST,"실무자","오늘 할 일과 현장 진행을 바로 처리",["종합 요약 — 경영보고·주간보고와 같은 계산","실무 화면 — 오늘 할 일·확인할 것 중심","현장·기성·인허가·Task 바로가기"],"실무자 화면 보기")}</div></div>`}
+// 대표·임원진 화면엔 전환 줄 없음 · 실무자 화면엔 [종합 요약 | 실무 화면]만
+function roleRow(){const M=view==="mgr",S=view==="sum",W=view==="work";if(M)return"";
+ return`<div class="t57-row" style="margin-bottom:12px"><span class="v59t"><button class="${S?"on":""}" onclick="mgrView('sum')">종합 요약</button><button class="${W?"on":""}" onclick="mgrView('work')">실무 화면</button></span><span class="hint">${S?"EPC사업부 종합 요약 · 경영보고·주간보고와 같은 계산":"오늘 할 일·확인할 것 중심"}</span></div>`}
 // 사업 흐름: 팀 상자 3개 같은 폭 · 단계 카드 · 팀 사이 원형 화살표
 function flow(){const L=[["sales","영업",["dev","bid","pref"],["사업개발","입찰","우선협상"]],["support","사업지원",["won","prep","wait"],["계약 완료","착공 준비","인계 대기"]],["pm","사업관리",["pm","done"],["사업관리","종료"]]];
  const on=V57(),ph=x=>on?projects.filter(p=>phase57(p)===x):[];
@@ -61,12 +82,28 @@ if(V57()){
  const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{const t=$("tab-home");if(t)t.classList.toggle("mgr59",team57==="all");const h=document.querySelector("#h57 .t57-row > .hint");if(h&&team57==="all")h.textContent="관리자용 사업부 현황 (팀장·임원) · 실무 화면은 팀을 고르면 나옴"}catch(e){console.error("[mgr]",e)}return r};
 }else{
  const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{const L=$("homeLead"),t=$("tab-home");if(!L||!t)return r;let b=$("h57");if(!b){b=document.createElement("div");b.id="h57"}if(L.previousElementSibling!==b)L.before(b);
-  const M=view==="mgr",S=view==="sum",keep=S&&b.querySelector("#sum100");b.innerHTML=`<div class="t57-row" style="margin-bottom:12px"><span class="v59t"><button class="${M?"on":""}" onclick="mgrView('mgr')">사업부 현황</button><button class="${S?"on":""}" onclick="mgrView('sum')">종합 요약</button><button class="${M||S?"":"on"}" onclick="mgrView('work')">실무 화면</button></span><span class="hint">${M?"관리자용 요약 (팀장·임원)":S?"EPC사업부 종합 요약 · 경영보고·주간보고와 같은 계산":"오늘 할 일·확인할 것 중심"}</span></div>${M?html():S?'<div id="sum100"></div>':""}`;if(keep)b.querySelector("#sum100").replaceWith(keep);if(S)setTimeout(()=>{try{window.sum100Fill&&sum100Fill()}catch(e){console.error(e)}},0);t.classList.toggle("mgr59",M||S)}catch(e){console.error("[mgr]",e)}return r};
+  const M=view==="mgr",S=view==="sum",P=view==="pick",keep=S&&b.querySelector("#sum100");b.innerHTML=P?pickHtml():`${roleRow()}${M?html():S?'<div id="sum100"></div>':""}`;if(keep)b.querySelector("#sum100").replaceWith(keep);if(S)setTimeout(()=>{try{window.sum100Fill&&sum100Fill()}catch(e){console.error(e)}},0);t.classList.toggle("mgr59",M||S||P);t.dataset.role116=P?"pick":M?"exec":"staff"}catch(e){console.error("[mgr]",e)}return r};
 }
 try{if(typeof curTab!=="undefined"&&curTab==="home")renderHome()}catch(e){}
 // ---------- 스타일 ----------
 const st=document.createElement("style");st.id="mgr-css";st.textContent=`
 #tab-home.mgr59>:not(#h57){display:none!important}
+/* 역할 선택 (2026-12-10) */
+.pk116{max-width:1040px;margin:24px auto 40px;text-align:center}
+.pk116-h .eb{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.pk116-h h2{margin:12px 0 12px;font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1.2;color:var(--text)}
+.pk116-h p{margin:0 auto;max-width:620px;font-size:14.5px;line-height:1.7;color:var(--text-dim)}
+.pk116-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:36px;text-align:left}
+.pk116-c{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;padding:32px 32px 28px;border-radius:16px;background:var(--bg-elev);border:1px solid var(--border-strong,var(--border));transition:border-color .15s,box-shadow .15s,transform .15s}
+.pk116-c:hover,.pk116-c:focus-visible{border-color:var(--accent);box-shadow:0 18px 36px -20px color-mix(in srgb,var(--accent) 70%,transparent);transform:translateY(-3px)}
+.pk116-i{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:var(--accent-dim,color-mix(in srgb,var(--accent) 12%,transparent));color:var(--accent);margin-bottom:22px}
+.pk116-c>b{font-size:24px;font-weight:800;letter-spacing:-.035em;color:var(--text)}
+.pk116-d{margin-top:8px;font-size:14.5px;color:var(--text-dim)}
+.pk116-c ul{margin:20px 0 0;padding:18px 0 0;border-top:1px solid var(--border);list-style:none;display:grid;gap:9px}
+.pk116-c li{position:relative;padding-left:18px;font-size:14px;color:var(--text);line-height:1.5}
+.pk116-c li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.pk116-go{margin-top:26px;font-size:15px;font-weight:700;color:var(--accent);display:inline-flex;align-items:center;gap:3px}
+@media(max-width:760px){.pk116-g{grid-template-columns:1fr}.pk116-h h2{font-size:26px}.pk116-c{padding:24px}}
 .v59t{display:inline-flex;padding:3px;border-radius:9px;background:var(--bg-elev2);border:1px solid var(--border);margin-right:6px}
 .v59t button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;padding:4px 12px;border-radius:7px;color:var(--text-dim)}.v59t button.on{background:var(--bg-elev);color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.12)}
 .m59-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px}.m59-top b{font-size:17px;margin-right:8px}
