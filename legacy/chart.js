@@ -145,7 +145,7 @@ const CSS=`
 .sc-svg .sc-cur{stroke:var(--text-dim,#64748b);stroke-width:1;opacity:.45}
 .sc-svg .sc-dot{stroke:var(--bg-elev,#fff);stroke-width:2}
 .sc-svg .sc-band{fill:var(--text-dim,#64748b);opacity:.08}
-.sc-svg .sc-mark{stroke:var(--sc3);stroke-width:1.5;stroke-dasharray:4 4}.sc-svg .sc-mk{font-size:12px;font-weight:700;fill:var(--sc3)}
+.sc-svg .sc-mark{stroke:var(--text-dim,#64748b);stroke-width:1.5;stroke-dasharray:4 4}.sc-svg .sc-mk{font-size:12px;font-weight:700;fill:var(--text-dim,#64748b)}
 .sc-lg{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;padding-top:10px;font-size:12.5px;color:var(--text,#0f172a)}
 .sc-lg span{display:inline-flex;align-items:center;gap:7px}.sc-lg i{width:10px;height:10px;border-radius:2.5px;display:inline-block}
 .lg105:has(+.sc-ch){display:none}

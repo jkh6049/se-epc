@@ -144,16 +144,16 @@ function calc(s,model){model=model||s.rev;const I=irr(s),cap=n(s.cap);const TR=I
 // ---------- 보고서 지면 (제안서용 그림 · 표) ----------
 // 그림은 색을 속성으로 직접 넣은 SVG — 화면·복사·PNG·인쇄가 같은 모양 · 제목·부제·범례·출처가 그림 안에 들어감
 // 색: 남청 #1d4f91 / 주황 #e0601c (색각 이상·대비 검사 통과) · 음수 = 적색 · 강조 아닌 것 = 회색
-const PAL={s1:"#1d4f91",s2:"#e0601c",mute:"#b8c2d0",neg:"#c83a3a",tot:"#3d4a5c",grid:"#e6eaf0",axis:"#9aa5b4",tx:"#1b2430",tx2:"#5b6576",tx3:"#8a94a6"};
-const GFONT="'Malgun Gothic','맑은 고딕',Pretendard,sans-serif";
+const PAL={s1:"#2563eb",s2:"#d97706",mute:"#cbd5e1",neg:"#dc2626",tot:"#334155",grid:"#edf0f5",axis:"#c3cad6",tx:"#0f172a",tx2:"#475569",tx3:"#94a3b8"};
+const GFONT="Pretendard,'Malgun Gothic','맑은 고딕',sans-serif";
 const MN=["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"];
 function niceStep(v){if(!(v>0))return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e}
 function tickList(lo,hi,n){const st=niceStep((hi-lo)/n),a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st,r=[];for(let v=a;v<=b+st/2;v+=st)r.push(Math.round(v*1e6)/1e6);return r}
 const tw=t=>[...String(t)].reduce((a,c)=>a+(c.charCodeAt(0)>255?12.6:7.2),0);
 const TX=(x,y,t,o)=>{o=o||{};return`<text x="${x}" y="${y}" font-size="${o.s||12.5}"${o.b?' font-weight="700"':""} fill="${o.c||PAL.tx2}"${o.a?` text-anchor="${o.a}"`:""}>${esc(String(t))}</text>`};
 function yAxis(x0,x1,y,ts,fmt){return ts.map(v=>`<line x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?PAL.axis:PAL.grid}" stroke-width="1"/>`+TX(x0-10,y(v)+4,fmt(v),{s:12,a:"end"})).join("")}
-function barV(x,y0,y1,w,f,tt){const h=Math.abs(y0-y1);if(h<.5)return"";const r=Math.min(4,w/2,h);const d=y1<y0?`M${x} ${y0}V${y1+r}Q${x} ${y1} ${x+r} ${y1}H${x+w-r}Q${x+w} ${y1} ${x+w} ${y1+r}V${y0}Z`:`M${x} ${y0}V${y1-r}Q${x} ${y1} ${x+r} ${y1}H${x+w-r}Q${x+w} ${y1} ${x+w} ${y1-r}V${y0}Z`;return`<path d="${d}" fill="${f}"${tt?` data-tt="${esc(tt)}"`:""}/>`}
-function barH(x0,x1,y,h,f,tt){const w=Math.abs(x1-x0);if(w<.5)return"";const r=Math.min(4,h/2,w),x=Math.min(x0,x1),right=x1>=x0;const d=right?`M${x} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x}Z`:`M${x+w} ${y}H${x+r}Q${x} ${y} ${x} ${y+r}V${y+h-r}Q${x} ${y+h} ${x+r} ${y+h}H${x+w}Z`;return`<path d="${d}" fill="${f}"${tt?` data-tt="${esc(tt)}"`:""}/>`}
+function barV(x,y0,y1,w,f,tt){const h=Math.abs(y0-y1);if(h<.5)return"";const r=Math.min(6,w/2,h);const d=y1<y0?`M${x} ${y0}V${y1+r}Q${x} ${y1} ${x+r} ${y1}H${x+w-r}Q${x+w} ${y1} ${x+w} ${y1+r}V${y0}Z`:`M${x} ${y0}V${y1-r}Q${x} ${y1} ${x+r} ${y1}H${x+w-r}Q${x+w} ${y1} ${x+w} ${y1-r}V${y0}Z`;return`<path d="${d}" fill="${f}"${tt?` data-tt="${esc(tt)}"`:""}/>`}
+function barH(x0,x1,y,h,f,tt){const w=Math.abs(x1-x0);if(w<.5)return"";const r=Math.min(6,h/2,w),x=Math.min(x0,x1),right=x1>=x0;const d=right?`M${x} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x}Z`:`M${x+w} ${y}H${x+r}Q${x} ${y} ${x} ${y+r}V${y+h-r}Q${x} ${y+h} ${x+r} ${y+h}H${x+w}Z`;return`<path d="${d}" fill="${f}"${tt?` data-tt="${esc(tt)}"`:""}/>`}
 // 그림 틀: 번호·제목 / 부제 / 범례(오른쪽) / 본문 / 출처
 function frame(o){const{W,H}=o;let lg="",lx=W-24;
  (o.legend||[]).slice().reverse().forEach(([k,c,l])=>{lx-=tw(l);lg+=TX(lx,33,l,{s:12.5,c:PAL.tx2});lx-=20;
@@ -162,10 +162,31 @@ function frame(o){const{W,H}=o;let lg="",lx=W-24;
  ${TX(24,34,o.title,{s:17,b:1,c:PAL.tx})}${TX(24,58,o.sub,{s:12.5,c:PAL.tx2})}${lg}${o.body}
  <line x1="24" x2="${W-24}" y1="${H-30}" y2="${H-30}" stroke="${PAL.grid}"/>${TX(24,H-11,"자료: "+o.src,{s:11,c:PAL.tx3})}${TX(W-24,H-11,"SE EPC 발전량 예측",{s:11,c:PAL.tx3,a:"end"})}</svg>`}
 
+
+// ---------- 화면용 차트 (공통 차트 SC116 · 12/11) — 정지 그림은 복사·PNG·인쇄용으로 숨겨 둠 ----------
+const SCq=()=>window.SC116;
+function lMonth(C){const S=SCq();if(!S)return"";const v=C.Em.map(x=>x/1000),R=C.I.src==="kma"&&!C.I.fb,nY=C.I.nY;
+ return S.card({title:"월별 예상 발전량 (1년차)",desc:`연간 ${F1(C.E/1000)} MWh · 일평균 발전시간 ${F2(C.hrs)} h · 이용률 ${PC(C.cf)} · 단위 MWh${R?` · 회색 눈금 = ${nY}개년 최소·최대`:""}`,
+  body:S.bar({labels:MN,h:300,series:[{label:"예상 발전량",color:"var(--scA)",values:v}],lines:R?[{label:nY+"개년 최대",color:"var(--text-dim)",tick:1,values:C.EmMax.map(x=>x/1000)},{label:nY+"개년 최소",color:"var(--text-dim)",tick:1,values:C.EmMin.map(x=>x/1000)}]:[],legend:R?undefined:false,fmt:x=>F1(x)+" MWh",
+  tipText:i=>`${MN[i]}\n예상 발전량 ${F1(v[i])} MWh\n일 발전시간 ${F2(C.Em[i]/DAYS[i]/Math.max(1,C.cap))} h${R?`\n${nY}개년 최소 ${F1(C.EmMin[i]/1000)} MWh\n${nY}개년 최대 ${F1(C.EmMax[i]/1000)} MWh`:""}\n수평면 일사 ${F2(C.I.H[i])} kWh/m²·일`})})}
+function lYears(C){const S=SCq();if(!S)return"";const yr=C.I.yr,mean=yr.reduce((a,x)=>a+x.tot,0)/yr.length,E=yr.map(x=>C.E*x.tot/mean/1000),p50=C.E/1000,p90=C.p90/1000,lo=Math.min(...E,p90),hi=Math.max(...E),pad=Math.max((hi-lo)*.35,p50*.02);
+ return S.card({title:"연도별 기상 조건에 따른 발전량",desc:`${yr[0].y}~${yr[yr.length-1].y}년 각 해의 ${C.I.src==="fleet"?"지역 실적":"일사"}를 같은 설비에 적용 · 연 편차 ±${(C.sd*100).toFixed(1)}% · 주황 = P50 ${F0(p50)} · 점선 = P90 ${F0(p90)} MWh`,
+  body:S.area({line:1,labels:yr.map(x=>String(x.y)),h:280,yMin:lo-pad,yMax:hi+pad,series:[{label:"연도별 발전량",color:"var(--scA)",sw:3.2,values:E}],lines:[{label:"P50",color:"var(--scT)",dash:false,values:E.map(()=>p50)},{label:"P90",color:"var(--text-dim)",values:E.map(()=>p90)}],fmt:x=>F1(x)+" MWh",
+  tipTitle:i=>yr[i].y+"년 조건",tipExtra:i=>"평균 대비 "+((yr[i].tot/mean-1)*100).toFixed(1)+"%"})})}
+function lLoss(C){const S=SCq();if(!S||!C._loss)return"";const st=C._loss.st;
+ return S.card({title:"발전량 손실 구성",desc:`종합 성능비(PR) ${PC(C.prT)} · 항목별 연간 증감 · 파랑 = 증가 · 빨강 = 손실 · 최종 발전량 ${F0(C._loss.cur/1000)} MWh`,
+  body:S.hbar({h:Math.max(200,st.length*40),items:st.map(([l,v,p])=>({label:l,value:Math.abs(v/1000),color:v>=0?"var(--scA)":"var(--scNeg)",txt:`${v>=0?"+":"−"}${F1(Math.abs(v/1000))} MWh${p!=null?" · "+p+"%":""}`,tip:`${l}\n증감 ${v>=0?"+":"-"}${F1(Math.abs(v/1000))} MWh${p!=null?"\n비율 "+p+"%":""}`}))})})}
+function lFleet(C,s){const S=SCq();if(!S)return"";const sd=sidoOf(s),E=EWP[sd],cap=Math.max(1,n(s.cap)),mh=C.Em.map((v,m)=>v/DAYS[m]/cap),fh=E.m,ya=fh.reduce((a,v,i)=>a+v*DAYS[i],0)/365.25,d=(C.hrs/ya-1)*100;
+ return S.card({title:sd+" 실제 발전소 대비 검증",desc:`이 설비 예측 ${F2(C.hrs)} h/일 vs ${sd} 평균 ${F2(ya)} h/일 (${d>=0?"+":""}${d.toFixed(1)}%) · 단위 h/일`,
+  body:S.bar({labels:MN,h:280,xfmt:l=>l.replace("월",""),series:[{label:"이 설비 예측",color:"var(--scA)",values:mh}],lines:[{label:sd+" 실적 평균",color:"var(--scT)",dash:false,values:fh}],fmt:x=>F2(x)+" h",tipExtra:i=>"차이 "+((mh[i]/fh[i]-1)*100).toFixed(1)+"%"}),foot:{text:"자료: "+EWPSRC}})}
+function lGen(C,s){const S=SCq();if(!S)return"";const R=C.rows;
+ return S.card({title:C.N+"년 연차별 발전량",desc:`누적 ${F0(C.gT/1000)} MWh · 열화 2년차 ${s.deg1}%, 이후 연 ${s.degY}% · 단위 MWh`,body:S.bar({labels:R.map(x=>x.y+"년차"),xfmt:l=>l.replace("년차",""),h:260,legend:false,series:[{label:"연간 발전량",color:"var(--scA)",values:R.map(x=>x.g/1000)}],fmt:x=>F1(x)+" MWh"})})}
+function lCash(C){const S=SCq();if(!S)return"";const R=[{y:0,cum:-C.capex},...C.rows];
+ return S.card({title:"누적 현금흐름",desc:`단위 억원 · 빨강 = 투자 회수 전${C.pb!=null?` · 세로선 = 투자 회수 ${F1(C.pb)}년`:""}`,body:S.bar({labels:R.map(x=>x.y+"년차"),xfmt:l=>l.replace("년차",""),h:260,legend:false,series:[{label:"누적 현금흐름",color:"var(--scA)",negColor:"var(--scNeg)",values:R.map(x=>x.cum/1e8)}],marks:C.pb!=null?[{at:C.pb+.5,label:"투자 회수 "+F1(C.pb)+"년"}]:[],fmt:x=>F2(x)+"억"})})}
 function fMonth(C,no,src){const W=1200,H=430,pl=70,pr=28,T=88,B=H-64,v=C.Em.map(x=>x/1000),R=C.I.src==="kma"&&!C.I.fb,vx=R?C.EmMax.map(x=>x/1000):v;
  const ts=tickList(0,Math.max(...vx)*1.1,5),top=ts[ts.length-1],y=t=>T+(B-T)*(1-t/top),bw=(W-pl-pr)/12,imx=v.indexOf(Math.max(...v)),imn=v.indexOf(Math.min(...v));let g=yAxis(pl,W-pr,y,ts,F0);
- v.forEach((h,i)=>{const w=Math.min(54,bw*.55),x=pl+bw*i+(bw-w)/2,cx=x+w/2;g+=barV(x,y(0),y(h),w,PAL.s1,`${MN[i]} 예상 발전량\n${F1(h)} MWh · 일 ${F2(C.Em[i]/DAYS[i]/Math.max(1,C.cap))} h${R?`\n${C.I.nY}개년 범위 ${F1(C.EmMin[i]/1000)} ~ ${F1(C.EmMax[i]/1000)} MWh`:""}\n수평면 일사 ${F2(C.I.H[i])} kWh/m²·일`);
-  if(R){const a=y(C.EmMax[i]/1000),b=y(C.EmMin[i]/1000);g+=`<g stroke="${PAL.tx}" stroke-width="1.4"><line x1="${cx}" x2="${cx}" y1="${a}" y2="${b}"/><line x1="${cx-6}" x2="${cx+6}" y1="${a}" y2="${a}"/><line x1="${cx-6}" x2="${cx+6}" y1="${b}" y2="${b}"/></g>`}
+ v.forEach((h,i)=>{const w=Math.min(64,bw*.62),x=pl+bw*i+(bw-w)/2,cx=x+w/2;g+=barV(x,y(0),y(h),w,PAL.s1,`${MN[i]} 예상 발전량\n${F1(h)} MWh · 일 ${F2(C.Em[i]/DAYS[i]/Math.max(1,C.cap))} h${R?`\n${C.I.nY}개년 범위 ${F1(C.EmMin[i]/1000)} ~ ${F1(C.EmMax[i]/1000)} MWh`:""}\n수평면 일사 ${F2(C.I.H[i])} kWh/m²·일`);
+  if(R){const a=y(C.EmMax[i]/1000),b=y(C.EmMin[i]/1000);g+=`<g stroke="${PAL.tx2}" stroke-width="1.6" stroke-linecap="round"><line x1="${cx}" x2="${cx}" y1="${a}" y2="${b}"/><line x1="${cx-6}" x2="${cx+6}" y1="${a}" y2="${a}"/><line x1="${cx-6}" x2="${cx+6}" y1="${b}" y2="${b}"/></g>`}
   if(i===imx||i===imn)g+=TX(cx,(R?Math.min(y(h),y(C.EmMax[i]/1000)):y(h))-9,F1(h),{s:13,b:1,c:PAL.tx,a:"middle"});
   g+=TX(cx,B+22,MN[i],{s:12.5,a:"middle"})});
  g+=TX(pl,T-12,"MWh",{s:11.5,c:PAL.tx3});
@@ -173,7 +194,7 @@ function fMonth(C,no,src){const W=1200,H=430,pl=70,pr=28,T=88,B=H-64,v=C.Em.map(
 function fYears(C,no,src){const yr=C.I.yr,W=760,H=420,pl=64,pr=112,T=88,B=H-64,mean=yr.reduce((a,x)=>a+x.tot,0)/yr.length,E=yr.map(x=>C.E*x.tot/mean/1000),p50=C.E/1000,p90=C.p90/1000;
  const mn=Math.min(...E,p90),mx=Math.max(...E),pad=Math.max((mx-mn)*.35,p50*.02),ts=tickList(mn-pad,mx+pad,4),lo=ts[0],hi=ts[ts.length-1],y=t=>T+(B-T)*(1-(t-lo)/(hi-lo)),bw=(W-pl-pr)/yr.length;let g=yAxis(pl,W-pr,y,ts,F0);
  const im=E.indexOf(mx),il=E.indexOf(Math.min(...E));
- g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(p50)}" y2="${y(p50)}" stroke="${PAL.s2}" stroke-width="2"/>`+TX(W-pr+8,y(p50)+4,`P50 ${F0(p50)}`,{s:12,b:1,c:PAL.tx})+`<line x1="${pl}" x2="${W-pr}" y1="${y(p90)}" y2="${y(p90)}" stroke="${PAL.tx2}" stroke-width="1.6" stroke-dasharray="5 4"/>`+TX(W-pr+8,y(p90)+4,`P90 ${F0(p90)}`,{s:12,b:1,c:PAL.tx2});
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(p50)}" y2="${y(p50)}" stroke="${PAL.s2}" stroke-width="3"/>`+TX(W-pr+8,y(p50)+4,`P50 ${F0(p50)}`,{s:12,b:1,c:PAL.tx})+`<line x1="${pl}" x2="${W-pr}" y1="${y(p90)}" y2="${y(p90)}" stroke="${PAL.tx2}" stroke-width="2.2" stroke-dasharray="6 4"/>`+TX(W-pr+8,y(p90)+4,`P90 ${F0(p90)}`,{s:12,b:1,c:PAL.tx2});
  yr.forEach((x,i)=>{const cx=pl+bw*i+bw/2;g+=`<line x1="${cx}" x2="${cx}" y1="${y(p50)}" y2="${y(E[i])}" stroke="${PAL.mute}" stroke-width="1.5"/><circle cx="${cx}" cy="${y(E[i])}" r="6.5" fill="${PAL.s1}" stroke="#fff" stroke-width="2" data-tt="${x.y}년 조건\n${F1(E[i])} MWh (평균 대비 ${((x.tot/mean-1)*100).toFixed(1)}%)"/>`;
   if(i===im||i===il)g+=TX(cx,y(E[i])+(i===im?-14:22),F0(E[i]),{s:12,b:1,c:PAL.tx,a:"middle"});g+=TX(cx,B+22,String(x.y),{s:12,a:"middle"})});
  g+=TX(pl,T-12,"MWh",{s:11.5,c:PAL.tx3});
@@ -184,20 +205,20 @@ function fLoss(C,s,no,src){const cap=n(s.cap),st=[["경사면 보정",(C.POAy-C.
  ts.forEach(v=>{g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T-6}" y2="${B}" stroke="${v===0?PAL.axis:PAL.grid}"/>`+TX(x(v),B+16,(v>0?"+":"")+F0(v),{s:11.5,a:"middle"})});
  st.forEach(([l,v,p],i)=>{const yy=T+rh*i,h=Math.min(20,rh*.62),by=yy+(rh-h)/2,val=v/1000;g+=TX(pl-12,by+h/2+4,l,{s:12.5,c:PAL.tx,a:"end"})+barH(x(0),x(val),by,h,v>=0?PAL.s1:PAL.neg,`${l}\n${val>=0?"+":""}${F1(val)} MWh${p!=null?` (${p}%)`:""}`)+TX(W-pr+12,by+h/2+4,`${val>=0?"+":""}${F1(val)} MWh${p!=null?` · ${p}%`:""}`,{s:12,c:PAL.tx2})});
  g+=TX(24,82,`수평면 ${F0(C.Hy*cap/1000)} → 경사면 ${F0(C.POAy*cap/1000)} → 발전량 ${F0(cur/1000)} MWh`,{s:12.5,b:1,c:PAL.tx});
- return frame({W,H,no,title:"발전량 손실 구성",sub:`종합 성능비(PR) ${PC(C.prT)} · 항목별 연간 증감 (MWh)`,legend:[["bar",PAL.s1,"증가"],["bar",PAL.neg,"손실"]],src,body:g})}
+ C._loss={st,cur};return frame({W,H,no,title:"발전량 손실 구성",sub:`종합 성능비(PR) ${PC(C.prT)} · 항목별 연간 증감 (MWh)`,legend:[["bar",PAL.s1,"증가"],["bar",PAL.neg,"손실"]],src,body:g})}
 function fFleet(C,s,no){const sd=sidoOf(s),E=EWP[sd],cap=Math.max(1,n(s.cap)),mh=C.Em.map((v,m)=>v/DAYS[m]/cap),fh=E.m,W=760,H=420,pl=56,pr=28,T=88,B=H-64;
  const ts=tickList(0,Math.max(...mh,...fh)*1.12,4),top=ts[ts.length-1],y=v=>T+(B-T)*(1-v/top),bw=(W-pl-pr)/12;let g=yAxis(pl,W-pr,y,ts,v=>F1(v));
- mh.forEach((v,i)=>{const w=Math.min(30,bw*.56),x=pl+bw*i+(bw-w)/2;g+=barV(x,y(0),y(v),w,PAL.s1,`${MN[i]}\n이 설비 예측 ${F2(v)} h/일\n${sd} 실적 ${F2(fh[i])} h/일 (${((v/fh[i]-1)*100).toFixed(1)}%)`)+TX(x+w/2,B+22,String(i+1),{s:12,a:"middle"})});
- const pts=fh.map((v,i)=>[pl+bw*i+bw/2,y(v)]);g+=`<path d="${pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")}" fill="none" stroke="${PAL.s2}" stroke-width="2.5"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="${PAL.s2}" stroke-width="2.2"/>`).join("");
+ mh.forEach((v,i)=>{const w=Math.min(36,bw*.62),x=pl+bw*i+(bw-w)/2;g+=barV(x,y(0),y(v),w,PAL.s1,`${MN[i]}\n이 설비 예측 ${F2(v)} h/일\n${sd} 실적 ${F2(fh[i])} h/일 (${((v/fh[i]-1)*100).toFixed(1)}%)`)+TX(x+w/2,B+22,String(i+1),{s:12,a:"middle"})});
+ const pts=fh.map((v,i)=>[pl+bw*i+bw/2,y(v)]);g+=`<path d="${pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")}" fill="none" stroke="${PAL.s2}" stroke-width="3.2" stroke-linejoin="round"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#fff" stroke="${PAL.s2}" stroke-width="2.6"/>`).join("");
  const ya=fh.reduce((a,v,i)=>a+v*DAYS[i],0)/365.25,d=(C.hrs/ya-1)*100;g+=TX(pl,T-12,"h/일",{s:11.5,c:PAL.tx3});
  return frame({W,H,no,title:`${sd} 실제 발전소 대비 검증`,sub:`이 설비 예측 ${F2(C.hrs)} h/일 vs ${sd} 평균 ${F2(ya)} h/일 (${d>=0?"+":""}${d.toFixed(1)}%)`,legend:[["bar",PAL.s1,"이 설비 예측"],["line",PAL.s2,`${sd} 실적 평균`]],src:EWPSRC,body:g})}
 function fGen20(C,s,no,src){const R=C.rows,W=760,H=420,pl=64,pr=28,T=88,B=H-64,v=R.map(x=>x.g/1000),ts=tickList(0,Math.max(...v)*1.12,4),top=ts[ts.length-1],y=t=>T+(B-T)*(1-t/top),bw=(W-pl-pr)/R.length;let g=yAxis(pl,W-pr,y,ts,F0);
- R.forEach((x,i)=>{const w=Math.min(22,bw*.62),bx=pl+bw*i+(bw-w)/2;g+=barV(bx,y(0),y(v[i]),w,PAL.s1,`${x.y}년차\n${F1(v[i])} MWh`);if(i===0||i===R.length-1)g+=TX(bx+w/2,y(v[i])-9,F0(v[i]),{s:12,b:1,c:PAL.tx,a:"middle"});if(x.y===1||x.y%5===0)g+=TX(bx+w/2,B+22,String(x.y),{s:12,a:"middle"})});
+ R.forEach((x,i)=>{const w=Math.min(26,bw*.7),bx=pl+bw*i+(bw-w)/2;g+=barV(bx,y(0),y(v[i]),w,PAL.s1,`${x.y}년차\n${F1(v[i])} MWh`);if(i===0||i===R.length-1)g+=TX(bx+w/2,y(v[i])-9,F0(v[i]),{s:12,b:1,c:PAL.tx,a:"middle"});if(x.y===1||x.y%5===0)g+=TX(bx+w/2,B+22,String(x.y),{s:12,a:"middle"})});
  g+=TX(pl,T-12,"MWh",{s:11.5,c:PAL.tx3});
  return frame({W,H,no,title:`${C.N}년 연차별 발전량`,sub:`누적 ${F0(C.gT/1000)} MWh · 열화 2년차 ${s.deg1}%, 이후 연 ${s.degY}%`,legend:[["bar",PAL.s1,"연간 발전량"]],src,body:g})}
 function fCash(C,s,no,src){const R=[{y:0,cum:-C.capex},...C.rows],W=760,H=420,pl=64,pr=28,T=88,B=H-64,v=R.map(x=>x.cum/1e8),ts=tickList(Math.min(0,...v),Math.max(0,...v),5),lo=ts[0],hi=ts[ts.length-1],y=t=>T+(B-T)*(1-(t-lo)/(hi-lo)),bw=(W-pl-pr)/R.length;let g=yAxis(pl,W-pr,y,ts,t=>F1(t));
- R.forEach((x,i)=>{const w=Math.min(20,bw*.62),bx=pl+bw*i+(bw-w)/2;g+=barV(bx,y(0),y(v[i]),w,v[i]<0?PAL.neg:PAL.s1,`${x.y}년차 누적 현금흐름\n${F2(v[i])}억원`);if(i===0||i===R.length-1)g+=TX(bx+w/2,v[i]<0?y(v[i])+18:y(v[i])-9,F1(v[i]),{s:12,b:1,c:PAL.tx,a:"middle"});if(x.y%5===0)g+=TX(bx+w/2,B+22,String(x.y),{s:12,a:"middle"})});
- if(C.pb!=null){const px=pl+bw*(C.pb+0.5);g+=`<line x1="${px}" x2="${px}" y1="${T-4}" y2="${B}" stroke="${PAL.s2}" stroke-width="1.8" stroke-dasharray="5 4"/>`+TX(px+6,T+10,`투자 회수 ${F1(C.pb)}년`,{s:12.5,b:1,c:PAL.s2})}
+ R.forEach((x,i)=>{const w=Math.min(24,bw*.7),bx=pl+bw*i+(bw-w)/2;g+=barV(bx,y(0),y(v[i]),w,v[i]<0?PAL.neg:PAL.s1,`${x.y}년차 누적 현금흐름\n${F2(v[i])}억원`);if(i===0||i===R.length-1)g+=TX(bx+w/2,v[i]<0?y(v[i])+18:y(v[i])-9,F1(v[i]),{s:12,b:1,c:PAL.tx,a:"middle"});if(x.y%5===0)g+=TX(bx+w/2,B+22,String(x.y),{s:12,a:"middle"})});
+ if(C.pb!=null){const px=pl+bw*(C.pb+0.5);g+=`<line x1="${px}" x2="${px}" y1="${T-4}" y2="${B}" stroke="${PAL.s2}" stroke-width="2.6" stroke-dasharray="6 4"/>`+TX(px+6,T+10,`투자 회수 ${F1(C.pb)}년`,{s:12.5,b:1,c:PAL.s2})}
  g+=TX(pl,T-12,"억원",{s:11.5,c:PAL.tx3});
  return frame({W,H,no,title:"누적 현금흐름",sub:`투자비 ${F1(C.capex/1e8)}억원 · ${C.N}년 누적 ${F1(v[v.length-1])}억원 · 세전`,legend:[["bar",PAL.neg,"회수 전"],["bar",PAL.s1,"회수 후"]],src,body:g})}
 
@@ -224,7 +245,7 @@ function tLife(C){const S=k=>C.rows.reduce((a,x)=>a+x[k],0);return`<thead><tr><t
  <tr class="tot"><td>합계</td><td>${F1(C.gT/1000)}</td><td>${BM(C.revT)}</td><td>${BM(S("om"))}</td><td>${BM(S("ins")+S("rent"))}</td><td>${BM(S("inv"))}</td><td>${BM(S("net"))}</td>${C.loan?`<td>${BM(S("debt"))}</td>`:""}<td>${BM(C.rows[C.rows.length-1].cum)}</td></tr></tbody>`}
 
 // ---------- 보고서 지면 ----------
-function figW(id,svg){return`<figure class="gp-fig" id="gsf-${id}">${svg}<div class="gp-tool"><button class="gp-btn" onclick="gs116Img('${id}')">그림 복사</button><button class="gp-btn" onclick="gs116Img('${id}',1)">PNG 저장</button></div></figure>`}
+function figW(id,svg,live){return`<figure class="gp-fig${live?" lv":""}" id="gsf-${id}">${live?`<div class="gp-live">${live}</div><div class="gp-static">${svg}</div>`:svg}<div class="gp-tool"><button class="gp-btn" onclick="gs116Img('${id}')">그림 복사</button><button class="gp-btn" onclick="gs116Img('${id}',1)">PNG 저장</button></div></figure>`}
 function paper(s,C){let fn=0,tn=0,sn=0;const F=()=>++fn,T=()=>++tn,S=()=>++sn;const nm=stnOf(s.stn)[1],tnm=(TYPES.find(t=>t[0]===s.type)||TYPES[0])[1],rv=(REVS.find(r=>r[0]===s.rev)||[])[1],sd=sidoOf(s);
  const wx=C.I.src==="kma"&&!C.I.fb?`기상청 ASOS ${nm} 관측소 ${C.I.y0}~${C.I.y1} (${C.I.nY}개년)${C.I.drop&&C.I.drop.length?` · 이상값 ${C.I.drop.join("·")} 제외`:""}`:C.I.src==="manual"?`직접 입력 (일 ${F2(n(s.manH))} kWh/m²)`:C.I.src==="fleet"?`동서발전 ${sd} 실적 발전시간 ${C.I.y0}~${C.I.y1}`:`동서발전 ${sd} 일사 실측 ${C.I.y0}~${C.I.y1}`;
  const src=C.I.src==="kma"&&!C.I.fb?`기상청 ASOS ${nm} 관측소 일사량 (${C.I.y0}~${C.I.y1}), SE EPC 분석`:C.I.src==="manual"?"직접 입력 일사량, SE EPC 분석":`${EWPSRC}, SE EPC 분석`;
@@ -236,10 +257,10 @@ function paper(s,C){let fn=0,tn=0,sn=0;const F=()=>++fn,T=()=>++tn,S=()=>++sn;co
   <div class="gp-meta">${[s.client,`${n(s.cap).toLocaleString("ko-KR",{maximumFractionDigits:2})} kWp`,tnm,C.I.src==="kma"&&!C.I.fb?`${nm} 관측소`:`${sd} 지역`,today].filter(Boolean).map(esc).join('<i>·</i>')}</div>
   <div class="gp-ks">${kp("연간 발전량 (1년차)",F0(C.E/1000),"MWh",C.sd?`P90 ${F0(C.p90/1000)} MWh`:"&nbsp;")}${kp("일평균 발전시간",F2(C.hrs),"h",`이용률 ${PC(C.cf)}`)}${kp(`${C.N}년 누적 ${s.rev==="self"?"절감·수익":"수익"}`,F1(C.revT/1e8),"억원",`${rv} 기준`)}${kp("사업 IRR · 투자 회수",isFinite(C.pIrr)?(C.pIrr*100).toFixed(1)+"%":"-",C.pb!=null?` · ${F1(C.pb)}년`:"",`투자비 ${F1(C.capex/1e8)}억원`)}</div></div>
  <section><h3>${S()}. 분석 개요</h3>${tbl("o",T(),"발전량 산출 조건 및 결과 요약","",tOverview(s,C,wx),src.replace(", SE EPC 분석","")+" · "+esrc,"kv")}</section>
- <section><h3>${S()}. 일사 자원 및 예상 발전량</h3>${figW("m",fMonth(C,F(),src))}${tbl("m",T(),"월별 일사량 및 예상 발전량","",tMonth(C,s),src)}
-  <div class="gp-2">${hasY?figW("y",fYears(C,F(),src)):""}${C.I.src!=="fleet"?figW("l",fLoss(C,s,F(),src)):""}</div></section>
- ${hasF?`<section><h3>${S()}. 지역 실측 검증</h3><div class="gp-2">${figW("f",fFleet(C,s,F()))}<div class="gp-note"><b>검증 방법</b><p>한국동서발전이 공개한 ${sd} 지역 태양광 발전소의 2020~2024년 실제 발전량을 설비용량으로 나눈 월별 평균 발전시간과, 본 설비의 예측 발전시간을 비교함.</p><p>${(()=>{const E=EWP[sd],ya=E.m.reduce((a,v,i)=>a+v*DAYS[i],0)/365.25,d=(C.hrs/ya-1)*100;return`본 설비 예측은 지역 평균 대비 <b>${d>=0?"+":""}${d.toFixed(1)}%</b>로, ${Math.abs(d)<=5?"지역 실적 범위 안에 있어 예측의 타당성이 확인됨.":Math.abs(d)<=10?"설치 조건(경사·방위·유형) 차이를 감안하면 타당한 수준임.":"차이가 커서 경사·방위·손실 가정을 재검토할 필요가 있음."}`})()}</p><p class="gp-src">지역 평균에는 지상·지붕·수상 등 다양한 설치 형태가 섞여 있어, 경사가 낮은 지붕형은 여름에 높고 겨울에 낮게 나오는 경향이 있음.</p></div></div></section>`:""}
- <section><h3>${S()}. ${C.N}년 발전량 및 경제성</h3><div class="gp-2">${figW("g",fGen20(C,s,F(),src))}${figW("c",fCash(C,s,F(),esrc))}</div>
+ <section><h3>${S()}. 일사 자원 및 예상 발전량</h3>${figW("m",fMonth(C,F(),src),lMonth(C))}${tbl("m",T(),"월별 일사량 및 예상 발전량","",tMonth(C,s),src)}
+  <div class="gp-2">${hasY?figW("y",fYears(C,F(),src),lYears(C)):""}${C.I.src!=="fleet"?figW("l",fLoss(C,s,F(),src),lLoss(C)):""}</div></section>
+ ${hasF?`<section><h3>${S()}. 지역 실측 검증</h3><div class="gp-2">${figW("f",fFleet(C,s,F()),lFleet(C,s))}<div class="gp-note"><b>검증 방법</b><p>한국동서발전이 공개한 ${sd} 지역 태양광 발전소의 2020~2024년 실제 발전량을 설비용량으로 나눈 월별 평균 발전시간과, 본 설비의 예측 발전시간을 비교함.</p><p>${(()=>{const E=EWP[sd],ya=E.m.reduce((a,v,i)=>a+v*DAYS[i],0)/365.25,d=(C.hrs/ya-1)*100;return`본 설비 예측은 지역 평균 대비 <b>${d>=0?"+":""}${d.toFixed(1)}%</b>로, ${Math.abs(d)<=5?"지역 실적 범위 안에 있어 예측의 타당성이 확인됨.":Math.abs(d)<=10?"설치 조건(경사·방위·유형) 차이를 감안하면 타당한 수준임.":"차이가 커서 경사·방위·손실 가정을 재검토할 필요가 있음."}`})()}</p><p class="gp-src">지역 평균에는 지상·지붕·수상 등 다양한 설치 형태가 섞여 있어, 경사가 낮은 지붕형은 여름에 높고 겨울에 낮게 나오는 경향이 있음.</p></div></div></section>`:""}
+ <section><h3>${S()}. ${C.N}년 발전량 및 경제성</h3><div class="gp-2">${figW("g",fGen20(C,s,F(),src),lGen(C,s))}${figW("c",fCash(C,s,F(),esrc),lCash(C))}</div>
   ${tbl("r",T(),"수익 모델별 경제성 비교","",tModels(s),esrc+" · 같은 발전량 적용")}${tbl("c",T(),`연차별 발전량 및 현금흐름`,"백만원 (발전량 MWh)",tLife(C),esrc)}</section>
  <section><h3>${S()}. 종합 의견 <button class="gp-btn" onclick="gs116CopyTxt()">문안 복사</button></h3><ul class="gp-sum" id="gs116sum">${summary(s,C).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>
  <div class="gp-foot">근거: 기상청 ASOS 일사량(공공데이터포털) · ${EWPSRC} · ${C.TR?"경사면 일사·온도 손실은 기상청 시간자료로 계산(Erbs 직산 분리·등방성 경사면 모델, 지면 반사율 0.2)":"경사면 보정은 국내 월별 경사면/수평면 비를 쓴 간이 모델"} · ${C.CV&&gv(s,"cal","med")!=="custom"?"실측 보정: "+CALSRC+" · ":""}정밀 설계값(PVsyst 등)을 대신하지 않음 · SMP·REC 기본값 = 2026년 11월 육지 평균 · 전력 배출계수 0.4173 tCO₂/MWh(2023년, 2025.12 공표) · 세전 기준</div></div>`}
@@ -333,35 +354,35 @@ const GPCSS=`
 .gp .gp-t th{background:#0b2f5e!important;color:#fff!important;border:1px solid #0b2f5e!important}
 .gp .gp-t.kv td{text-align:left!important}.gp .gp-t td{text-align:right}.gp .gp-t td:first-child,.gp .gp-t td.l{text-align:left!important}.gp .gp-t:not(.kv) td:not(:first-child):not(.l){text-align:right!important}
 .gp .gp-t.kv th{background:#f3f6fa!important;color:#1b2430!important;border-color:#d5dce6!important}
-.gp .gp-t tr.tot td{background:#eef3f9!important}.gp .gp-t tr.sel td{background:#fdf1e9!important}.gp .gp-t tr.ref td{background:#fafbfd!important;color:#5b6576!important}.gp .gp-t tr.z td{color:#5b6576!important}.gp .gp-t td.neg{color:#c83a3a!important}
+.gp .gp-t tr.tot td{background:#eef3f9!important}.gp .gp-t tr.sel td{background:#fdf1e9!important}.gp .gp-t tr.ref td{background:#fafbfd!important;color:#5b6576!important}.gp .gp-t tr.z td{color:#5b6576!important}.gp .gp-t td.neg{color:#dc2626!important}
 .gp .gp-t tr:hover td{filter:none}
 .gp h2,.gp h3{color:#0b2f5e!important}
 .gp{background:#fff;color:#1b2430;border:1px solid #dfe5ee;border-radius:16px;padding:40px 44px 32px;font-family:Pretendard,'Malgun Gothic','맑은 고딕',sans-serif;box-shadow:0 10px 30px rgba(15,23,42,.10);color-scheme:light}
 .gp *{box-sizing:border-box}
 .gp-head{border-bottom:2px solid #0b2f5e;padding-bottom:24px}
-.gp-kick{font-size:13px;font-weight:700;color:#1d4f91;letter-spacing:.04em}
+.gp-kick{font-size:13px;font-weight:700;color:#2563eb;letter-spacing:.04em}
 .gp h2{font-size:27px;font-weight:800;letter-spacing:-.02em;margin:6px 0 8px;color:#0b2f5e}
 .gp-meta{font-size:14px;color:#5b6576;display:flex;flex-wrap:wrap;gap:4px 0}.gp-meta i{font-style:normal;margin:0 10px;color:#b8c2d0}
 .gp-ks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
-.gp-k{background:#f3f6fa;border-radius:12px;padding:16px 18px;border-top:3px solid #1d4f91}
+.gp-k{background:#f3f6fa;border-radius:12px;padding:16px 18px;border-top:3px solid #2563eb}
 .gp-k span{display:block;font-size:13px;font-weight:700;color:#5b6576}.gp-k b{display:block;font-size:30px;font-weight:800;color:#0b2f5e;letter-spacing:-.02em;margin-top:6px}.gp-k b small{font-size:14px;font-weight:700;color:#5b6576;margin-left:4px}.gp-k em{display:block;font-style:normal;font-size:12.5px;color:#5b6576;margin-top:2px}
 .gp section{margin-top:36px}
 .gp h3{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;color:#0b2f5e;margin:0 0 16px;padding-left:12px;border-left:4px solid #0b2f5e}
 .gp h3 .gp-btn{margin-left:auto}
 .gp-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-.gp-fig{margin:0 0 18px;position:relative;border:1px solid #e3e8ef;border-radius:12px;overflow:hidden;background:#fff}
+.gp-fig{margin:0 0 18px;position:relative;border:1px solid #e3e8ef;border-radius:12px;overflow:hidden;background:#fff}.gp-fig.lv{border:0;background:none;overflow:visible}.gp-fig.lv .gp-static{display:none}.gp-fig.lv .gp-tool{top:14px;right:14px}@media print{.gp-fig.lv .gp-live{display:none}.gp-fig.lv .gp-static{display:block}}
 .gp-svg{display:block;width:100%;height:auto}.gp-svg [data-tt]{cursor:default}.gp-svg [data-tt]:hover{opacity:.82}
 .gp-tool{position:absolute;right:12px;bottom:6px;display:flex;gap:6px;opacity:0;transition:opacity .15s}.gp-fig:hover .gp-tool{opacity:1}
-.gp-btn{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:#1d4f91;background:#fff;border:1px solid #c9d4e3;border-radius:7px;padding:4px 10px;line-height:1.4}.gp-btn:hover{background:#eef3f9}
+.gp-btn{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:#2563eb;background:#fff;border:1px solid #c9d4e3;border-radius:7px;padding:4px 10px;line-height:1.4}.gp-btn:hover{background:#eef3f9}
 .gp-tb{margin:0 0 22px}
 .gp-cap{display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:14.5px}.gp-cap b{color:#1b2430;font-weight:800}.gp-cap span{margin-left:auto;font-size:12.5px;color:#5b6576}
 .gp-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .gp-t th{background:#0b2f5e;color:#fff;font-weight:700;padding:9px 8px;border:1px solid #0b2f5e;white-space:nowrap;text-align:center}
 .gp-t td{padding:8px 10px;border:1px solid #d5dce6;text-align:right;white-space:nowrap;color:#1b2430}
 .gp-t td:first-child,.gp-t td.l{text-align:left}.gp-t td:first-child{font-weight:700}
-.gp-t tr.tot td{background:#eef3f9;font-weight:800}.gp-t tr.sel td{background:#fdf1e9;font-weight:700}.gp-t tr.ref td{color:#5b6576;background:#fafbfd}.gp-t tr.z td{color:#5b6576}.gp-t td.neg{color:#c83a3a}
+.gp-t tr.tot td{background:#eef3f9;font-weight:800}.gp-t tr.sel td{background:#fdf1e9;font-weight:700}.gp-t tr.ref td{color:#5b6576;background:#fafbfd}.gp-t tr.z td{color:#5b6576}.gp-t td.neg{color:#dc2626}
 .gp-t.kv th{background:#f3f6fa;color:#1b2430;border-color:#d5dce6;text-align:left;width:16%;font-weight:700}.gp-t.kv td{text-align:left;font-weight:500;width:34%}.gp-t.kv td:first-child{font-weight:500}
-.gp-t td.bar{min-width:170px}.gp .gp-mb{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#1d4f91 var(--w),#e6eaf0 var(--w));margin-right:10px;vertical-align:middle}
+.gp-t td.bar{min-width:170px}.gp .gp-mb{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#2563eb var(--w),#e6eaf0 var(--w));margin-right:10px;vertical-align:middle}
 .gp-src{font-size:12px;color:#8a94a6;margin-top:7px}
 .gp-note{border:1px solid #e3e8ef;border-radius:12px;padding:20px 22px;font-size:14px;line-height:1.75;color:#1b2430;background:#fafbfd}.gp-note b{color:#0b2f5e}.gp-note p{margin:8px 0 0}
 .gp-sum{margin:0;padding-left:20px}.gp-sum li{font-size:14.5px;line-height:1.85;color:#1b2430;margin-bottom:4px}
@@ -371,12 +392,12 @@ const GPCSS=`
 `;
 // 어두운 테마: 화면의 보고서 지면만 어둡게 (PNG·표 복사·인쇄는 원래 흰 바탕 그대로 — CSS가 따라가지 않음)
 // 그림 색 = 어두운 바탕용으로 다시 검사한 남청 #6b9be0 / 주황 #e5773a
-const GPDARK=(()=>{const D="[data-theme=dark] .gp",S=D+" .gp-svg ";const m=[["#ffffff","#111a2b"],["#fff","#111a2b"],["#1d4f91","#6b9be0"],["#e0601c","#e5773a"],["#c83a3a","#e86a6a"],["#b8c2d0","#41516b"],["#3d4a5c","#a3b3ca"],["#e6eaf0","#24324c"],["#9aa5b4","#4a5d82"],["#1b2430","#e5ecf6"],["#5b6576","#a3b3ca"],["#8a94a6","#6b7b94"]];
+const GPDARK=(()=>{const D="[data-theme=dark] .gp",S=D+" .gp-svg ";const m=[["#ffffff","#111a2b"],["#fff","#111a2b"],["#2563eb","#5b9cf6"],["#d97706","#e0a23a"],["#dc2626","#ef6b6b"],["#cbd5e1","#3b4a66"],["#334155","#a3b3ca"],["#edf0f5","#1e2a40"],["#c3cad6","#3b4a66"],["#0f172a","#e5ecf6"],["#475569","#a3b3ca"],["#94a3b8","#6b7b94"]];
  return m.map(([a,b])=>`${S}[fill="${a}"]{fill:${b}}${S}[stroke="${a}"]{stroke:${b}}`).join("")+`
 ${D}{background:var(--card);color:var(--text);border-color:var(--line);box-shadow:none;color-scheme:dark}
 ${D}-head{border-bottom-color:#6b9be0}${D} .gp-kick{color:#7aa7ff}${D} h2,${D} h3{color:var(--text)!important}${D} h3{border-left-color:#6b9be0}${D} .gp-meta{color:var(--sub)}
 ${D} .gp-k{background:var(--th);border-top-color:#6b9be0}${D} .gp-k span,${D} .gp-k em,${D} .gp-k b small{color:var(--sub)}${D} .gp-k b{color:var(--text)}
-${D} .gp-fig{border-color:var(--line);background:#111a2b}${D} .gp-btn{background:var(--card);color:#7aa7ff;border-color:var(--line)}${D} .gp-btn:hover{background:var(--hover)}
+${D} .gp-fig{border-color:var(--line);background:#111a2b}${D} .gp-fig.lv{background:none}${D} .gp-btn{background:var(--card);color:#7aa7ff;border-color:var(--line)}${D} .gp-btn:hover{background:var(--hover)}
 ${D} .gp-cap b{color:var(--text)}${D} .gp-cap span,${D} .gp-src,${D} .gp-foot{color:var(--muted)}${D} .gp-foot{border-top-color:var(--line)}
 ${D} table.gp-t{background:var(--card)!important}${D} .gp-t td{background:var(--card)!important;color:var(--text)!important;border-color:var(--line)!important}
 ${D} .gp-t th{background:#17284a!important;color:#e5ecf6!important;border-color:#24324c!important}${D} .gp-t.kv th{background:var(--th)!important;color:var(--sub)!important;border-color:var(--line)!important}
@@ -386,8 +407,8 @@ ${D} .gp-note{background:var(--th);border-color:var(--line);color:var(--text)}${
 // ---------- 복사 · 내보내기 ----------
 function svgPng(svgEl,scale){return new Promise((ok,no)=>{const c=svgEl.cloneNode(true),vb=svgEl.viewBox.baseVal,W=vb.width,H=vb.height;c.setAttribute("width",W);c.setAttribute("height",H);c.querySelectorAll("[data-tt]").forEach(e=>e.removeAttribute("data-tt"));
  const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(c)),img=new Image();img.onload=()=>{const cv=document.createElement("canvas");cv.width=W*scale;cv.height=H*scale;const x=cv.getContext("2d");x.scale(scale,scale);x.drawImage(img,0,0);cv.toBlob(b=>b?ok(b):no(new Error("이미지 변환 실패")),"image/png")};img.onerror=()=>no(new Error("이미지 변환 실패"));img.src=url})}
-function figTitle(id){const t=document.querySelector(`#gsf-${id} svg text`);return t?t.textContent.replace(/^그림 \d+\.\s*/,""):"그림"}
-window.gs116Img=async(id,dl)=>{const sv=document.querySelector(`#gsf-${id} svg`);if(!sv)return;try{const b=await svgPng(sv,2.5);
+function figTitle(id){const t=document.querySelector(`#gsf-${id} svg.gp-svg text`);return t?t.textContent.replace(/^그림 \d+\.\s*/,""):"그림"}
+window.gs116Img=async(id,dl)=>{const sv=document.querySelector(`#gsf-${id} svg.gp-svg`);if(!sv)return;try{const b=await svgPng(sv,2.5);
  if(!dl&&navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);toast("그림을 복사했습니다 — 한글·워드·PPT에 붙여넣기");return}catch(e){}}
  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`${(sim()||{}).name||"발전량"}_${figTitle(id)}.png`.replace(/[\\/:*?"<>|]/g,"");document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);if(!dl)toast("클립보드 복사가 막혀 PNG로 저장했습니다")}catch(e){toast(e.message)}};
 // 표 복사: 제안서 표 서식(남색 머리·회색 선·합계 음영)을 칸마다 직접 넣음 → 한글·워드·엑셀에서 모양 유지
@@ -449,7 +470,7 @@ const st=document.createElement("style");st.id="gsim116-css";st.textContent=`
 .gs-op b.gs-def{display:inline;font-size:11px;color:var(--accent);margin:0 0 0 6px}.gs-op b{display:block;font-size:13.5px;color:var(--text);margin-bottom:3px}.gs-op span{display:block;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
 .gs-ost{font-size:12.5px;color:var(--text-dim);line-height:1.6;margin:4px 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.gs-ost .ok{color:var(--ok,#16a34a);font-weight:700}.gs-ost .bad{color:var(--err,#dc2626);font-weight:700}
 .gs-gtl{position:relative;height:74px;margin:18px 6px 6px;border-bottom:2px solid var(--border)}.gs-gtl .mk{position:absolute;bottom:-7px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);background:var(--text-dim)}
-.gs-gtl .mk em{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:12px;line-height:1.35;text-align:center;color:var(--text-dim)}.gs-gtl .mk.p50{background:var(--accent)}.gs-gtl .mk.p90{background:#e0601c}.gs-gtl .mk.low{background:#8a94a6}
+.gs-gtl .mk em{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:12px;line-height:1.35;text-align:center;color:var(--text-dim)}.gs-gtl .mk.p50{background:var(--accent)}.gs-gtl .mk.p90{background:#d97706}.gs-gtl .mk.low{background:#8a94a6}
 .gs-gtl .mk.req{width:4px;height:44px;border-radius:2px;bottom:-1px;background:var(--text)}.gs-gtl .mk.req em{bottom:48px;font-weight:800;color:var(--text)}.gs-gtl .mk.p90 em,.gs-gtl .mk.low em{bottom:-40px}
 .gs-gtk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:48px}.gs-gtk>div{background:var(--bg-elev2);border-radius:10px;padding:10px 12px}.gs-gtk span{display:block;font-size:12.5px;color:var(--text-dim)}.gs-gtk b{display:block;font-size:22px;font-weight:800;color:var(--text);margin:2px 0}.gs-gtk b small{font-size:12px;margin-left:3px;color:var(--text-dim)}.gs-gtk b.bad{color:var(--err,#dc2626)}.gs-gtk b.warn{color:var(--warn,#d97706)}.gs-gtk b.ok{color:var(--ok,#16a34a)}.gs-gtk em{font-style:normal;font-size:12px;color:var(--text-dim)}
 .gs-dt{margin-top:12px;border-top:1px dashed var(--border);padding-top:10px}.gs-dt summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--text-dim);margin-bottom:10px}

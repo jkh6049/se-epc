@@ -2847,6 +2847,12 @@ const _applyTx=applyTemplate;applyTemplate=function(db,parsed,stamp){const only=
  const st2=document.createElement("style");st2.textContent=".modal{max-height:92vh}html.erp-pop-on .mb{background:rgba(8,12,24,.82)}";document.head.appendChild(st2);
  const go=()=>{const mb=document.getElementById("mb");if(!mb)return setTimeout(go,300);const sync=()=>{const on=mb.classList.contains("on");fe.classList.toggle("erp-pop",on);document.documentElement.classList.toggle("erp-pop-on",on);if(on)pd.body.style.overflow="hidden";else pd.body.style.overflow=""};
   new MutationObserver(sync).observe(mb,{attributes:true,attributeFilter:["class"]});sync()};go()}catch(e){console.error("[v109]",e)}})();
+/* ---- v117 (2026-12-11): 실적관리 프레임 = 내용 높이 그대로 (프레임 안 스크롤바 제거 → 페이지 스크롤 한 겹) · 본문 가로 폭 제한(1680px) 해제 */
+(()=>{try{const fe=window.frameElement;if(!fe||fe.id!=="erpFrame")return;
+ const st=document.createElement("style");st.textContent="main{max-width:none!important}html:not(.erp-pop-on){overflow-y:hidden}";document.head.appendChild(st);
+ const fit=()=>{if(fe.classList.contains("erp-pop"))return;const b=document.body;let h=0;for(const c of b.children){const s=getComputedStyle(c);if(s.position==="fixed"||s.display==="none")continue;h=Math.max(h,c.getBoundingClientRect().bottom+(parseFloat(s.marginBottom)||0)+window.scrollY)}h=Math.max(480,Math.ceil(h));if(Math.abs((parseFloat(fe.style.height)||0)-h)>1)fe.style.height=h+"px"};
+ const kick=()=>requestAnimationFrame(fit);new ResizeObserver(kick).observe(document.body);new MutationObserver(kick).observe(document.body,{childList:true,subtree:true});
+ new MutationObserver(()=>{if(!fe.classList.contains("erp-pop"))kick()}).observe(fe,{attributes:true,attributeFilter:["class"]});addEventListener("load",kick);kick()}catch(e){console.error("[v117]",e)}})();
 /* ---- v108 (2026-12-03): 임시코드(TMP…)·코드 없는 현장에 실제 프로젝트코드를 넣어 올리면 새 현장을 만들지 않고 기존 현장의 코드를 교체 ----
    업로드는 프로젝트코드로 기존 현장을 찾음 → 코드를 바꾸면 못 찾아 같은 현장이 하나 더 생기던 문제 (세종·스펙트럼 중복)
    · 기준: 올린 코드가 없고, 1_프로젝트 시트 현장명이 '임시코드(TMP로 시작)이거나 코드가 빈' 기존 현장 1곳과 같으면(띄어쓰기·(주)·기호 무시) 그 현장으로 */

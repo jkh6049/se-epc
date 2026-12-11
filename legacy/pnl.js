@@ -57,17 +57,17 @@ function kpi(B,k,lab){const m=BM-1,from=MODE==="cum"?0:m,a=sum(B.A[k],from,m),t=
  const w=r==null?0:Math.max(0,Math.min(100,r*100));
  const cc=c.v==null?"":(k==="sga"?(c.v>0?"bad":"good"):(c.v<0?"bad":"good"));
  const tt=[lab+" · "+(MODE==="cum"?"1~"+BM+"월 누적":BM+"월"),"실적 "+(a==null?"-":f2(E(a))+"억"),"목표 "+(t?f2(E(t))+"억":"-"),"달성 "+h.txt,"전년동기 "+(p==null?"자료 없음":f2(E(p))+"억 ("+c.t+")")].join("\n");
- return`<div class="pn-k ${k}" data-tt="${esc(tt)}"><div class="pn-kl">${lab}${gp!=null?`<span>${k==="gp"?"GP":"OP"} ${pc(gp)}</span>`:""}</div>
+ return`<div class="pn-k k-${k}" data-tt="${esc(tt)}"><div class="pn-kl">${lab}${gp!=null?`<span>${k==="gp"?"GP":"OP"} ${pc(gp)}</span>`:""}</div>
  <div class="pn-kv ${a!=null&&a<0?"neg":""}">${a==null?"-":f2(E(a))}<small>억</small></div>
- <div class="pn-kb"><i style="width:${w}%" class="${bad?"bad":""}"></i>${r!=null&&r>1?`<b style="left:${Math.min(100,100/r)}%"></b>`:""}</div>
+ <div class="pn-kb"><i style="width:${w}%" class="${k==="sga"&&r!=null&&r>1?"bad":""}"></i>${r!=null&&r>1?`<b style="left:${Math.min(100,100/r)}%"></b>`:""}</div>
  <div class="pn-ks"><span>목표 ${t?f2(E(t)):"-"}억 · 달성 <b class="${bad?"c-r":""}">${h.txt}</b></span><span class="pn-ch ${cc}">${p==null?"전년 자료 없음":"전년 "+f2(E(p))+"억 · "+c.t}</span></div></div>`}
 // 월별 추이 (공통 차트 SC116 · 12/10) — 매출: 전년·실적 막대 + 목표 점선 / 영업이익: 실적 막대(적자 빨강) + 목표 점선
 const MLB=Array.from({length:12},(_,i)=>(i+1)+"월");
 function scRev(B,h){const S=window.SC116,T=B.T.rev.map(E),A=B.A.rev.map(E),P=B.P.rev.map(E),hasP=P.some(v=>v!=null);
- return S.bar({labels:MLB,h:h||250,series:[...(hasP?[{label:"전년",color:"var(--scMute)",values:P}]:[]),{label:"실적",color:"var(--scA)",values:A}],lines:B.hasPlan?[{label:"목표",color:"var(--scT)",values:T}]:[],
+ return S.bar({labels:MLB,h:h||250,series:[...(hasP?[{label:"전년",color:"var(--scMute)",values:P}]:[]),{label:"실적",color:"var(--scA)",values:A}],lines:B.hasPlan?[{label:"목표",color:"var(--scT)",values:T,tick:1}]:[],
   fmt:v=>f2(v)+"억",tipTitle:i=>(i+1)+"월 매출액",tipExtra:i=>{const a=B.A.rev[i],t=B.T.rev[i];return a!=null&&t?"목표 달성 "+ach("rev",a,t).txt:a==null?"결산 전":null}})}
 function scOp(B,h){const S=window.SC116,T=B.T.op.map(E),A=B.A.op.map(E);
- return S.bar({labels:MLB,h:h||250,xfmt:l=>l.replace("월",""),series:[{label:"실적",color:"var(--scA)",negColor:"var(--scNeg)",values:A}],lines:B.hasPlan?[{label:"목표",color:"var(--scT)",values:T}]:[],
+ return S.bar({labels:MLB,h:h||250,xfmt:l=>l.replace("월",""),series:[{label:"실적",color:"var(--scA)",negColor:"var(--scNeg)",values:A}],lines:B.hasPlan?[{label:"목표",color:"var(--scT)",values:T,tick:1}]:[],
   fmt:v=>f2(v)+"억",tipTitle:i=>(i+1)+"월 영업이익",tipExtra:i=>A[i]==null?"결산 전":null})}
 function cum(B,k){const m=B.nClosed-1;return m<0?null:{a:sum(B.A[k],0,m),t:sum(B.T[k],0,m),p:sum(B.P[k],0,m)}}
 function footOf(B,k,l){const c=cum(B,k);if(!c||c.a==null)return null;const h=ach(k,c.a,c.t),ch=c.p?(c.a-c.p)/Math.abs(c.p):null;
@@ -102,12 +102,12 @@ function prog(B){const m=BM-1,left=12-BM;
  return ITEMS.map(([k,l])=>{const yt=sum(B.T[k],0,11),a=sum(B.A[k],0,m),r=yt?a/yt:null,rest=yt!=null&&a!=null?yt-a:null,avg=a!=null?a/BM:null,need=left?(rest!=null?rest/left:null):null;
   const pace=BM/12*100,w=r==null?0:Math.max(0,Math.min(100,r*100)),hard=k!=="sga"&&need!=null&&avg!=null&&avg>0&&need>avg*1.2;
   return`<div class="pn-pr"><div class="pn-prl"><b>${l}</b><span>연간 목표 ${yt?f2(E(yt)):"-"}억</span></div>
-  <div class="pn-prb"><div class="pn-bar"><i style="width:${w}%" class="${k==="sga"?(r!=null&&r>pace/100?"bad":""):(r!=null&&r<pace/100*0.9?"warn":"")}"></i><em style="left:${pace}%" title="경과 ${BM}/12개월 = ${pace.toFixed(0)}%"></em></div>
-  <div class="pn-prt"><span>누적 <b>${a==null?"-":f2(E(a))}억</b> · ${(h=>h.r==null?h.txt.replace("목표 대비","연간 목표 대비"):"연간 목표 대비 "+h.txt)(ach(k,a,yt))}</span><span>경과 ${pace.toFixed(0)}%</span></div></div>
+  <div class="pn-prb"><div class="pn-bar"><i style="width:${w}%" class="${k==="sga"&&r!=null&&r>pace/100?"bad":""}"></i><em style="left:${pace}%" title="경과 ${BM}/12개월 기준 목표 = 연간 목표의 ${pace.toFixed(0)}%"></em></div>
+  <div class="pn-prt"><span>누적 <b>${a==null?"-":f2(E(a))}억</b> · ${(h=>h.r==null?h.txt.replace("목표 대비","연간 목표 대비"):"연간 목표 대비 "+h.txt)(ach(k,a,yt))}</span><span>경과 기준 목표 ${pace.toFixed(0)}%</span></div></div>
   <div class="pn-prn"><div><span>잔여 목표</span><b>${rest==null?"-":f2(E(rest))}억</b></div><div><span>월평균 실적</span><b>${avg==null?"-":f2(E(avg))}억</b></div><div><span>잔여 ${left}개월 필요/월</span><b class="${hard?"c-r":""}">${left?(need==null?"-":f2(E(need))+"억"):"마감"}</b></div></div></div>`}).join("")}
 function quarter(B){const Q=[["1Q",0,2],["2Q",3,5],["3Q",6,8],["4Q",9,11],["상반기",0,5],["하반기",6,11],["연간",0,11]];
  const cell=(k,a,b)=>{const t=sum(B.T[k],a,b),x=sum(B.A[k],a,b),p=sum(B.P[k],a,b),h=ach(k,x,t),c=chg(x,p),lv=h.lv;
-  return`<td class="pn-q ${lv}" data-tt="${esc(tipQ(k,x,t,p,h,c))}"><b>${x==null?"-":f2(E(x))}</b><span>목표 ${t?f2(E(t)):"-"} · ${h.txt}</span><em>${p==null?"전년 자료 없음":"전년비 "+c.t}</em></td>`};
+  return`<td class="pn-q ${lv}" data-tt="${esc(tipQ(k,x,t,p,h,c))}"><b>${x==null?"-":f2(E(x))}</b><span>목표 ${t?f2(E(t)):"-"} <i class="pn-pill ${lv}">${h.txt}</i></span><em>${p==null?"전년 자료 없음":"전년비 "+c.t}</em></td>`};
  return`<div class="pn-qw"><table class="pn-qt"><thead><tr><th>구분</th>${Q.map(q=>`<th class="${q[0].length>2?"sum":""}">${q[0]}</th>`).join("")}</tr></thead><tbody>${ITEMS.map(([k,l])=>`<tr><th>${l}</th>${Q.map(q=>cell(k,q[1],q[2])).join("")}</tr>`).join("")}</tbody></table></div>`}
 function render(){const el=$("tab-pnl");if(!el)return;const ys=years(),{gy,gm}=closedInfo();if(!Y)Y=String(gy||new Date().getFullYear());
  const B=build(Y);if(!BM)BM=B.nClosed||1;if(BM>12)BM=12;
@@ -123,9 +123,9 @@ function render(){const el=$("tab-pnl");if(!el)return;const ys=years(),{gy,gm}=c
  <section class="pn-sec"><div class="pn-h"><h3>${MODE==="cum"?`1. 누적 손익 (1월 ~ ${BM}월)`:`2. 당월 손익 (${BM}월)`}</h3><span>목표 대비 달성률 · 전년동기 대비 증감</span></div>
  <div class="pn-ks4">${ITEMS.map(([k,l])=>kpi(B,k,l)).join("")}</div></section>
  <section class="pn-sec"><div class="pn-h"><h3>월별 추이</h3><span>막대에 마우스를 올리면 목표·실적·전년 값</span></div>
- <div class="pn-ch2">${SC116.card({title:"매출액",desc:"단위 억원 · 전년 · 실적 · 목표",body:scRev(B),foot:footOf(B,"rev","매출")})}${SC116.card({title:"영업이익",desc:"단위 억원 · 실적 · 목표 · 적자 달은 빨강",body:scOp(B),foot:footOf(B,"op","영업이익")})}</div></section>
- <section class="pn-sec"><div class="pn-h"><h3>3. 연간 목표 진척 (${BM}월 누적 기준)</h3><span>세로선 = 경과 기간 ${BM}/12 · 빨간 숫자 = 잔여 월 필요 실적이 월평균의 1.2배 초과</span></div><div class="pn-prs">${prog(B)}</div></section>
- <section class="pn-sec"><div class="pn-h"><h3>분기 · 반기 · 연간</h3><span>칸 색 = 목표 달성률 (초록 100% 이상 · 주황 90% 이상 · 빨강 미만, 판관비는 반대)</span></div>${quarter(B)}</section>
+ <div class="pn-ch2">${SC116.card({title:"매출액",desc:"단위 억원 · 파랑 = 실적 · 주황 눈금 = 목표 · 회색 = 전년",body:scRev(B),foot:footOf(B,"rev","매출")})}${SC116.card({title:"영업이익",desc:"단위 억원 · 파랑 = 실적 · 주황 눈금 = 목표 · 적자 달은 빨강",body:scOp(B),foot:footOf(B,"op","영업이익")})}</div></section>
+ <section class="pn-sec"><div class="pn-h"><h3>3. 연간 목표 진척 (${BM}월 누적 기준)</h3><span>파랑 = 누적 실적 · 주황 눈금 = 경과 기간(${BM}/12) 기준 목표 · 빨간 숫자 = 잔여 월 필요 실적이 월평균의 1.2배 초과</span></div><div class="pn-prs">${prog(B)}</div></section>
+ <section class="pn-sec"><div class="pn-h"><h3>분기 · 반기 · 연간</h3><span>달성률 표시 색 = 초록 100% 이상 · 노랑 90% 이상 · 빨강 미만 (판관비는 반대)</span></div>${quarter(B)}</section>
  </div>`}
 window.pnl116Y=v=>{Y=v;BM=null;render()};window.pnl116M=m=>{BM=m;render()};window.pnl116Mode=m=>{MODE=m;render()};
 
@@ -178,10 +178,10 @@ const st=document.createElement("style");st.id="pnl116-css";st.textContent=`
 .pn-k{background:var(--bg-elev);border:1px solid var(--border-strong,var(--border));border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;min-width:0}
 .pn-kl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--text-dim)}.pn-kl span{margin-left:auto;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--accent-dim,var(--bg-elev2));color:var(--accent)}
 .pn-kv{font-size:32px;font-weight:800;letter-spacing:-.03em;margin:10px 0 14px;font-variant-numeric:tabular-nums;color:var(--text)}.pn-kv small{font-size:15px;font-weight:600;color:var(--text-dim);margin-left:3px}.pn-kv.neg{color:var(--danger)}
-.pn-kb{position:relative;height:8px;border-radius:99px;background:var(--bg-elev2);overflow:visible}.pn-kb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}.pn-kb i.bad{background:var(--danger)}.pn-kb b{position:absolute;top:-3px;width:2px;height:14px;background:var(--text);opacity:.55}
+.pn-kb{position:relative;height:8px;border-radius:99px;background:var(--bg-elev2);overflow:visible}.pn-kb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--scA,var(--accent))}.pn-kb i.bad{background:var(--scNeg,var(--danger))}.pn-kb b{position:absolute;top:-3px;width:2px;height:14px;background:var(--text);opacity:.55}
 .pn-ks{display:flex;flex-direction:column;gap:4px;margin-top:12px;font-size:13px;color:var(--text-dim)}.pn-ks b{color:var(--text)}
 .pn-ch{font-weight:700}.pn-ch.good{color:var(--success)}.pn-ch.bad{color:var(--danger)}
-.pn-ch2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+.pn-ch2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pn-card{background:var(--bg-elev);border:1px solid var(--border-strong,var(--border));border-radius:14px;padding:18px 20px 10px;min-width:0}.pn-card h4{margin:0 0 6px;font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:10px;color:var(--text)}.pn-card h4 .pn-lg{margin-left:auto}
 .pn-svg{width:100%;height:auto;display:block}.pn-svg .hv{fill:transparent;cursor:crosshair}.pn-svg .hv:hover{fill:var(--accent);fill-opacity:.06}
 #tip116{position:fixed;z-index:9999;pointer-events:none;display:none;min-width:150px;background:rgba(15,23,42,.96);color:#f1f5f9;border:1px solid rgba(148,163,184,.35);border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.6;box-shadow:0 10px 28px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}#tip116 b{display:block;font-size:13px;margin-bottom:3px;color:#fff}
@@ -191,14 +191,14 @@ const st=document.createElement("style");st.id="pnl116-css";st.textContent=`
 .pn-prs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pn-pr{background:var(--bg-elev);border:1px solid var(--border-strong,var(--border));border-radius:14px;padding:18px 22px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 22px;align-items:center}
 .pn-prl b{display:block;font-size:16px;font-weight:800;color:var(--text)}.pn-prl span{font-size:12.5px;color:var(--text-dim)}
-.pn-bar{position:relative;height:12px;border-radius:99px;background:var(--bg-elev2)}.pn-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--accent)}.pn-bar i.warn{background:var(--warning)}.pn-bar i.bad{background:var(--danger)}.pn-bar em{position:absolute;top:-4px;width:2px;height:20px;background:var(--text);opacity:.5}
+.pn-bar{position:relative;height:12px;border-radius:99px;background:var(--bg-elev2)}.pn-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--scA,var(--accent))}.pn-bar i.bad{background:var(--scNeg,var(--danger))}.pn-bar em{position:absolute;top:-5px;width:4px;margin-left:-2px;height:22px;border-radius:2px;background:var(--scT,#d97706)}
 .pn-prt{display:flex;justify-content:space-between;margin-top:7px;font-size:13px;color:var(--text-dim)}.pn-prt b{color:var(--text)}
 .pn-prn{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--border);padding-top:12px}.pn-prn span{display:block;font-size:12px;color:var(--text-dim)}.pn-prn b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}
 .pn-qw{overflow-x:auto;border:1px solid var(--border-strong,var(--border));border-radius:14px;background:var(--bg-elev)}
 .pn-qt{width:100%;border-collapse:collapse;min-width:980px}.pn-qt th{font-size:13px;font-weight:800;padding:11px 10px;background:var(--tbl-head,var(--bg-elev2));color:var(--tbl-head-tx,var(--text));text-align:center;border-bottom:1px solid var(--border)}.pn-qt th.sum{background:color-mix(in srgb,var(--accent) 10%,var(--tbl-head,var(--bg-elev2)))}
 .pn-qt tbody th{text-align:left;padding-left:18px;width:120px}
 .pn-q{padding:10px 12px;border-bottom:1px solid var(--border);border-left:1px solid var(--border);text-align:right;vertical-align:top}.pn-q b{display:block;font-size:15.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text)}.pn-q span,.pn-q em{display:block;font-size:11.5px;color:var(--text-dim);font-style:normal;margin-top:2px}
-.pn-q.g{box-shadow:inset 3px 0 0 var(--success)}.pn-q.a{box-shadow:inset 3px 0 0 var(--warning)}.pn-q.r{box-shadow:inset 3px 0 0 var(--danger)}.pn-q.r b{color:var(--danger)}
+.pn-pill{font-style:normal;font-weight:700;font-size:11.5px;padding:1px 7px;border-radius:99px;margin-left:4px;background:var(--bg-elev2);color:var(--text-dim)}.pn-pill.g{background:color-mix(in srgb,var(--success) 16%,transparent);color:var(--success)}.pn-pill.a{background:color-mix(in srgb,#eab308 18%,transparent);color:#ca8a04}.pn-pill.r{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}[data-theme=dark] .pn-pill.a{color:#facc15}
 @media(max-width:1300px){.pn-ks4{grid-template-columns:repeat(2,minmax(0,1fr))}.pn-ch2,.pn-prs{grid-template-columns:1fr}}
 @media(max-width:760px){.pn-ks4{grid-template-columns:1fr}.pn-act{margin-left:0}.pn-pr{grid-template-columns:1fr}}
 `;document.head.appendChild(st);
