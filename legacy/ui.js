@@ -417,7 +417,8 @@ ${S}[data-theme="dark"] :is(.hl-bar,.pbar,.kb36,.bl38b,.ho-bar,.m59-bar)>i{box-s
 `;
 const st=document.createElement("style");st.id="skin114";st.textContent=css;document.head.appendChild(st);
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-let skin=ls("epc-skin114")==="old"?"old":"114",nav=ls("epc-nav115")||"top";if(!["left","rail","top"].includes(nav))nav="top";
+// 12/11: 화면 설정(▥) 삭제 — 새 디자인 + 위쪽 가로 메뉴로 고정 (예전에 저장된 브라우저 설정은 무시)
+let skin="114",nav="top";
 function apply(){if(skin==="114")H.setAttribute("data-skin","114");else H.removeAttribute("data-skin");H.setAttribute("data-nav",nav);
  const sb=document.getElementById("sidebar"),b=document.getElementById("sbColBtn");if(sb)sb.classList.toggle("collapsed",nav==="rail");if(b){b.textContent=nav==="rail"?"›":"‹";b.title=nav==="rail"?"메뉴 펼치기":"메뉴 접기"}
  try{const doc=document.getElementById("erpFrame").contentDocument;if(doc&&doc.head){let s=doc.getElementById("font114");if(!s){s=doc.createElement("style");s.id="font114";doc.head.appendChild(s)}
@@ -441,7 +442,7 @@ document.addEventListener("click",e=>{if(nav!=="top"||innerWidth<=900)return;con
  if(e.target.closest&&e.target.closest(".sb-nav .sb-item")){const x=e.target.closest(".sb-group");if(x){x.classList.remove("dd114");x.classList.add("nohv114");setTimeout(()=>x.classList.remove("nohv114"),400)}document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}},true);
 const st2=document.createElement("style");st2.textContent=`@media(min-width:901px){:root[data-nav="top"] .sb-group.nohv114:not(.dd114):not([data-g="common"]) .sb-nav{display:none!important}}`;document.head.appendChild(st2);
 // 위 막대: [▥ 화면] 버튼
-const tb=document.querySelector(".tb-right");if(tb&&!document.getElementById("v114b")){const th=document.getElementById("tbTheme");const w=document.createElement("div");w.style.position="relative";
+const tb=null;if(tb&&!document.getElementById("v114b")){const th=document.getElementById("tbTheme");const w=document.createElement("div");w.style.position="relative";
  w.innerHTML='<button class="tb-icon" id="v114b" title="화면 설정 — 디자인·밝기·메뉴 위치 (이 브라우저만)">▥</button><div class="v114m" id="v114m"></div>';(th||tb.lastChild).before(w);
  w.querySelector("#v114b").onclick=e=>{e.stopPropagation();const m=document.getElementById("v114m");m.innerHTML=menu();m.classList.toggle("on")};
  document.addEventListener("click",e=>{const m=document.getElementById("v114m");if(m&&!w.contains(e.target))m.classList.remove("on")})}
@@ -753,7 +754,7 @@ function pad(){const m=document.querySelector(".main");if(!m)return;const c=getC
  [["--mpt","paddingTop"],["--mpr","paddingRight"],["--mpb","paddingBottom"],["--mpl","paddingLeft"]].forEach(([k,p])=>m.style.setProperty(k,c[p]))}
 function foot(){const m=document.querySelector(".main");if(!m)return;let f=document.getElementById("ft116");
  if(!f){f=document.createElement("footer");f.id="ft116";f.className="ft115";
-  f.innerHTML=`<div class="in"><div><b>SE EPC 사업부 관리 시스템</b>에스에너지 EPC사업부 · 사업관리 · 실적관리 · O&amp;M<br>금액은 주간보고 실적관리 계산과 같은 값 · 칸·행을 누르면 해당 화면으로 이동</div><div class="r">화면 설정(디자인·밝기·메뉴 위치)은 위쪽 <a onclick="document.getElementById('v114b').click();event.stopPropagation()">▥ 화면</a> 버튼<br>왼쪽 위 로고를 누르면 첫 화면(대표·임원진 / 실무자 선택) · 화면 설정은 이 브라우저에만 저장됩니다</div></div>`}
+  f.innerHTML=`<div class="in"><div><b>SE EPC 사업부 관리 시스템</b>에스에너지 EPC사업부 · 사업관리 · 실적관리 · O&amp;M<br>금액은 주간보고 실적관리 계산과 같은 값 · 칸·행을 누르면 해당 화면으로 이동</div><div class="r">밝기는 위쪽 ☀ 버튼<br>왼쪽 위 로고를 누르면 첫 화면(대표·임원진 / 실무자 선택)</div></div>`}
  if(f.parentElement!==m||m.lastElementChild!==f)m.appendChild(f);
  const t=document.getElementById("tab-home");f.style.marginTop=curTab==="home"&&t&&t.classList.contains("home115")&&!t.classList.contains("work115")?"0":""}
 function page(){try{pad();foot()}catch(e){console.error("[v116 page]",e)}}

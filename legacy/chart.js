@@ -176,6 +176,15 @@ const CSS=`
 :is(.pf-t,.pn-qt,.bs-t,.gp-t,.h59-t,.dr-t,.subs-t,table.t,#tab-permit table,#tab-data table):not(.tb-raw):not(.tb-raw):not(.tb-raw) tr:first-child>:first-child{border-top-left-radius:12px}:is(.pf-t,.pn-qt,.bs-t,.gp-t,.h59-t,.dr-t,.subs-t,table.t,#tab-permit table,#tab-data table):not(.tb-raw):not(.tb-raw):not(.tb-raw) tr:first-child>:last-child{border-top-right-radius:12px}
 :is(.pf-t,.pn-qt,.bs-t,.gp-t,.h59-t,.dr-t,.subs-t,table.t,#tab-permit table,#tab-data table):not(.tb-raw):not(.tb-raw):not(.tb-raw) tbody tr:last-child>:first-child{border-bottom-left-radius:12px}:is(.pf-t,.pn-qt,.bs-t,.gp-t,.h59-t,.dr-t,.subs-t,table.t,#tab-permit table,#tab-data table):not(.tb-raw):not(.tb-raw):not(.tb-raw) tbody tr:last-child>:last-child{border-bottom-right-radius:12px}
 :is(.pf-t,.pn-qt,.bs-t,.gp-t,.h59-t,.dr-t,.subs-t,table.t,#tab-permit table,#tab-data table):not(.tb-raw):not(.tb-raw):not(.tb-raw) td{font-variant-numeric:tabular-nums}
+:is(.pf-t,.pn-qt,.bs-t,.gp-t,.h59-t,.dr-t,.subs-t,table.t,#tab-permit table,#tab-data table):not(.tb-raw):not(.tb-raw):not(.tb-raw) :is(th,td){padding-top:11px!important;padding-bottom:11px!important}
+.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *) :is(th,td){padding-left:16px!important;padding-right:16px!important;font-size:13px!important}
+.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *) td{border-left:0!important}
+.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *).kv :is(th,td):nth-child(odd){background:transparent!important;color:var(--text-dim,#64748b)!important;font-weight:500!important;width:15%}
+.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *).kv :is(th,td):nth-child(even){font-weight:600!important;color:var(--text,#0f172a)!important}
+.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *).kv :is(th,td):nth-child(3){border-left:1px solid var(--border,#e2e8f0)!important}
+.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *) tbody td:first-child{font-weight:600!important;color:var(--text,#0f172a)!important}
+.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *) tr.tot td{background:color-mix(in srgb,var(--scA,#2563eb) 8%,transparent)!important;font-weight:700!important}
+.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *) tr.sel td{background:color-mix(in srgb,var(--scT,#d97706) 10%,transparent)!important}.gp-t:not(.tb-raw):not(.tb-raw):not(.tb-raw):is(#tab-gsim *) tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--scT,#d97706)}
 #sc116tip{position:fixed;z-index:10000;display:none;pointer-events:none;min-width:150px;max-width:300px;padding:8px 10px;border-radius:9px;border:1px solid var(--border,#e5e7eb);background:var(--bg-elev,#fff);color:var(--text,#0f172a);box-shadow:0 12px 32px -12px rgba(15,23,42,.35);font-size:12px;line-height:1.35}
 #sc116tip b{display:block;font-weight:700;margin-bottom:6px}
 #sc116tip div{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;margin-top:3px}
