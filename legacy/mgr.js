@@ -11,30 +11,62 @@ const E=v=>eokH(v||0);
 const amt=p=>{const n=v=>{if(v==null||v==="")return 0;const x=Number(String(v).replace(/[^\d.-]/g,""));return isFinite(x)?x:0};return n(p.amount)||n((p.bid57||{}).est)};
 const q=t=>`<span class="q59" title="${esc(t)}">?</span>`;
 const go=x=>V57()?`team57Set('all');ph57='${x}';switchTab('projects')`:`switchTab('projects')`;
-// 2026-12-10 건호: 홈 첫 화면에서 '대표·임원진 / 실무자'를 고름 → 대표·임원진 = 사업부 현황 · 실무자 = [종합 요약 | 실무 화면]
-//  단계 분리(12/10 건호 정정): 첫 화면 = 보기 선택 → 들어간 화면에는 역할 전환 없음 · 왼쪽 위 로고를 누르면 첫 화면으로
-//  고른 보기는 이 탭에서만 기억(sessionStorage) → 새로 접속하면 첫 화면부터 · 실무자의 [종합 요약 | 실무 화면]은 브라우저에 저장
-let role=null,sv="sum";try{role=sessionStorage.getItem("epc-role116");sv=localStorage.getItem("epc-staffview116")||"sum"}catch(e){}
-if(role!=="exec"&&role!=="staff")role=null;if(sv!=="sum"&&sv!=="work")sv="sum";
-let view=role==="exec"?"mgr":role==="staff"?sv:"pick";
-const ss=(k,v)=>{try{const S=k==="epc-role116"?sessionStorage:localStorage;v==null?S.removeItem(k):S.setItem(k,v)}catch(e){}};
-window.mgrRole=function(r){role=r==="exec"||r==="staff"?r:null;ss("epc-role116",role);view=role==="exec"?"mgr":role==="staff"?sv:"pick";try{window.scrollTo({top:0})}catch(e){}renderHome()};
-window.mgrView=function(v){if(v==="mgr"){mgrRole("exec");return}if(v==="pick"){mgrRole(null);return}role="staff";sv=v==="work"?"work":"sum";ss("epc-role116","staff");ss("epc-staffview116",sv);view=sv;renderHome()};
-window.mgrViewNow=()=>view;
+// 2026-12-10 건호: 홈 첫 화면에서 보기를 고름 → 들어간 화면에는 역할 전환 없음 · 왼쪽 위 로고를 누르면 첫 화면으로
+// 2026-12-11 건호: 첫 화면 카드 3개 = 대표·임원진 / 실무자 / 사용자 가이드(개발 중)
+//  실무자 카드 안의 작은 카드 3개 = 영업 / 사업지원 / 사업관리 → 고른 팀에 필요한 메뉴만 보임 (화면 구분만 · 막는 기능 아님 · 계정 없음)
+//  고른 보기·팀은 이 탭에서만 기억(sessionStorage) → 새로 접속하면 첫 화면부터 · 사업관리의 [종합 요약 | 실무 화면]은 브라우저에 저장
+const TEAMS={sales:"영업",support:"사업지원",pm:"사업관리"};
+let role=null,team=null,sv="sum";try{role=sessionStorage.getItem("epc-role116");team=sessionStorage.getItem("epc-team117");sv=localStorage.getItem("epc-staffview116")||"sum"}catch(e){}
+if(role!=="exec"&&role!=="staff")role=null;if(!TEAMS[team])team=null;if(role==="staff"&&!team)team="pm";if(sv!=="sum"&&sv!=="work")sv="sum";
+const viewOf=()=>role==="exec"?"mgr":role==="staff"?(team==="pm"?sv:"work"):"pick";
+let view=viewOf();
+const ss=(k,v)=>{try{const S=k==="epc-staffview116"?localStorage:sessionStorage;v==null?S.removeItem(k):S.setItem(k,v)}catch(e){}};
+window.mgrRole=function(r,t){role=r==="exec"||r==="staff"?r:null;team=role==="staff"?(TEAMS[t]?t:(team||"pm")):null;ss("epc-role116",role);ss("epc-team117",team);view=viewOf();menu117();try{window.scrollTo({top:0})}catch(e){}renderHome()};
+window.mgrView=function(v){if(v==="mgr"){mgrRole("exec");return}if(v==="pick"){mgrRole(null);return}sv=v==="work"?"work":"sum";ss("epc-staffview116",sv);mgrRole("staff",team||"pm")};
+window.mgrViewNow=()=>view;window.mgrTeamNow=()=>role==="exec"?"exec":role==="staff"?team:null;
 // 왼쪽 위 로고 = 첫 화면(보기 선택)
 window.goFirst116=function(){try{if(typeof curTab==="undefined"||curTab!=="home")switchTab("home")}catch(e){}mgrRole(null)};
+// ---------- 팀별 메뉴 (12/11) ----------
+// 보이는 메뉴 = 아래 목록만 · 다른 묶음의 메뉴를 옮겨 보여줄 때는 MV117(메뉴 → 보일 묶음)
+const MENU117={pick:["home"],
+ exec:["home","projects","calendar","perf","pnl","erp:weekly","rptx"],
+ sales:["home","projects","calendar","tasks@sales","progress@sales","gsim","bsim"],
+ support:["home","projects","calendar","tasks@support","progress@support","bsim","gsim","permit"],
+ pm:["home","projects","calendar","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
+const MV117={sales:{gsim:"sales",bsim:"sales"},support:{permit:"support"}};
+function menu117(){try{const k=role==="exec"?"exec":role==="staff"?team:"pick",on=new Set(MENU117[k]),mv=MV117[k]||{};
+ document.documentElement.setAttribute("data-team117",k);
+ const items=[...document.querySelectorAll("#sidebar .sb-item[data-tab]")];
+ const navs=[...document.querySelectorAll("#sidebar .sb-nav")];navs.forEach(n=>{if(!n.__o117)n.__o117=[...n.querySelectorAll(":scope>.sb-item[data-tab]")]});navs.forEach(n=>n.__o117.forEach(b=>n.appendChild(b)));// 옮겼던 메뉴는 원래 묶음·순서로
+ items.forEach(b=>{const t=mv[b.dataset.tab];if(t){const g=document.querySelector('#sidebar>.sb-group[data-g="'+t+'"] .sb-nav');if(g)g.appendChild(b)}b.classList.toggle("off117",!on.has(b.dataset.tab))});
+ document.querySelectorAll("#sidebar>.sb-group[data-g]").forEach(g=>{const any=[...g.querySelectorAll(".sb-item[data-tab]")].some(b=>!b.classList.contains("off117"));g.classList.toggle("off117",!any);g.classList.toggle("on117",any)});
+ // 현장 목록: 사업지원 = 착공 전 · 사업관리 = 착공 이후 (저장 안 함)
+ if(typeof team73!=="undefined"){const t=k==="support"?"sup":k==="pm"?"pm":"all";if(team73!==t){team73=t;try{if(typeof curTab!=="undefined"&&curTab==="projects")renderProjects()}catch(e){}}}
+}catch(e){console.error("[menu117]",e)}}
+window.menu117=menu117;
+// 사용자 가이드 = 아직 개발 중
+window.guide117=function(){let d=document.getElementById("gd117");if(!d){d=document.createElement("div");d.id="gd117";d.className="gd117";d.onclick=e=>{if(e.target===d||e.target.closest(".gd117-x"))d.remove()};document.body.appendChild(d)}
+ d.innerHTML='<div class="gd117-b" role="dialog" aria-modal="true"><span class="pk116-i">'+IC_GD+'</span><b>사용자 가이드</b><p>시스템 구성이 마무리되면 팀별 사용 방법을 이곳에서 안내합니다.</p><span class="gd117-t">개발 중</span><button class="btn gd117-x">닫기</button></div>'};
 const SVG=(p,w)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC_EX=SVG('<path d="M3 20h18"/><path d="M6 16v-5M10.5 16V7M15 16v-3M19.5 16V4"/>',30);
 const IC_ST=SVG('<rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 3h6v3H9z"/><path d="m8.5 13 2.3 2.3L15.5 10.5"/>',30);
+const IC_GD=SVG('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h4"/>',30);
+const IC_T={sales:SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',18),support:SVG('<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9 12h6M12 9v6"/>',18),pm:SVG('<rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3M8 14h3"/>',18)};
 const CHV=SVG('<path d="m9 6 6 6-6 6"/>',15);
 function pickHtml(){
- const c=(r,ic,t,d,li,go)=>`<button class="pk116-c" onclick="mgrRole('${r}')"><span class="pk116-i">${ic}</span><b>${t}</b><span class="pk116-d">${d}</span><ul>${li.map(x=>"<li>"+x+"</li>").join("")}</ul><span class="pk116-go">${go} ${CHV}</span></button>`;
- return`<div class="pk116"><div class="pk116-h"><div class="eb">S-Energy · EPC 사업부</div><h2>어떤 화면으로 시작할까요?</h2><p>보는 사람에 맞춰 홈 구성이 달라집니다. 다른 화면으로 바꾸려면 왼쪽 위 로고를 누르면 이 화면으로 돌아옵니다.</p></div>
- <div class="pk116-g">${c("exec",IC_EX,"대표 · 임원진","사업부 전체를 숫자와 신호등으로 한눈에",["매출·영업이익·수주·수주잔고·수금 핵심 숫자","요청 안건 (대표 판단·경영진 요청)","지난달 비교 · 사업 흐름 · 현장별 현황"],"사업부 현황 보기")}
- ${c("staff",IC_ST,"실무자","오늘 할 일과 현장 진행을 바로 처리",["종합 요약 — 경영보고·주간보고와 같은 계산","실무 화면 — 오늘 할 일·확인할 것 중심","현장·기성·인허가·Task 바로가기"],"실무자 화면 보기")}</div></div>`}
-// 대표·임원진 화면엔 전환 줄 없음 · 실무자 화면엔 [종합 요약 | 실무 화면]만
+ const li=a=>"<ul>"+a.map(x=>"<li>"+x+"</li>").join("")+"</ul>";
+ const tm=(t,d)=>`<button class="pk117-t" onclick="mgrRole('staff','${t}')" style="--tc:${tc(t)}"><span class="pk117-ti">${IC_T[t]}</span><span class="pk117-tx"><b>${TEAMS[t]}</b><em>${d}</em></span>${CHV}</button>`;
+ return`<div class="pk116"><div class="pk116-h"><div class="eb">에스에너지 · EPC사업부</div><h2>어떤 화면으로 시작할까요?</h2><p>보는 사람과 팀에 맞춰 메뉴와 홈 구성이 달라집니다. 다른 화면으로 바꾸려면 왼쪽 위 로고를 누르세요.</p></div>
+ <div class="pk116-g pk117-g">
+ <button class="pk116-c" onclick="mgrRole('exec')"><span class="pk116-i">${IC_EX}</span><b>대표 · 임원진</b><span class="pk116-d">사업부 전체를 숫자와 신호등으로 한눈에</span>${li(["매출·영업이익·수주·수금 핵심 숫자","요청 안건 · 지난달 비교","현장별 현황 · 실적 보고"])}<span class="pk116-go">사업부 현황 보기 ${CHV}</span></button>
+ <div class="pk116-c pk117-st"><span class="pk116-i">${IC_ST}</span><b>실무자</b><span class="pk116-d">내 팀을 고르면 필요한 메뉴만 보여요</span><div class="pk117-ts">${tm("sales","기회 등록 · Deal Sheet · 제안 도구")}${tm("support","계약 · 착공 준비 · 인허가")}${tm("pm","현장 · 기성 · 실적 · 보고")}</div></div>
+ <button class="pk116-c pk117-gd" onclick="guide117()"><span class="pk116-i">${IC_GD}</span><b>사용자 가이드 <span class="gd117-t">개발 중</span></b><span class="pk116-d">팀별 사용 방법과 업무 흐름 안내</span>${li(["처음 쓰는 사람을 위한 화면 안내","팀별 입력 순서 · 자주 묻는 질문","시스템 정비 후 공개 예정"])}<span class="pk116-go">가이드 보기 ${CHV}</span></button>
+ </div></div>`}
+// 대표·임원진 화면엔 전환 줄 없음 · 사업관리만 [종합 요약 | 실무 화면] · 영업·사업지원은 지금 보는 팀만 표시
 function roleRow(){const M=view==="mgr",S=view==="sum",W=view==="work";if(M)return"";
- return`<div class="t57-row" style="margin-bottom:12px"><span class="v59t"><button class="${S?"on":""}" onclick="mgrView('sum')">종합 요약</button><button class="${W?"on":""}" onclick="mgrView('work')">실무 화면</button></span><span class="hint">${S?"EPC사업부 종합 요약 · 경영보고·주간보고와 같은 계산":"오늘 할 일·확인할 것 중심"}</span></div>`}
+ const badge=`<span class="pk117-now" style="--tc:${tc(team)}">${TEAMS[team]||"실무자"} 화면</span>`;
+ if(team!=="pm")return`<div class="t57-row" style="margin-bottom:12px">${badge}<span class="hint">${TEAMS[team]} 메뉴만 표시 · 다른 팀 화면은 왼쪽 위 로고</span></div>`;
+ return`<div class="t57-row" style="margin-bottom:12px">${badge}<span class="v59t"><button class="${S?"on":""}" onclick="mgrView('sum')">종합 요약</button><button class="${W?"on":""}" onclick="mgrView('work')">실무 화면</button></span><span class="hint">${S?"EPC사업부 종합 요약 · 경영보고·주간보고와 같은 계산":"오늘 할 일·확인할 것 중심"}</span></div>`}
 // 사업 흐름: 팀 상자 3개 같은 폭 · 단계 카드 · 팀 사이 원형 화살표
 function flow(){const L=[["sales","영업",["dev","bid","pref"],["사업개발","입찰","우선협상"]],["support","사업지원",["won","prep","wait"],["계약 완료","착공 준비","인계 대기"]],["pm","사업관리",["pm","done"],["사업관리","종료"]]];
  const on=V57(),ph=x=>on?projects.filter(p=>phase57(p)===x):[];
@@ -84,10 +116,30 @@ if(V57()){
  const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{const L=$("homeLead"),t=$("tab-home");if(!L||!t)return r;let b=$("h57");if(!b){b=document.createElement("div");b.id="h57"}if(L.previousElementSibling!==b)L.before(b);
   const M=view==="mgr",S=view==="sum",P=view==="pick",keep=S&&b.querySelector("#sum100");b.innerHTML=P?pickHtml():`${roleRow()}${M?html():S?'<div id="sum100"></div>':""}`;if(keep)b.querySelector("#sum100").replaceWith(keep);if(S)setTimeout(()=>{try{window.sum100Fill&&sum100Fill()}catch(e){console.error(e)}},0);t.classList.toggle("mgr59",M||S||P);t.dataset.role116=P?"pick":M?"exec":"staff"}catch(e){console.error("[mgr]",e)}return r};
 }
-try{if(typeof curTab!=="undefined"&&curTab==="home")renderHome()}catch(e){}
+menu117();try{if(typeof curTab!=="undefined"&&curTab==="home")renderHome()}catch(e){}
 // ---------- 스타일 ----------
 const st=document.createElement("style");st.id="mgr-css";st.textContent=`
 #tab-home.mgr59>:not(#h57){display:none!important}
+/* 팀별 메뉴 (12/11) */
+#sidebar .sb-item.off117,#sidebar>.sb-group.off117{display:none!important}
+#sidebar>.sb-group.on117[data-g="sales"]{display:block!important}
+/* 첫 화면 카드 3개 · 실무자 안 팀 카드 (12/11) */
+.pk116{max-width:1240px}
+.pk116-g.pk117-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pk117-st{cursor:default}.pk117-st:hover{transform:none;border-color:var(--border-strong,var(--border));box-shadow:none}
+.pk117-ts{display:grid;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--border)}
+.pk117-t{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--tc) 5%,var(--bg-elev));transition:border-color .15s,box-shadow .15s,transform .15s;color:var(--text-dim)}
+.pk117-t:hover,.pk117-t:focus-visible{border-color:var(--tc);box-shadow:0 10px 22px -14px color-mix(in srgb,var(--tc) 80%,transparent);transform:translateY(-2px);color:var(--tc)}
+.pk117-ti{flex:0 0 36px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--tc);color:#fff;box-shadow:0 6px 14px -6px color-mix(in srgb,var(--tc) 80%,transparent)}
+.pk117-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pk117-tx b{font-size:16px;font-weight:800;color:var(--text);letter-spacing:-.02em}.pk117-tx em{font-style:normal;font-size:12.5px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk117-gd>b{display:flex;align-items:center;gap:8px}
+.gd117-t{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:0;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--warning,#d97706) 14%,transparent);color:var(--warning,#d97706);vertical-align:middle}
+.pk117-now{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:4px 11px;border-radius:99px;background:color-mix(in srgb,var(--tc) 12%,transparent);color:var(--tc);margin-right:6px}.pk117-now::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tc)}
+.gd117{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.42);display:grid;place-items:center;padding:20px;animation:gd117 .18s ease}
+.gd117-b{width:min(420px,100%);background:var(--bg-elev);border:1px solid var(--border);border-radius:16px;padding:30px 28px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;box-shadow:0 24px 60px -20px rgba(15,23,42,.45)}
+.gd117-b>b{font-size:21px;font-weight:800;letter-spacing:-.03em;color:var(--text)}.gd117-b p{margin:4px 0 6px;font-size:14px;line-height:1.6;color:var(--text-dim)}.gd117-b .pk116-i{margin-bottom:10px}.gd117-b .btn{margin-top:14px;min-width:120px}
+@keyframes gd117{from{opacity:0}}
+@media(max-width:1100px){.pk116-g.pk117-g{grid-template-columns:1fr}}
 /* 역할 선택 (2026-12-10) */
 .pk116{max-width:1040px;margin:24px auto 40px;text-align:center}
 .pk116-h .eb{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent)}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" data-theme="light"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SE EPC 사업부 관리 시스템</title>
+<title>에스에너지 EPC사업부 관리시스템</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#004c7f">
 <style>
 :root{
@@ -304,7 +304,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="sb-backdrop" id="sbBackdrop" onclick="toggleSidebar(false)"></div>
 <aside class="sidebar" id="sidebar">
  <div class="sb-collapse"><button onclick="toggleCollapse()" id="sbColBtn" title="메뉴 접기">‹</button></div>
- <div class="sb-brand" onclick="goFirst116()" title="첫 화면으로" style="cursor:pointer"><div class="sb-logo" id="sbLogo"><img src="/brand/mark.svg" alt="S-Energy"></div><div><div class="t" id="appTitle">SE EPC 사업부 관리 시스템</div><div class="d" id="sbSub">사업관리 · O&amp;M</div></div></div>
+ <div class="sb-brand" onclick="goFirst116()" title="첫 화면으로" style="cursor:pointer"><div class="sb-logo" id="sbLogo"><img src="/brand/mark.svg" alt="S-Energy"></div><div><div class="t" id="appTitle">에스에너지 EPC사업부 관리시스템</div><div class="d" id="sbSub">사업관리 · O&amp;M</div></div></div>
  <div class="sb-today" id="todayDisplay"></div>
  <div class="sb-group" data-g="common"><button class="sb-grp" onclick="toggleGrp(this)" title="공통 접기/펼치기"><span>공통</span><span class="chev">▾</span></button>
  <nav class="sb-nav">
@@ -2928,7 +2928,7 @@ const LIST_META=[["types","현장유형 (템플릿 연동)"],["sources","계약�
 function L(k){const v=(settings.lists&&settings.lists[k])||DEFAULT_LISTS[k];if((k==="taskOwners"||k==="msOwners")&&Array.isArray(v)&&v.includes("본인")){const me=meName()||"정건호 대리";return[...new Set(v.map(x=>x==="본인"?me:x))]}return v}
 function typeLabel(c){const t=L("types").find(x=>x.code===c);return t?t.label:c}
 function opts(arr,sel){return arr.map(v=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(v)}</option>`).join("")}
-function ensureSettings(){settings=Object.assign({theme:"light",view:"card",warrantyYears:3,urgentDays:7,title:"SE EPC 사업부 관리 시스템",author:"",kpiSpi:0.9,kpiCost:99,kpiCostWarn:97,kpiPunch:5,cpiWarn:1.0,contWarn:80,billSubDay:20,billSubmitDay:25,billConfirmDay:14,billApprDays:"3~5",warrantyBase:"COD"},settings||{});settings.lists=Object.assign(JSON.parse(JSON.stringify(DEFAULT_LISTS)),settings.lists||{});if(!settings.lists.types.length)settings.lists.types=JSON.parse(JSON.stringify(DEFAULT_LISTS.types))}
+function ensureSettings(){settings=Object.assign({theme:"light",view:"card",warrantyYears:3,urgentDays:7,title:"에스에너지 EPC사업부 관리시스템",author:"",kpiSpi:0.9,kpiCost:99,kpiCostWarn:97,kpiPunch:5,cpiWarn:1.0,contWarn:80,billSubDay:20,billSubmitDay:25,billConfirmDay:14,billApprDays:"3~5",warrantyBase:"COD"},settings||{});settings.lists=Object.assign(JSON.parse(JSON.stringify(DEFAULT_LISTS)),settings.lists||{});if(!settings.lists.types.length)settings.lists.types=JSON.parse(JSON.stringify(DEFAULT_LISTS.types))}
 const COLORS=[{bg:"#fff3c4",t:"#7a5a00",db:"#3a2f08",dt:"#fbd96e"},{bg:"#dbe8ff",t:"#1d4f9c",db:"#0d2a4a",dt:"#7eb6ff"},{bg:"#d8f3dc",t:"#1b6b36",db:"#1a3a1a",dt:"#7fdb7f"},{bg:"#ead9f5",t:"#6a2f8f",db:"#3a1a4a",dt:"#d986f0"},{bg:"#ffdce6",t:"#9c2550",db:"#4a1a2f",dt:"#f586a8"},{bg:"#d4f1f1",t:"#136b6b",db:"#0d3a3a",dt:"#7fdbdb"},{bg:"#ffe3cc",t:"#9a4a00",db:"#3a2008",dt:"#f5a866"},{bg:"#ffd9d6",t:"#9b1f1f",db:"#3a1010",dt:"#f57f7f"},{bg:"#e3e5ea",t:"#444",db:"#2a2a2a",dt:"#aaaaaa"},{bg:"#e6f2cc",t:"#4c6b00",db:"#2a3a0d",dt:"#b8db7f"}];
 
 const TYPES=null;const SCOPES=null;
@@ -3095,7 +3095,7 @@ function seed(){
  save();
 }
 // ===================== 테마 / 탭 =====================
-function applyTheme(){const t=settings.title||"SE EPC 사업부 관리 시스템";$("appTitle").textContent=t;document.title=t;document.documentElement.setAttribute("data-theme",settings.theme);$("tbTheme").textContent=settings.theme==="dark"?"☀":"☾";applyCollapse();$("tbInfo").textContent="브라우저 자동 저장 · "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}
+function applyTheme(){const t=(!settings.title||settings.title==="SE EPC 사업부 관리 시스템")?"에스에너지 EPC사업부 관리시스템":settings.title;/* 12/11 이름 변경: 예전 기본 이름이 저장돼 있으면 새 이름으로 표시 (설정은 안 바꿈) */$("appTitle").textContent=t;document.title=t;document.documentElement.setAttribute("data-theme",settings.theme);$("tbTheme").textContent=settings.theme==="dark"?"☀":"☾";applyCollapse();$("tbInfo").textContent="브라우저 자동 저장 · "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}
 function toggleSidebar(o){$("sidebar").classList.toggle("open",o);$("sbBackdrop").classList.toggle("open",o)}
 function toggleSec(h){const c=h.parentElement;c.classList.toggle("closed");settings.secClosed=settings.secClosed||{};settings.secClosed[c.dataset.c]=c.classList.contains("closed");save()}
 function applySecs(){const m=settings.secClosed||{};document.querySelectorAll(".collapsible[data-c]").forEach(c=>c.classList.toggle("closed",!!m[c.dataset.c]))}

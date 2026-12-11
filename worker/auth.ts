@@ -6,7 +6,7 @@
 const COOKIE = "se_auth";
 const MAX_AGE = 60 * 60 * 24 * 30;
 const enc = new TextEncoder();
-const TITLE = "SE EPC 사업부 관리 시스템";
+const TITLE = "에스에너지 EPC사업부 관리시스템";
 // 로그인 전에도 열리는 파일 (로고·파비콘·홈 화면 아이콘). 회사 데이터 없음
 const PUBLIC = new Set(["/robots.txt", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/site.webmanifest"]);
 

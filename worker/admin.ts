@@ -8,7 +8,7 @@ export function adminPage(): Response {
 
 const HTML = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>데이터 관리 · SE EPC</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>데이터 관리 · 에스에너지 EPC사업부 관리시스템</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:light;--bg:#f3f5f8;--card:#fff;--line:#e6e9ef;--text:#0f172a;--dim:#64748b;--sh:0 0 0 1px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.05),0 6px 16px -4px rgba(16,24,40,.08);--accent:#2f6fed;--danger:#d7372f;--ok:#15803d;--warn:#b45309}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b0d12;--card:#151922;--line:#1e2331;--text:#e8ebf2;--dim:#7f889a;--sh:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.45),0 8px 24px -6px rgba(0,0,0,.6);--accent:#5b8dff;--danger:#e85a52;--ok:#4ade80;--warn:#fbbf24}}

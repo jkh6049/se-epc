@@ -754,7 +754,7 @@ function pad(){const m=document.querySelector(".main");if(!m)return;const c=getC
  [["--mpt","paddingTop"],["--mpr","paddingRight"],["--mpb","paddingBottom"],["--mpl","paddingLeft"]].forEach(([k,p])=>m.style.setProperty(k,c[p]))}
 function foot(){const m=document.querySelector(".main");if(!m)return;let f=document.getElementById("ft116");
  if(!f){f=document.createElement("footer");f.id="ft116";f.className="ft115";
-  f.innerHTML=`<div class="in"><div><b>SE EPC 사업부 관리 시스템</b>에스에너지 EPC사업부 · 사업관리 · 실적관리 · O&amp;M<br>금액은 주간보고 실적관리 계산과 같은 값 · 칸·행을 누르면 해당 화면으로 이동</div><div class="r">밝기는 위쪽 ☀ 버튼<br>왼쪽 위 로고를 누르면 첫 화면(대표·임원진 / 실무자 선택)</div></div>`}
+  f.innerHTML=`<div class="in"><div><b>에스에너지 EPC사업부 관리시스템</b>에스에너지 EPC사업부 · 사업관리 · 실적관리 · O&amp;M<br>금액은 주간보고 실적관리 계산과 같은 값 · 칸·행을 누르면 해당 화면으로 이동</div><div class="r">밝기는 위쪽 ☀ 버튼<br>왼쪽 위 로고를 누르면 첫 화면(대표·임원진 / 실무자 선택)</div></div>`}
  if(f.parentElement!==m||m.lastElementChild!==f)m.appendChild(f);
  const t=document.getElementById("tab-home");f.style.marginTop=curTab==="home"&&t&&t.classList.contains("home115")&&!t.classList.contains("work115")?"0":""}
 function page(){try{pad();foot()}catch(e){console.error("[v116 page]",e)}}
