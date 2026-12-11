@@ -121,6 +121,7 @@ function side(p){const c=pl(p),ck=checks(p),ok=ck.filter(x=>x[1]).length,X=RX(p)
  <div class="ds117-card"><div class="ds117-ch"><b>입력 체크</b><span class="ds117-n">${ok}/${ck.length}</span></div>
   ${ck.map(([t,y,d],i)=>`<div class="ds117-ck ${y?"y":""}" role="button" tabindex="0" title="눌러서 입력 위치로 이동" onclick="ds117Go('${p.id}',${i})"><i>${y?"✓":""}</i><span>${t}${d?`<em>${esc(d)}</em>`:""}</span></div>`).join("")}
   <div class="hint" style="margin-top:8px">항목을 누르면 입력 위치로 이동 · 막는 기능 아님 · 개요서에 검증 근거로 표시</div></div>
+ ${window.ap117Card?ap117Card(p):""}
  <div class="ds117-card"><div class="ds117-ch"><b>엑셀</b><span class="hint">사업구조 요약 양식</span></div>
   <div class="ds117-xl">${on?`최근 업로드 <b>${dt66(X.at)}</b><br>${esc(X.who||"")} · ${esc(X.file||"")}`:"엑셀 원본 없음 · 화면 입력"}</div>
   <div class="ds117-xb"><button class="btn btn-secondary btn-sm" onclick="xlDown66('${p.id}')">엑셀 받기</button><button class="btn btn-sm" onclick="xlOpen66('${p.id}')">${on?"새 버전 올리기":"엑셀로 올리기"}</button>${on&&(X.log||[]).length?`<button class="btn btn-secondary btn-sm" onclick="xlLog66('${p.id}')">기록 ${X.log.length}</button>`:""}</div>

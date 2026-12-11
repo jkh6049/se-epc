@@ -109,12 +109,12 @@ window.sl117Html=salesHtml;window.sl117Flow=flowBar;
 // ---- 홈: 영업 팀이면 영업 홈 · 대표·임원진이면 맨 위에 사업 흐름 + 승인 대기
 // 다른 스크립트가 renderHome 을 나중에 다시 감싸는 경우가 있어 늦게도 한 번 더 붙임 (표시로 중복 방지)
 function homeAdd(){try{const b=document.getElementById("h57"),t=$("tab-home"),tm=window.mgrTeamNow&&mgrTeamNow();if(!b||!t)return;
- b.querySelectorAll(":scope>#sl117,:scope>#ex117").forEach(x=>x.remove());
+ b.querySelectorAll(":scope>#sl117,:scope>#ex117,:scope>#ex117a").forEach(x=>x.remove());
  if(tm==="sales"){t.classList.add("mgr59");b.insertAdjacentHTML("beforeend",salesHtml())}
  if(tm==="exec"){const wait=projects.filter(p=>p.ap117&&p.ap117.st==="요청");
-  const h=`<div id="ex117" class="sl117"><div class="sl117-sec"><div class="sl117-sh"><b>사업 전체 흐름</b><span class="hint">영업 기회 ${live().length}건 · 가중 ${E(live().reduce((t,o)=>t+weighted(o),0))} · 칸을 누르면 목록</span></div>${flowBar()}</div>
-  ${wait.length?`<div class="sl117-sec ap"><div class="sl117-sh"><b>승인 요청 ${wait.length}건</b><span class="hint">개요서를 열어 확인 후 승인</span></div><div class="sl117-ap">${wait.map(p=>`<button onclick="ov117Open('${p.id}')"><b>${esc(p.name)}</b><span>${esc(p.client||"")} · ${E(p.amount)}</span><em>요청 ${esc(p.ap117.reqBy||"")} · ${esc(String(p.ap117.reqAt||"").slice(0,10))}</em></button>`).join("")}</div></div>`:""}</div>`;
-  const f=b.firstElementChild;if(f)f.insertAdjacentHTML("afterend",h);else b.insertAdjacentHTML("afterbegin",h)}
+  const ap=wait.length?`<div id="ex117a" class="bd115"><div class="in sl117"><div class="sl117-sec ap"><div class="sl117-sh"><b>승인 요청 ${wait.length}건</b><span class="hint">개요서를 눌러 확인</span><button class="btn btn-sm" onclick="switchTab('ap117')">승인 화면으로</button></div><div class="sl117-ap">${wait.map(p=>`<button onclick="ov117Open('${p.id}')"><b>${esc(p.name)}</b><span>${esc(p.client||"")} · ${E(p.amount)}</span><em>요청 ${esc(p.ap117.reqBy||"")} · ${esc(String(p.ap117.reqAt||"").slice(0,10))}</em></button>`).join("")}</div></div></div></div>`:"";
+  const h=`<div id="ex117" class="bd115"><div class="in sl117"><div class="sl117-sec"><div class="sl117-sh"><b>사업 전체 흐름</b><span class="hint">영업 기회 ${live().length}건 · 가중 ${E(live().reduce((t,o)=>t+weighted(o),0))} · 칸을 누르면 목록</span></div>${flowBar()}</div></div></div>`;
+  const f=b.firstElementChild;if(f)f.insertAdjacentHTML("afterend",h);else b.insertAdjacentHTML("afterbegin",h);if(ap)b.insertAdjacentHTML("afterbegin",ap)}
 }catch(e){console.error("[sales117]",e)}}
 // 홈 내용은 다른 스크립트가 나중에(마이크로태스크·타이머) 다시 그리므로 그 뒤에 붙임
 function hookHome(){if(renderHome.__s117)return;const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);setTimeout(homeAdd,0);setTimeout(homeAdd,150);return r};renderHome.__s117=1}

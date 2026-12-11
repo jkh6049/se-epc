@@ -29,7 +29,7 @@ window.goFirst116=function(){try{if(typeof curTab==="undefined"||curTab!=="home"
 // ---------- 팀별 메뉴 (12/11) ----------
 // 보이는 메뉴 = 아래 목록만 · 다른 묶음의 메뉴를 옮겨 보여줄 때는 MV117(메뉴 → 보일 묶음)
 const MENU117={pick:["home"],
- exec:["home"],// 12/11 건호: 대표·임원은 한 페이지 요약만 (현장·일정·실적관리 메뉴 없음)
+ exec:["home","ap117"],// 12/11 건호: 대표·임원은 한 페이지 요약만 (현장·일정·실적관리 메뉴 없음)
  sales:["home","projects","calendar","tasks@sales","progress@sales","gsim","bsim"],
  support:["home","projects","calendar","tasks@support","progress@support","bsim","gsim","permit"],
  pm:["home","projects","calendar","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
@@ -51,6 +51,7 @@ const SVG=(p,w)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none
 const IC_EX=SVG('<path d="M3 20h18"/><path d="M6 16v-5M10.5 16V7M15 16v-3M19.5 16V4"/>',30);
 const IC_ST=SVG('<rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 3h6v3H9z"/><path d="m8.5 13 2.3 2.3L15.5 10.5"/>',30);
 const IC_GD=SVG('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h4"/>',30);
+const IC_AD=SVG('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><circle cx="12" cy="10.5" r="2.3"/><path d="M8.8 16c.7-1.5 1.9-2.3 3.2-2.3s2.5.8 3.2 2.3"/>',30);
 const IC_T={sales:SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',18),support:SVG('<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9 12h6M12 9v6"/>',18),pm:SVG('<rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3M8 14h3"/>',18)};
 const CHV=SVG('<path d="m9 6 6 6-6 6"/>',15);
 function pickHtml(){
@@ -61,6 +62,7 @@ function pickHtml(){
  <button class="pk116-c" onclick="mgrRole('exec')"><span class="pk116-i">${IC_EX}</span><b>대표 · 임원진</b><span class="pk116-d">사업부 전체를 숫자와 신호등으로 한눈에</span>${li(["매출·영업이익·수주·수금 핵심 숫자","요청 안건 · 지난달 비교","현장별 현황 · 실적 보고"])}<span class="pk116-go">사업부 현황 보기 ${CHV}</span></button>
  <div class="pk116-c pk117-st"><span class="pk116-i">${IC_ST}</span><b>실무자</b><span class="pk116-d">내 팀을 고르면 필요한 메뉴만 보여요</span><div class="pk117-ts">${tm("sales","기회 등록 · Deal Sheet · 제안 도구")}${tm("support","계약 · 착공 준비 · 인허가")}${tm("pm","현장 · 기성 · 실적 · 보고")}</div></div>
  <button class="pk116-c pk117-gd" onclick="guide117()"><span class="pk116-i">${IC_GD}</span><b>사용자 가이드 <span class="gd117-t">개발 중</span></b><span class="pk116-d">팀별 사용 방법과 업무 흐름 안내</span>${li(["처음 쓰는 사람을 위한 화면 안내","팀별 입력 순서 · 자주 묻는 질문","시스템 정비 후 공개 예정"])}<span class="pk116-go">가이드 보기 ${CHV}</span></button>
+ <button class="pk116-c pk117-ad" onclick="adm117()"><span class="pk116-i">${IC_AD}</span><b>관리자</b><span class="pk116-d">사용자·승인 권한과 기준값 관리</span>${li(["사용자 · 소속 · 승인 권한","개요서 이익률 기준","백업 · 복원 · 휴지통"])}<span class="pk116-go">관리자 화면 ${CHV}</span></button>
  </div></div>`}
 // 대표·임원진 화면엔 전환 줄 없음 · 사업관리만 [종합 요약 | 실무 화면] · 영업·사업지원은 지금 보는 팀만 표시
 function roleRow(){const M=view==="mgr",S=view==="sum",W=view==="work";if(M)return"";
@@ -124,8 +126,10 @@ const st=document.createElement("style");st.id="mgr-css";st.textContent=`
 #sidebar .sb-item.off117,#sidebar>.sb-group.off117{display:none!important}
 #sidebar>.sb-group.on117[data-g="sales"]{display:block!important}
 /* 첫 화면 카드 3개 · 실무자 안 팀 카드 (12/11) */
-.pk116{max-width:1240px}
-.pk116-g.pk117-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tab-home .pk116{max-width:1320px}
+.pk117-gd b,.pk117-ad b{white-space:nowrap}
+.pk116-g.pk117-g{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:1300px){.pk116-g.pk117-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pk117-st{cursor:default}.pk117-st:hover{transform:none;border-color:var(--border-strong,var(--border));box-shadow:none}
 .pk117-ts{display:grid;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--border)}
 .pk117-t{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--tc) 5%,var(--bg-elev));transition:border-color .15s,box-shadow .15s,transform .15s;color:var(--text-dim)}

@@ -479,7 +479,7 @@ ${TOP} .sidebar,${TOP} .sidebar.collapsed{height:64px!important;padding:0 28px!i
 ${TOP} .sb-grp,${TOP} .sb-group[data-g="common"] .sb-item{height:64px!important}
 ${TOP} .sb-brand .t{font-size:16px!important;letter-spacing:-.02em}
 ${TOP} .sb-brand .sb-logo{width:30px;height:30px}
-${TOP} .sb-group[data-g="common"] .sb-item:not([data-tab="home"]):not([data-tab="projects"]):not([data-tab="calendar"]){display:none!important}
+${TOP} .sb-group[data-g="common"] .sb-item:not([data-tab="home"]):not([data-tab="projects"]):not([data-tab="calendar"]):not([data-tab="ap117"]){display:none!important}
 ${TOP} .sb-group:not([data-g="common"]) .sb-nav{display:none!important}
 ${TOP} .sb-grp{font-size:15px!important;padding:0 14px!important}
 ${TOP} .sb-group[data-g="common"] .sb-item{font-size:15px!important;padding:0 14px!important}
