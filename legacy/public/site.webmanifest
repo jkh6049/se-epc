@@ -1,6 +1,6 @@
 {
- "name": "SE EPC 사업부 관리 시스템",
- "short_name": "SE EPC",
+ "name": "에스에너지 EPC사업부 관리시스템",
+ "short_name": "에스에너지 EPC",
  "start_url": "/",
  "display": "standalone",
  "background_color": "#ffffff",

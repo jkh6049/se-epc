@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI 시안 비교</title>
+<style>
+:root{--pg:#e9ebef;--pg-card:#ffffff;--pg-tx:#111827;--pg-tx2:#4b5563;--pg-bd:#d9dce2;--pg-ac:#2f6fed}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pg:#0c0d10;--pg-card:#16181d;--pg-tx:#eceef2;--pg-tx2:#a3a9b6;--pg-bd:#2a2d36;--pg-ac:#6b9bff}}
+:root[data-theme="dark"]{--pg:#0c0d10;--pg-card:#16181d;--pg-tx:#eceef2;--pg-tx2:#a3a9b6;--pg-bd:#2a2d36;--pg-ac:#6b9bff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--pg);color:var(--pg-tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:14px;line-height:1.6;padding:32px 16px 80px}
+.wrap{max-width:1440px;margin:0 auto}
+h1{font-size:24px;letter-spacing:-.02em}
+.lead{color:var(--pg-tx2);margin:4px 0 20px}
+.sum{width:100%;border-collapse:collapse;background:var(--pg-card);border:1px solid var(--pg-bd);border-radius:12px;overflow:hidden;font-size:13px;margin-bottom:36px}
+.sum th,.sum td{padding:9px 12px;border-bottom:1px solid var(--pg-bd);text-align:left;vertical-align:top}
+.sum th{color:var(--pg-tx2);font-weight:600;background:color-mix(in srgb,var(--pg-bd) 30%,transparent)}
+.sum tr:last-child td{border-bottom:none}
+.sum a{color:var(--pg-ac)}
+.sec{margin-bottom:56px}
+.sec h2{font-size:19px;letter-spacing:-.01em}
+.sec .desc{color:var(--pg-tx2);margin:4px 0 6px;max-width:980px}
+.sec .ref{font-size:12.5px;color:var(--pg-tx2);margin-bottom:14px}
+.sec .ref a{color:var(--pg-ac);margin-right:10px}
+.pair{display:grid;grid-template-columns:1fr;gap:18px}
+@media (min-width:1800px){.pair{grid-template-columns:1fr 1fr}}
+.fr-lb{font-size:12px;font-weight:700;color:var(--pg-tx2);margin-bottom:6px;letter-spacing:.04em}
+.scroll{overflow-x:auto;border-radius:14px}
+
+/* ===== 공통 목업 컴포넌트 ===== */
+.f{--r:12px;--blur:none;--nav-sh:none;--trk-sh:none;--inp-sh:none;--ico-sh:none;--num:var(--tx);--cvi:none;
+  --ok:#16a34a;--okbg:#e8f7ee;--wn:#b7791f;--wnbg:#fdf3dc;--dg:#dc2626;--dgbg:#fde8e8;--pb:#eef1f5;--pt:#64748b}
+.mk{display:grid;grid-template-columns:150px 1fr;min-width:660px;min-height:540px;background:var(--cv);background-image:var(--cvi);color:var(--tx);font-size:12.5px;border-radius:14px;overflow:hidden;line-height:1.5}
+.mk-sb{background:var(--sb);border-right:1px solid var(--sbl);padding:14px 10px;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;margin:2px 4px 16px}
+.brand i{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--ac),#22b8cf);box-shadow:0 3px 8px -2px color-mix(in srgb,var(--ac) 60%,transparent)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav .g{font-size:10.5px;color:var(--tx3);margin:10px 8px 2px;font-weight:700;letter-spacing:.05em}
+.nav a{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:9px;color:var(--tx2);text-decoration:none;font-weight:500}
+.nav a.on{background:var(--nav-on);color:var(--ac);font-weight:700;box-shadow:var(--nav-sh)}
+.nav a b{margin-left:auto;font-size:10px;background:var(--ac);color:#fff;border-radius:99px;padding:0 6px;font-weight:700}
+.mk-main{padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top h3{font-size:16px;letter-spacing:-.01em}
+.top .sub{font-size:11.5px;color:var(--tx3);font-weight:500;margin-left:8px}
+.srch{background:var(--inp);border:1px solid var(--inp-bd);box-shadow:var(--inp-sh);border-radius:9px;padding:5px 10px;color:var(--tx3);width:190px;font-size:11.5px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile,.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);transition:transform .22s ease,box-shadow .22s ease;position:relative}
+.tile:hover,.card:hover{box-shadow:var(--sh-h);transform:translateY(-2px)}
+.tile{padding:12px 13px;overflow:hidden}
+.tile .lb{color:var(--tx3);font-size:11.5px;display:flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
+.ico{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--ico-bg);color:var(--tc,var(--ac));box-shadow:var(--ico-sh);font-size:12px;font-weight:800}
+.tile .v{font-size:23px;font-weight:800;letter-spacing:-.03em;margin-top:8px;color:var(--num);font-variant-numeric:tabular-nums;line-height:1.2}
+.tile .v small{font-size:13px;font-weight:700;margin-left:2px}
+.tile .s{font-size:11px;color:var(--tx3);margin-top:3px}
+.up{color:var(--ok);font-weight:700}.dn{color:var(--dg);font-weight:700}
+.spark{position:absolute;right:12px;top:42px;width:64px;height:24px}
+.bar{height:6px;border-radius:99px;background:var(--trk);box-shadow:var(--trk-sh);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--fill)}
+.grid2{display:grid;grid-template-columns:1.55fr 1fr;gap:10px}
+.card{padding:12px 14px}
+.ch{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;margin-bottom:4px}
+.ch small{font-weight:500;color:var(--tx3);font-size:11px}
+.prow{display:grid;grid-template-columns:1fr 74px 96px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.prow .n{font-weight:700}.prow .m{font-size:11px;color:var(--tx3)}
+.prow .pc{font-size:11px;color:var(--tx2);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between}
+.chip{font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap;justify-self:start}
+.chip.g{background:var(--okbg);color:var(--ok)}.chip.w{background:var(--wnbg);color:var(--wn)}.chip.r{background:var(--dgbg);color:var(--dg)}.chip.p{background:var(--pb);color:var(--pt)}
+.todo{list-style:none}
+.todo li{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
+.todo .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
+.todo .t{font-weight:600}.todo .m{font-size:11px;color:var(--tx3)}
+table.tb{width:100%;border-collapse:collapse;font-size:12px}
+.tb th{text-align:left;color:var(--tx3);font-weight:600;font-size:11px;padding:6px 6px;border-bottom:1px solid var(--line)}
+.tb td{padding:7px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tb tr:last-child td{border-bottom:none}
+.tb .num{text-align:right}
+.tb tbody tr{transition:background .15s}.tb tbody tr:hover{background:var(--row-h,transparent)}
+
+/* ===== 안 1. 레이어드 엘리베이션 ===== */
+.c1.l{--cv:#f3f5f8;--sb:#ffffff;--sbl:#e6e9ef;--card:#ffffff;--bd:transparent;
+  --sh:0 0 0 1px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.05),0 6px 16px -4px rgba(16,24,40,.08);
+  --sh-h:0 0 0 1px rgba(16,24,40,.07),0 4px 8px rgba(16,24,40,.06),0 18px 32px -8px rgba(16,24,40,.18);
+  --tx:#0f172a;--tx2:#475569;--tx3:#64748b;--ac:#2f6fed;--ico-bg:#eaf1fe;--trk:#eef1f5;--fill:linear-gradient(90deg,#2f6fed,#6c9bff);
+  --line:#eef0f4;--nav-on:#eaf1fe;--inp:#f6f7f9;--inp-bd:#e6e9ef;--row-h:#f7f9fc}
+.c1.d{--cv:#0b0d12;--sb:#10131a;--sbl:#1c2130;--card:#151922;--bd:rgba(255,255,255,.06);
+  --sh:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.45),0 8px 24px -6px rgba(0,0,0,.6);
+  --sh-h:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(0,0,0,.45),0 20px 40px -10px rgba(0,0,0,.75);
+  --tx:#e8ebf2;--tx2:#aab2c3;--tx3:#7f889a;--ac:#6b9bff;--ico-bg:rgba(107,155,255,.13);--trk:#1f2431;--fill:linear-gradient(90deg,#4f86ff,#8db1ff);
+  --line:#1e2331;--nav-on:rgba(107,155,255,.13);--inp:#0f1218;--inp-bd:#232939;--row-h:#191e29;
+  --ok:#4ade80;--okbg:rgba(74,222,128,.12);--wn:#fbbf24;--wnbg:rgba(251,191,36,.12);--dg:#f87171;--dgbg:rgba(248,113,113,.13);--pb:#1f2431;--pt:#9aa3b5}
+
+/* ===== 안 2. 글래스 (반투명 유리) ===== */
+.c2{--r:16px;--blur:blur(18px) saturate(160%)}
+.c2.l{--cv:#eef2f8;--cvi:radial-gradient(at 10% 15%,#bcd3ff 0,transparent 45%),radial-gradient(at 92% 8%,#bff0e8 0,transparent 42%),radial-gradient(at 70% 95%,#ddd0ff 0,transparent 48%),radial-gradient(at 35% 70%,#d9ecff 0,transparent 40%);
+  --sb:rgba(255,255,255,.42);--sbl:rgba(255,255,255,.65);--card:rgba(255,255,255,.55);--bd:rgba(255,255,255,.8);
+  --sh:0 10px 32px -10px rgba(31,56,110,.22),inset 0 1px 0 rgba(255,255,255,.95);
+  --sh-h:0 18px 44px -12px rgba(31,56,110,.32),inset 0 1px 0 rgba(255,255,255,1);
+  --tx:#0f1b33;--tx2:#3a4762;--tx3:#56637c;--ac:#2563eb;--ico-bg:rgba(255,255,255,.7);--ico-sh:0 2px 6px -2px rgba(31,56,110,.25);--trk:rgba(15,27,51,.08);--fill:linear-gradient(90deg,#2563eb,#22b8cf);
+  --line:rgba(15,27,51,.07);--nav-on:rgba(255,255,255,.78);--nav-sh:0 4px 12px -4px rgba(31,56,110,.25);--inp:rgba(255,255,255,.55);--inp-bd:rgba(255,255,255,.85);--row-h:rgba(255,255,255,.5);
+  --okbg:rgba(22,163,74,.12);--wnbg:rgba(183,121,31,.13);--dgbg:rgba(220,38,38,.11);--pb:rgba(15,27,51,.06)}
+.c2.d{--cv:#060a15;--cvi:radial-gradient(at 8% 12%,rgba(37,84,214,.55) 0,transparent 45%),radial-gradient(at 95% 10%,rgba(13,148,136,.4) 0,transparent 42%),radial-gradient(at 70% 100%,rgba(109,40,217,.45) 0,transparent 50%);
+  --sb:rgba(255,255,255,.04);--sbl:rgba(255,255,255,.08);--card:rgba(255,255,255,.065);--bd:rgba(255,255,255,.13);
+  --sh:0 10px 32px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14);
+  --sh-h:0 20px 44px -12px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2);
+  --tx:#eef2fb;--tx2:#bac4d8;--tx3:#8d99b1;--ac:#86adff;--ico-bg:rgba(255,255,255,.09);--trk:rgba(255,255,255,.09);--fill:linear-gradient(90deg,#5b8dff,#2dd4bf);
+  --line:rgba(255,255,255,.07);--nav-on:rgba(255,255,255,.11);--nav-sh:inset 0 1px 0 rgba(255,255,255,.12);--inp:rgba(255,255,255,.05);--inp-bd:rgba(255,255,255,.12);--row-h:rgba(255,255,255,.04);
+  --ok:#4ade80;--okbg:rgba(74,222,128,.14);--wn:#fcd34d;--wnbg:rgba(252,211,77,.14);--dg:#fb7185;--dgbg:rgba(251,113,133,.15);--pb:rgba(255,255,255,.08);--pt:#aab4c7}
+
+/* ===== 안 3. 소프트 UI (뉴모피즘 절충) ===== */
+.c3{--r:16px}
+.c3 .mk-sb{border-right:none}
+.c3.l{--cv:#e7ebf0;--sb:#e7ebf0;--sbl:transparent;--card:#e7ebf0;--bd:rgba(255,255,255,.5);
+  --sh:6px 6px 14px #c3cad4,-6px -6px 14px #ffffff;--sh-h:9px 9px 20px #bcc4cf,-9px -9px 20px #ffffff;
+  --trk:#e7ebf0;--trk-sh:inset 2px 2px 4px #c3cad4,inset -2px -2px 4px #ffffff;--inp:#e7ebf0;--inp-bd:transparent;--inp-sh:inset 3px 3px 6px #c3cad4,inset -3px -3px 6px #ffffff;
+  --tx:#141c2b;--tx2:#3f4a5c;--tx3:#5a6578;--ac:#2f6fed;--ico-bg:#e7ebf0;--ico-sh:3px 3px 6px #c3cad4,-3px -3px 6px #ffffff;--fill:linear-gradient(90deg,#2f6fed,#5f93ff);
+  --line:rgba(20,28,43,.07);--nav-on:#e7ebf0;--nav-sh:inset 3px 3px 6px #c3cad4,inset -3px -3px 6px #ffffff;--row-h:rgba(255,255,255,.35);
+  --okbg:#d9efe2;--wnbg:#f5e9cc;--dgbg:#f6dcdc;--pb:#dde2e9}
+.c3.d{--cv:#1d2128;--sb:#1d2128;--sbl:transparent;--card:#1d2128;--bd:rgba(255,255,255,.03);
+  --sh:6px 6px 14px #121419,-6px -6px 14px #282d37;--sh-h:9px 9px 20px #0f1115,-9px -9px 20px #2b313b;
+  --trk:#1d2128;--trk-sh:inset 2px 2px 4px #121419,inset -2px -2px 4px #282d37;--inp:#1d2128;--inp-bd:transparent;--inp-sh:inset 3px 3px 6px #121419,inset -3px -3px 6px #282d37;
+  --tx:#e9ecf2;--tx2:#b3bac7;--tx3:#8b93a3;--ac:#77a2ff;--ico-bg:#1d2128;--ico-sh:3px 3px 6px #121419,-3px -3px 6px #282d37;--fill:linear-gradient(90deg,#4f86ff,#8db1ff);
+  --line:rgba(255,255,255,.05);--nav-on:#1d2128;--nav-sh:inset 3px 3px 6px #121419,inset -3px -3px 6px #282d37;--row-h:rgba(255,255,255,.025);
+  --ok:#4ade80;--okbg:rgba(74,222,128,.12);--wn:#fbbf24;--wnbg:rgba(251,191,36,.12);--dg:#f87171;--dgbg:rgba(248,113,113,.13);--pb:#262b34;--pt:#9aa3b5}
+
+/* ===== 안 4. 톤 엘리베이션 + 상태 컬러 바 ===== */
+.c4{--r:18px}
+.c4 .tile{background:color-mix(in srgb,var(--tc) var(--tint),var(--card));padding-left:16px}
+.c4 .tile::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--tc)}
+.c4 .ico{background:var(--tc);color:#fff;box-shadow:0 4px 10px -3px color-mix(in srgb,var(--tc) 70%,transparent)}
+.c4 .nav a.on{border-radius:99px}
+.c4 .prow{border-top:none;background:var(--rowbg);border-radius:12px;padding:8px 10px;margin-top:6px}
+.c4 .chip{border-radius:8px}
+.c4.l{--tint:7%;--cv:#f6f7fb;--sb:#eef1f8;--sbl:#e3e7f0;--card:#ffffff;--bd:#e3e7f0;
+  --sh:0 1px 2px rgba(20,30,60,.06),0 2px 8px rgba(20,30,60,.04);--sh-h:0 2px 4px rgba(20,30,60,.07),0 12px 24px -6px rgba(20,30,60,.14);
+  --tx:#121826;--tx2:#434b5c;--tx3:#5f6878;--ac:#2f6fed;--trk:#e7ebf3;--fill:#2f6fed;--rowbg:#f4f6fb;
+  --line:#edf0f5;--nav-on:#d9e4ff;--inp:#ffffff;--inp-bd:#dde2ec;--row-h:#f6f8fc}
+.c4.d{--tint:13%;--cv:#101217;--sb:#171a21;--sbl:#252a35;--card:#1b1e26;--bd:#272c38;
+  --sh:0 1px 2px rgba(0,0,0,.4);--sh-h:0 2px 4px rgba(0,0,0,.4),0 14px 28px -8px rgba(0,0,0,.6);
+  --tx:#e9ecf2;--tx2:#b3bac7;--tx3:#8a92a2;--ac:#7aa5ff;--trk:#2a2f3b;--fill:#6b9bff;--rowbg:#21252e;
+  --line:#262b36;--nav-on:#263556;--inp:#151820;--inp-bd:#2a2f3b;--row-h:#20242d;
+  --ok:#4ade80;--okbg:rgba(74,222,128,.14);--wn:#fbbf24;--wnbg:rgba(251,191,36,.14);--dg:#f87171;--dgbg:rgba(248,113,113,.15);--pb:#2a2f3b;--pt:#a0a8b8}
+
+/* ===== 안 5. 그라데이션 보더 + 깊이 글로우 ===== */
+.c5{--r:14px}
+.c5 .tile,.c5 .card{border:1px solid transparent;background:linear-gradient(var(--card-top),var(--card)) padding-box,linear-gradient(140deg,var(--g1),var(--g2) 45%,var(--g3)) border-box}
+.c5 .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120px 60px at var(--mx,20%) var(--my,0%),var(--glare),transparent 70%)}
+.c5 .tile .v{background:var(--numg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.c5 .tile .v[style]{background:none;color:var(--dg)}
+.c5 .kpis{perspective:700px}
+.c5 .tile{transform-style:preserve-3d;transition:transform .12s ease-out,box-shadow .22s}
+.c5.l{--cv:#f5f6fa;--cvi:radial-gradient(600px 200px at 50% -40px,rgba(47,111,237,.10),transparent);--sb:#ffffff;--sbl:#e8ebf2;--card:#ffffff;--card-top:#ffffff;
+  --g1:rgba(47,111,237,.55);--g2:rgba(226,231,240,1);--g3:rgba(34,184,207,.45);--glare:rgba(47,111,237,.08);
+  --sh:0 1px 2px rgba(16,24,40,.05),0 12px 28px -14px rgba(47,111,237,.35);--sh-h:0 2px 4px rgba(16,24,40,.06),0 22px 40px -14px rgba(47,111,237,.45);
+  --tx:#0f172a;--tx2:#475569;--tx3:#64748b;--ac:#2f6fed;--ico-bg:linear-gradient(135deg,#e5eeff,#dcf6f8);--trk:#edf0f6;--fill:linear-gradient(90deg,#2f6fed,#22b8cf);
+  --numg:linear-gradient(135deg,#1e3a8a,#2f6fed 55%,#0e9fb8);--line:#eef0f5;--nav-on:linear-gradient(90deg,#e8efff,#f3f9ff);--inp:#f7f8fb;--inp-bd:#e5e8ef;--row-h:#f7f9fc}
+.c5.d{--cv:#07080c;--cvi:radial-gradient(700px 240px at 50% -60px,rgba(79,134,255,.18),transparent);--sb:#0b0d12;--sbl:#171a23;--card:#0d0f15;--card-top:#141824;
+  --g1:rgba(122,165,255,.6);--g2:rgba(255,255,255,.06);--g3:rgba(45,212,191,.35);--glare:rgba(140,180,255,.12);
+  --sh:0 0 0 1px rgba(0,0,0,.6),0 16px 40px -18px rgba(79,134,255,.45);--sh-h:0 0 0 1px rgba(0,0,0,.6),0 24px 50px -16px rgba(79,134,255,.6);
+  --tx:#edf0f7;--tx2:#aeb6c6;--tx3:#7d8699;--ac:#86adff;--ico-bg:linear-gradient(135deg,rgba(79,134,255,.25),rgba(45,212,191,.15));--trk:#1a1e29;--fill:linear-gradient(90deg,#4f86ff,#2dd4bf);
+  --numg:linear-gradient(135deg,#ffffff,#b9d0ff 60%,#7ee8da);--line:#171b25;--nav-on:linear-gradient(90deg,rgba(79,134,255,.18),rgba(79,134,255,.04));--inp:#0b0d12;--inp-bd:#1e2330;--row-h:#121621;
+  --ok:#4ade80;--okbg:rgba(74,222,128,.12);--wn:#fbbf24;--wnbg:rgba(251,191,36,.12);--dg:#f87171;--dgbg:rgba(248,113,113,.13);--pb:#1a1e29;--pt:#9aa3b5}
+body.solo{padding:0;background:transparent}.solo .wrap>h1,.solo .lead,.solo .sum,.solo .sec h2,.solo .desc,.solo .ref,.solo .fr-lb{display:none}.solo .sec{margin:0}.solo .wrap{max-width:none}.solo .scroll,.solo .mk{border-radius:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>대시보드 카드 UI 시안 5종</h1>
+ <p class="lead">같은 화면(홈: KPI 4개 · 진행 현장 · 이번 주 확인할 것 · 기성 청구 표)을 5가지 스타일로 그린 비교용 시안입니다. 카드에 마우스를 올리면 떠오르는 효과까지 확인할 수 있습니다. 안 5는 KPI 카드가 마우스를 따라 기울어집니다.</p>
+
+ <table class="sum">
+  <thead><tr><th>안</th><th>입체감</th><th>가시성(가독성)</th><th>구현 난이도 / 성능</th><th>잘 맞는 화면</th><th>레퍼런스</th></tr></thead>
+  <tbody>
+   <tr><td><b>1. 레이어드 엘리베이션</b></td><td>중</td><td>상</td><td>낮음 / 영향 없음</td><td>전 화면 기본값</td><td><a href="https://linear.app" target="_blank">Linear</a> <a href="https://stripe.com" target="_blank">Stripe</a></td></tr>
+   <tr><td><b>2. 글래스</b></td><td>상</td><td>중 (배경에 따라 대비 저하)</td><td>중 / 표가 길면 blur 연산 부담</td><td>홈·영업용 시뮬레이터</td><td><a href="https://developer.apple.com/design/human-interface-guidelines/materials" target="_blank">Apple Materials</a> <a href="https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic" target="_blank">Fluent Acrylic</a></td></tr>
+   <tr><td><b>3. 소프트 UI</b></td><td>상</td><td>하~중 (경계가 흐림)</td><td>중 / 영향 적음</td><td>KPI·버튼 일부에만</td><td><a href="https://neumorphism.io" target="_blank">neumorphism.io</a></td></tr>
+   <tr><td><b>4. 톤 + 상태 컬러 바</b></td><td>중</td><td>최상 (색으로 상태 구분)</td><td>낮음 / 영향 없음</td><td>사업관리·실적 업무 화면</td><td><a href="https://m3.material.io/styles/elevation/overview" target="_blank">Material 3</a> <a href="https://www.tremor.so" target="_blank">Tremor</a></td></tr>
+   <tr><td><b>5. 그라데이션 보더 + 글로우</b></td><td>최상</td><td>중상</td><td>중 / 영향 적음</td><td>홈 KPI·보고용 요약</td><td><a href="https://vercel.com/geist/introduction" target="_blank">Vercel Geist</a> <a href="https://www.raycast.com" target="_blank">Raycast</a></td></tr>
+  </tbody>
+ </table>
+
+ <div id="secs"></div>
+</div>
+
+<template id="mock">
+ <div class="mk">
+  <aside class="mk-sb">
+   <div class="brand"><i></i>SE EPC</div>
+   <nav class="nav">
+    <a class="on">⌂ 홈</a><a>▣ 현장 <b>12</b></a><a>▦ 일정</a>
+    <div class="g">사업관리</div><a>☑ Task</a><a>₩ 기성 청구</a><a>§ 인허가</a>
+    <div class="g">실적관리</div><a>◎ 실적 요약</a><a>◷ 주간보고</a>
+   </nav>
+  </aside>
+  <div class="mk-main">
+   <div class="top"><h3>홈<span class="sub">2026.11.18 (수)</span></h3><div class="srch">⌕ 검색 — 현장·Task·업체</div></div>
+   <div class="kpis">
+    <div class="tile" style="--tc:var(--ac)"><div class="lb"><span class="ico">▣</span>수행 중 현장</div><div class="v">12<small>곳</small></div><div class="s"><span class="up">▲ 2</span> 이번 달 착공</div></div>
+    <div class="tile" style="--tc:#0e9fb8"><div class="lb"><span class="ico">₩</span>11월 기성 청구</div><div class="v">18.4<small>억</small></div><div class="s">목표 대비 <span class="up">92%</span></div>
+     <svg class="spark" viewBox="0 0 70 26"><polyline fill="none" stroke="var(--ac)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="2,20 12,17 22,19 32,12 42,14 52,7 62,8 68,4"/></svg></div>
+    <div class="tile" style="--tc:var(--ok)"><div class="lb"><span class="ico">%</span>평균 공정률</div><div class="v">63.2<small>%</small></div><div class="bar"><i style="width:63%"></i></div></div>
+    <div class="tile" style="--tc:var(--dg)"><div class="lb"><span class="ico">!</span>지연 마일스톤</div><div class="v" style="--num:var(--dg)">3<small>건</small></div><div class="s"><span class="dn">▲ 1</span> 지난주 대비</div></div>
+   </div>
+   <div class="grid2">
+    <div class="card"><div class="ch">진행 현장<small>공정률 = 원가투입법</small></div>
+     <div class="prow"><div><div class="n">군산 발전본부 유휴부지</div><div class="m">2.4MW · 지상</div></div><span class="chip g">시공</span><div><div class="pc"><span>공정</span><b>78%</b></div><div class="bar"><i style="width:78%"></i></div></div></div>
+     <div class="prow"><div><div class="n">루프 5차 iM에셋</div><div class="m">1.1MW · 지붕</div></div><span class="chip w">사용전검사</span><div><div class="pc"><span>공정</span><b>94%</b></div><div class="bar"><i style="width:94%"></i></div></div></div>
+     <div class="prow"><div><div class="n">세종 물류센터 지붕</div><div class="m">0.8MW · 지붕</div></div><span class="chip r">조달 지연</span><div><div class="pc"><span>공정</span><b>31%</b></div><div class="bar"><i style="width:31%"></i></div></div></div>
+    </div>
+    <div class="card"><div class="ch">이번 주 확인할 것<small>4건</small></div>
+     <ul class="todo">
+      <li><span class="dot" style="background:var(--dg);color:var(--dg)"></span><div><div class="t">세종 인버터 입고 지연</div><div class="m">D+5 · 제조사 회신 대기</div></div></li>
+      <li><span class="dot" style="background:var(--wn);color:var(--wn)"></span><div><div class="t">11월 기성 청구서 제출</div><div class="m">11.20 마감 · 군산</div></div></li>
+      <li><span class="dot" style="background:var(--ac);color:var(--ac)"></span><div><div class="t">루프 5차 사용전검사 접수</div><div class="m">11.22 예정</div></div></li>
+     </ul>
+    </div>
+   </div>
+   <div class="card"><div class="ch">기성 청구 현황<small>11월</small></div>
+    <table class="tb"><thead><tr><th>현장</th><th>회차</th><th class="num">청구액</th><th class="num">기성률</th><th>상태</th></tr></thead>
+     <tbody>
+      <tr><td>군산 발전본부 유휴부지</td><td>6회</td><td class="num">812,400,000</td><td class="num">74.5%</td><td><span class="chip g">승인</span></td></tr>
+      <tr><td>루프 5차 iM에셋</td><td>4회</td><td class="num">604,000,000</td><td class="num">91.0%</td><td><span class="chip w">검토 중</span></td></tr>
+      <tr><td>세종 물류센터 지붕</td><td>2회</td><td class="num">423,600,000</td><td class="num">28.0%</td><td><span class="chip p">작성 중</span></td></tr>
+     </tbody></table>
+   </div>
+  </div>
+ </div>
+</template>
+
+<script>
+const S=[
+ ["c1","안 1. 레이어드 엘리베이션","여러 겹의 얇은 그림자로 카드를 바닥에서 살짝 띄우는 방식. 테두리 대신 1px 그림자 링을 쓰고, 마우스를 올리면 그림자가 깊어지며 떠오름. 가장 무난하고 표·숫자 가독성이 좋아 현재 대시보드에 바로 얹기 쉬움.","Linear, Stripe 대시보드의 다층 그림자 체계"],
+ ["c2","안 2. 글래스 (반투명 유리)","은은한 컬러 배경 위에 반투명 유리 카드를 올려 깊이를 만드는 방식. 첫인상이 가장 고급스럽지만, 배경색이 비쳐 표 숫자 대비가 떨어질 수 있고 표가 길면 blur 연산이 무거움.","Apple visionOS·iOS Materials, Windows 11 Fluent Acrylic"],
+ ["c3","안 3. 소프트 UI (뉴모피즘 절충)","배경과 같은 색의 카드를 빛·그림자 두 방향으로 돌출시키고, 진행 막대·검색창·선택 메뉴는 안으로 눌린 형태. 촉감은 가장 강하지만 카드 경계가 흐려 데이터가 많은 화면에는 부적합. 원형보다 대비를 높여 절충함.","neumorphism.io 및 Soft UI 계열"],
+ ["c4","안 4. 톤 엘리베이션 + 상태 컬러 바","그림자는 최소화하고, 카드 배경 톤과 왼쪽 컬러 바로 상태를 구분. 아이콘 블록도 상태 색으로 채움. 입체감은 중간이지만 '어디가 문제인지'가 가장 빨리 보이는 업무형.","Google Material 3 톤 엘리베이션, Tremor 대시보드 컴포넌트"],
+ ["c5","안 5. 그라데이션 보더 + 깊이 글로우","그라데이션 테두리와 색 있는 그림자(글로우)로 카드를 띄우고, KPI 숫자에 그라데이션, 마우스를 따라 카드가 3D로 기울어짐. 입체감이 가장 강해 홈 KPI·보고용 요약에 효과적, 업무 표 화면에는 과할 수 있음.","Vercel Geist, Raycast 다크 UI"]
+];
+const tpl=document.getElementById("mock").content;
+const host=document.getElementById("secs");
+for(const [c,t,d,r] of S){
+ const sec=document.createElement("section");sec.className="sec";
+ sec.innerHTML=`<h2>${t}</h2><p class="desc">${d}</p><p class="ref">레퍼런스: ${r}</p><div class="pair"></div>`;
+ const pair=sec.querySelector(".pair");
+ for(const [m,lb] of [["l","화이트"],["d","다크"]]){
+  const box=document.createElement("div");
+  box.innerHTML=`<div class="fr-lb">${lb}</div>`;
+  const sc=document.createElement("div");sc.className=`scroll f ${c} ${m}`;
+  sc.appendChild(tpl.cloneNode(true));box.appendChild(sc);pair.appendChild(box);
+ }
+ host.appendChild(sec);
+}
+// ?only=c1-l → 그 프레임 하나만 (이미지 저장용)
+const only=new URLSearchParams(location.search).get("only");
+if(only){const [oc,om]=only.split("-");document.body.classList.add("solo");document.querySelectorAll(".scroll").forEach(el=>{if(!(el.classList.contains(oc)&&el.classList.contains(om)))el.parentElement.remove()});document.querySelectorAll(".sec").forEach(x=>{if(!x.querySelector(".scroll"))x.remove()})}
+// 안 5: KPI 카드 3D 기울기 + 빛 반사
+document.querySelectorAll(".c5 .tile").forEach(el=>{
+ el.addEventListener("mousemove",e=>{const b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+  el.style.transform=`rotateX(${(.5-y)*10}deg) rotateY(${(x-.5)*12}deg) translateY(-2px)`;el.style.setProperty("--mx",x*100+"%");el.style.setProperty("--my",y*100+"%")});
+ el.addEventListener("mouseleave",()=>{el.style.transform="";el.style.removeProperty("--mx");el.style.removeProperty("--my")});
+});
+</script>
+</body>
+</html>
