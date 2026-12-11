@@ -44,7 +44,7 @@ function menu117(){try{const k=role==="exec"?"exec":role==="staff"?team:"pick",o
  document.documentElement.setAttribute("data-team117",k);
  {const a=document.querySelector('#sidebar .sb-item[data-tab="ap117"] .lb');if(a)a.textContent=k==="exec"||k==="pick"?"승인":"결재 이력";const pr=document.querySelector('#sidebar .sb-item[data-tab="projects"]'),ab=a&&a.closest(".sb-item");if(pr&&ab)(k==="exec"||k==="pick"?pr.before(ab):pr.after(ab));try{TAB_TITLE.ap117=k==="exec"||k==="pick"?["승인","결재가 필요한 항목 · 개요서 확인 후 승인·반려"]:["결재 이력","올라간 승인 요청과 지난 결재 · 요청 내용·의견·반려 사유"]}catch(e){}}
  const items=[...document.querySelectorAll("#sidebar .sb-item[data-tab]")];
- const navs=[...document.querySelectorAll("#sidebar .sb-nav")];navs.forEach(n=>{if(!n.__o117)n.__o117=[...n.querySelectorAll(":scope>.sb-item[data-tab]")]});navs.forEach(n=>n.__o117.forEach(b=>n.appendChild(b)));// 옮겼던 메뉴는 원래 묶음·순서로
+ const navs=[...document.querySelectorAll("#sidebar .sb-nav")];navs.forEach(n=>{n.__o117=n.__o117||[];n.querySelectorAll(":scope>.sb-item[data-tab]").forEach(b=>{if(!b.__h117){b.__h117=n;n.__o117.push(b)}})});/* 12/11: 나중에 붙는 메뉴(시뮬레이터)도 원래 자리 기억 */navs.forEach(n=>n.__o117.forEach(b=>n.appendChild(b)));// 옮겼던 메뉴는 원래 묶음·순서로
  items.forEach(b=>{const t=mv[b.dataset.tab];if(t){const g=document.querySelector('#sidebar>.sb-group[data-g="'+t+'"] .sb-nav');if(g)g.appendChild(b)}b.classList.toggle("off117",!on.has(b.dataset.tab))});
  const od=ORD117[k];if(od){const g=document.querySelector('#sidebar>.sb-group[data-g="'+k+'"] .sb-nav');if(g)od.forEach(tb=>{const b=document.querySelector('#sidebar .sb-item[data-tab="'+tb+'"]');if(b)g.appendChild(b)})}
  document.querySelectorAll("#sidebar>.sb-group[data-g]").forEach(g=>{const any=[...g.querySelectorAll(".sb-item[data-tab]")].some(b=>!b.classList.contains("off117"));g.classList.toggle("off117",!any);g.classList.toggle("on117",any)});
@@ -118,7 +118,7 @@ if(V57()){
  const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{const L=$("homeLead"),t=$("tab-home");if(!L||!t)return r;let b=$("h57");if(!b){b=document.createElement("div");b.id="h57"}if(L.previousElementSibling!==b)L.before(b);
   const M=view==="mgr",S=view==="sum",P=view==="pick",keep=S&&b.querySelector("#sum100");b.innerHTML=P?pickHtml():`${roleRow()}${M?html():S?'<div id="sum100"></div>':""}`;if(keep)b.querySelector("#sum100").replaceWith(keep);if(S)setTimeout(()=>{try{window.sum100Fill&&sum100Fill()}catch(e){console.error(e)}},0);t.classList.toggle("mgr59",M||S||P);t.dataset.role116=P?"pick":M?"exec":"staff"}catch(e){console.error("[mgr]",e)}return r};
 }
-menu117();try{if(typeof curTab!=="undefined"&&curTab==="home")renderHome()}catch(e){}
+menu117();addEventListener("load",()=>menu117());/* 12/11: 시뮬레이터 메뉴는 mgr.js 뒤에 붙음 → 다 붙은 뒤 한 번 더 정리 */try{if(typeof curTab!=="undefined"&&curTab==="home")renderHome()}catch(e){}
 // ---------- 스타일 ----------
 const st=document.createElement("style");st.id="mgr-css";st.textContent=`
 #tab-home.mgr59>:not(#h57){display:none!important}

@@ -253,7 +253,7 @@ function apHtml(){const x=apItems(),ap=approvers(),ok=canAp();
   ${last?`<div class="apt-q"><b>${esc(last.who)}</b> ${esc(String(last.t||"").replace(/\s+/g," ").slice(0,90))}</div>`:""}</div>
   <div class="apt-b" onclick="event.stopPropagation()"><span class="apt-mc">의견 ${ms.length}</span><button class="btn btn-secondary btn-sm" onclick="ov117Open('${p.id}')">개요서</button><button class="btn btn-sm" onclick="ap117Open('${p.id}')">${ok?"결재하기":"열기"}</button></div></div>`};
  const sec=(t,n,h,body)=>`<section class="apt-s"><div class="apt-h"><b>${t}</b><span class="apt-n ${n?"on":""}">${n}</span><span class="hint">${h}</span></div>${body}</section>`;
- return`<div class="apt"><div class="apt-top"><div><p>${ok?"결재가 필요한 요청이 자동으로 모입니다 · 누르면 결재 창(요청 내용·변경 내역·의견) → 승인·반려":"올라간 승인 요청과 지난 결재 이력 · 누르면 요청 내용·의견·반려 사유 확인"}</p></div>
+ return`<div class="apt"><div class="apt-top"><div></div>
  <div class="apt-me ${ok?"":"no"}"><span>${ACCT()?"로그인 계정":"지금 이름"}</span><b>${esc(me()||"미설정")}</b><em>${ok?"승인 권한 있음":"승인 권한 없음"}</em></div></div>
  ${sec("승인 요청",x.req.length,"계약 승인·변경 계약·설계변경 등 요청 제목별",x.req.length?x.req.map(card).join(""):`<div class="apt-em">대기 중인 요청 없음</div>`)}
  ${x.rej.length?sec("반려 · 재요청 대기",x.rej.length,"요청자가 수정해서 다시 올릴 항목",`<div class="apt-l">${x.rej.map(p=>`<button onclick="ap117Open('${p.id}')"><b>${esc(p.ap117.title||"")}</b><span>${esc(p.name)} · ${esc(p.ap117.by||"")} ${D(p.ap117.at)}</span><span class="apt-rj">${esc(String(p.ap117.note||"").slice(0,60))}</span></button>`).join("")}</div>`):""}
