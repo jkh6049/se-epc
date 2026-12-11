@@ -138,10 +138,31 @@ function html(p){const s=CUR[p.id]||"ov",m=SEC.find(x=>x[0]===s)||SEC[0],pc=pct(
 window.ds117Html=html;window.ds117Checks=checks;window.ds117Pl=pl;window.ds117Pct=pct;
 
 // ---- 현장 상세 'deal' 탭 = Deal Sheet (탭 이름도 Deal Sheet)
-const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&detailTab==="deal"){c.innerHTML=html(p);c.querySelectorAll(".ta64").forEach(ta64)}}catch(e){console.error("[deal117]",e)}return r};
+const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&detailTab==="deal"){c.innerHTML=html(p);c.querySelectorAll(".ta64").forEach(ta64)}if(p&&c&&detailTab==="overview")tidy(p,c)}catch(e){console.error("[deal117]",e)}return r};
+
+// ---- 개요 탭 정리 (12/11): 한눈 요약 줄 → KPI → 현황 한 줄 → 경고(2건 + 접기) → Task(3건 + 접기) → 상세 정보
+const OPEN={};
+function tidy(p,c){const kids=[...c.children],find=fn=>kids.find(fn),txt=x=>(x.textContent||"").trim();
+ const hlp=find(x=>x.id==="hlp71"),bar=find(x=>x.classList.contains("xl66-bar")),tg=find(x=>x.classList.contains("tgrp")),kpi=find(x=>x.classList.contains("rp-kpi")),
+  warn=find(x=>x.classList.contains("panel")&&x.querySelector(".wi")),line=find(x=>x.classList.contains("panel")&&/^보고용 현황 한 줄/.test(txt(x)));
+ const c0=pl(p),ck=checks(p),okN=ck.filter(x=>x[1]).length,pc=pct(p);
+ const fmtD=d=>d?String(d).slice(2).replace(/-/g,"."):"—";
+ const sum=document.createElement("div");sum.className="ov117";
+ sum.innerHTML=`<div class="ov117-i"><span>원청</span><b>${esc(p.client||"—")}</b></div><div class="ov117-i"><span>계약금액</span><b>${c0.sell?E(c0.sell):"—"}</b></div>
+  <div class="ov117-i"><span>계약 → 준공</span><b>${fmtD(p.contractDate)} → ${fmtD(p.deadline)}</b></div><div class="ov117-i"><span>단계</span><b>${esc(stageName(p.stage)||"—")}</b></div>
+  <div class="ov117-i"><span>예상 이익률</span><b class="${c0.pf<0?"neg":""}">${c0.sell&&c0.buy?c0.rate.toFixed(1)+"%":"—"}</b></div><div class="ov117-i"><span>사업관리 담당</span><b>${esc(p.owner||"—")}</b></div>
+  <button class="ov117-ds" onclick="openDetail('${p.id}','deal')" title="Deal Sheet 열기"><span>Deal Sheet</span><b>${pc}%</b><em>입력 체크 ${okN}/${ck.length}</em><div class="ds117-bar"><i style="width:${pc}%"></i></div></button>`;
+ const fold=(box,items,n,key,label)=>{if(!box||items.length<=n)return;const more=items.slice(n),open=!!OPEN[key];more.forEach(x=>x.style.display=open?"":"none");
+  const b=document.createElement("button");b.className="ov117-more";b.textContent=open?"접기":`${label} ${more.length}건 더 보기`;
+  b.onclick=()=>{OPEN[key]=!OPEN[key];more.forEach(x=>x.style.display=OPEN[key]?"":"none");b.textContent=OPEN[key]?"접기":`${label} ${more.length}건 더 보기`};box.appendChild(b)};
+ if(warn){const wi=[...warn.querySelectorAll(":scope>.wi")];wi.forEach((w,i)=>{if(i>0)[...w.children].slice(1).forEach(x=>x.classList.add("ov117-det"))});fold(warn,wi,2,p.id+":w","경고")}
+ if(tg){fold(tg,[...tg.querySelectorAll("tbody>tr")],3,p.id+":t","Task")}
+ const order=[hlp,sum,bar,kpi,line,warn,tg].filter(Boolean),rest=kids.filter(x=>!order.includes(x));
+ c.innerHTML="";order.concat(rest).forEach(x=>c.appendChild(x));
+ if(bar)bar.classList.add("ov117-bar")}
 function tabName(){const b=document.querySelector('#dTabs .subtab[data-d="deal"]');if(b&&b.textContent!=="Deal Sheet")b.textContent="Deal Sheet"}
 const _od=openDetail;openDetail=function(){const r=_od.apply(this,arguments);try{tabName()}catch(e){}return r};
-try{if(typeof HELP71!=="undefined")HELP71.deal="섹션을 하나씩 골라 입력 · 오른쪽은 손익 요약과 입력 체크 · 엑셀(사업구조 요약)과 같은 틀 — 화면에서 고쳐도 되고 엑셀을 다시 올리면 바뀌는 칸을 먼저 보여줌 (마지막 입력 우선)"}catch(e){}
+try{if(typeof HELP71!=="undefined")HELP71.overview="현장 한눈 요약 · 위쪽 줄에서 Deal Sheet 완성도를 누르면 바로 입력 · 경고·Task는 몇 건만 보이고 [더 보기]로 펼침 · 엑셀(사업구조 요약)이 기본 틀이지만 화면에서 고쳐도 됨";if(typeof HELP71!=="undefined")HELP71.deal="섹션을 하나씩 골라 입력 · 오른쪽은 손익 요약과 입력 체크 · 엑셀(사업구조 요약)과 같은 틀 — 화면에서 고쳐도 되고 엑셀을 다시 올리면 바뀌는 칸을 먼저 보여줌 (마지막 입력 우선)"}catch(e){}
 
 // ---- 스타일
 const st=document.createElement("style");st.id="deal117-css";st.textContent=`
@@ -191,6 +212,15 @@ const st=document.createElement("style");st.id="deal117-css";st.textContent=`
 .ds117-ck.y{color:var(--text)}.ds117-ck.y i{background:var(--success,#16a34a);border-color:var(--success,#16a34a)}
 .ds117-ck em{display:block;font-style:normal;font-size:11.5px;color:var(--text-faint,var(--text-dim))}
 .ds117-xl{font-size:12.5px;color:var(--text-dim);line-height:1.6}.ds117-xb{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ov117{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 230px;gap:0;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);margin:0 0 12px;overflow:hidden}
+.ov117-i{padding:12px 16px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:4px;min-width:0}.ov117-i span{font-size:11.5px;color:var(--text-dim);font-weight:600}.ov117-i b{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.ov117-i b.neg{color:var(--danger)}
+.ov117-ds{all:unset;box-sizing:border-box;cursor:pointer;padding:10px 16px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 10px;background:color-mix(in srgb,var(--accent,#2563eb) 7%,transparent);transition:background .12s}.ov117-ds:hover{background:color-mix(in srgb,var(--accent,#2563eb) 13%,transparent)}
+.ov117-ds span{font-size:11.5px;font-weight:700;color:var(--accent,#2563eb)}.ov117-ds b{font-size:18px;font-weight:800;text-align:right}.ov117-ds em{grid-column:1/-1;font-style:normal;font-size:11.5px;color:var(--text-dim)}.ov117-ds .ds117-bar{grid-column:1/-1;height:4px;margin-top:4px}
+.ov117-det{display:none!important}
+.ov117-more{all:unset;cursor:pointer;display:block;margin:6px auto 2px;padding:5px 14px;border-radius:99px;font-size:12.5px;font-weight:700;color:var(--text-dim);border:1px solid var(--border)}.ov117-more:hover{color:var(--text);background:var(--bg-elev2)}
+.tgrp .ov117-more{margin:8px auto}
+.ov117-bar{padding-top:6px!important;padding-bottom:6px!important}
+@media(max-width:1280px){.ov117{grid-template-columns:repeat(3,minmax(0,1fr))}.ov117-ds{grid-column:1/-1}.ov117-i{border-bottom:1px solid var(--border)}}
 @media(max-width:1280px){.ds117-grid{grid-template-columns:190px minmax(0,1fr)}.ds117-side{grid-column:1/-1;position:static;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:860px){.ds117-grid{grid-template-columns:1fr}.ds117-nav{position:static;flex-direction:row;overflow-x:auto}.ds117-side{grid-template-columns:1fr}.ds117-g{grid-template-columns:1fr}.ds117-pr{grid-template-columns:24px 1fr;}.ds117-pr b,.ds117-pr .x{grid-column:2}}
 `;document.head.appendChild(st);
