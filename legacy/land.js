@@ -17,7 +17,7 @@ function html(fn){const li=a=>"<ul>"+a.map(x=>"<li>"+x+"</li>").join("")+"</ul>"
  <div class="ld-g">
  <button type="button" class="ld-c" onclick="${fn}('exec')"><span class="ld-i">${IC.exec}</span><b>대표 · 임원진</b><span class="ld-d">사업부 전체를 숫자와 신호등으로 한눈에</span>${li(["매출·영업이익·수주·수금 핵심 숫자","승인 요청 결재","현장별 현황 · 실적 보고"])}<span class="ld-go">사업부 현황 보기 ${CHV}</span></button>
  <div class="ld-c ld-st"><span class="ld-i">${IC.staff}</span><b>실무자</b><span class="ld-d">내 팀을 고르면 필요한 메뉴만 보여요</span><div class="ld-ts">${tm("sales","영업","기회 등록 · Deal Sheet · 제안 도구")}${tm("support","사업지원","계약 · 착공 준비 · 인허가")}${tm("pm","사업관리","현장 · 기성 · 실적 · 보고")}</div></div>
- <button type="button" class="ld-c" onclick="${fn}('guide')"><span class="ld-i">${IC.guide}</span><b>사용자 가이드 <span class="ld-tag">개발 중</span></b><span class="ld-d">팀별 사용 방법과 업무 흐름 안내</span>${li(["처음 쓰는 사람을 위한 화면 안내","팀별 입력 순서 · 자주 묻는 질문","시스템 정비 후 공개 예정"])}<span class="ld-go">가이드 보기 ${CHV}</span></button>
+ <button type="button" class="ld-c" onclick="${fn}('guide')"><span class="ld-i">${IC.guide}</span><b>사용자 가이드</b><span class="ld-d">팀별 사용 방법과 업무 흐름 안내</span>${li(["처음 쓰는 사람을 위한 화면 안내","팀별 업무 흐름 · 실제 화면 캡처","승인 요청 · 결재 이력 사용법"])}<span class="ld-go">가이드 보기 ${CHV}</span></button>
  <button type="button" class="ld-c" onclick="${fn}('admin')"><span class="ld-i">${IC.admin}</span><b>관리자</b><span class="ld-d">계정·화면 권한과 기준값 관리</span>${li(["계정 · 화면 권한 · 승인 권한","개요서 이익률 기준","백업 · 복원 · 휴지통"])}<span class="ld-go">관리자 화면 ${CHV}</span></button>
  </div>`}
 // 파란 띠(배경)는 로그인 화면용 .ld-hero · 앱은 기존 홈 띠(hero115) 안에 카드만
