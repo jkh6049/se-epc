@@ -13,11 +13,12 @@ export interface Env {
   ASSETS: Fetcher;
   SITE_PASSWORD?: string;
   ADMIN_PASSWORD?: string;
+  TEMP_PASSWORD?: string; // 12/11 건호: 임시 비밀번호 통일 (wrangler secret · 없으면 무작위)
   KMA_KEY?: string; // 공공데이터포털 기상청 ASOS 일자료 인증키 (Decoding) · wrangler secret put KMA_KEY
 }
 
 type Att = { cid: string; name: string; color: string; page: string; uid?: string; sh?: number };
-type User = { uid: string; name: string; pos: string; team: string; perm: string; ap: number; salt: string; hash: string; admin: number; active: number; m: number; ver: number; created: string; last: string; fails: number; lockUntil: string };
+type User = { uid: string; name: string; pos: string; team: string; perm: string; ap: number; salt: string; hash: string; admin: number; active: number; m: number; ver: number; created: string; last: string; fails: number; lockUntil: string; tempAt?: string };
 
 // ---------- 개인 계정 비밀번호 (PBKDF2-SHA256 · 사용자별 salt) ----------
 const enc2 = new TextEncoder();
@@ -229,6 +230,7 @@ export class Hub extends DurableObject<Env> {
   // 전체 복원(통합 엑셀·백업 파일) 묶음: 접속자별 마지막 '복원 직전' 백업 시각 (2분 안 연속 묶음은 백업 1번)
   restoreSnapAt = new Map<string, number>();
 
+  tempPass(): string { const t = String(this.env.TEMP_PASSWORD || "").trim(); return t || tempPw(); }
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
@@ -247,7 +249,7 @@ export class Hub extends DurableObject<Env> {
     // 개인 계정 (2026-11-18): 관리자가 발급 · 비밀번호는 해시만 저장
     this.sql.exec(`CREATE TABLE IF NOT EXISTS users(uid TEXT PRIMARY KEY, name TEXT, pos TEXT, salt TEXT, hash TEXT, admin INTEGER DEFAULT 0, active INTEGER DEFAULT 1, m INTEGER DEFAULT 1, ver INTEGER DEFAULT 1, created TEXT, last TEXT, fails INTEGER DEFAULT 0, lockUntil TEXT)`);
     // 변경 이력 (2026-11-18): 누가·언제·무엇을 추가/수정/삭제 — 직원 누구나 '변경 이력' 탭에서 열람 (1년 보관)
-    for (const col of ["team TEXT DEFAULT ''", "ap INTEGER DEFAULT 0", "perm TEXT DEFAULT ''"]) { try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch {} }
+    for (const col of ["team TEXT DEFAULT ''", "ap INTEGER DEFAULT 0", "perm TEXT DEFAULT ''", "tempAt TEXT"]) { try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch {} }
     this.sql.exec("UPDATE users SET perm = team || ',guide' WHERE (perm IS NULL OR perm = '') AND team IN ('exec','sales','support','pm')");
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hist(hid INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, c TEXT, id TEXT, op TEXT, pid TEXT, label TEXT, ch TEXT)`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS hist_pid ON hist(pid, hid)");
@@ -495,6 +497,8 @@ export class Hub extends DurableObject<Env> {
         if (f >= 10) this.audit(u.uid, "로그인 잠금", "비밀번호 10회 틀림 · 15분");
         return json({ error: "ID 또는 비밀번호가 틀렸습니다." }, 401);
       }
+      // 임시 비밀번호는 발급 후 7일까지만 (모두 같은 임시 비밀번호를 쓰므로 — 지나면 관리자가 초기화)
+      if (u.m && u.tempAt && Date.now() - Date.parse(u.tempAt) > 7 * 864e5) return json({ error: "임시 비밀번호 사용 기간(7일)이 지났습니다. 관리자(정건호 대리)에게 비밀번호 초기화를 요청하십시오." }, 401);
       this.sql.exec("UPDATE users SET fails=0, lockUntil=NULL, last=? WHERE uid=?", now, u.uid);
       return json({ uid: u.uid, ver: u.ver, m: u.m, perm: u.perm || "", admin: !!u.admin, name: u.name });
     }
@@ -749,8 +753,8 @@ export class Hub extends DurableObject<Env> {
       if (!ID_RE.test(uid)) return json({ error: "ID는 영문 소문자·숫자로 시작하는 3~30자 (영문·숫자·. _ - 만)" }, 400);
       if (!name) return json({ error: "이름을 입력해 주십시오." }, 400);
       if (this.user(uid)) return json({ error: "이미 있는 ID입니다." }, 409);
-      const pw = tempPw(), salt = crypto.randomUUID();
-      this.sql.exec("INSERT INTO users(uid,name,pos,perm,ap,salt,hash,admin,active,m,ver,created,fails) VALUES(?,?,?,?,?,?,?,?,1,1,1,?,0)", uid, name, pos, permOf(b.perm), b.ap ? 1 : 0, salt, await pwHash(pw, salt), b.admin ? 1 : 0, new Date().toISOString());
+      const pw = this.tempPass(), salt = crypto.randomUUID();
+      this.sql.exec("INSERT INTO users(uid,name,pos,perm,ap,salt,hash,admin,active,m,ver,created,fails,tempAt) VALUES(?,?,?,?,?,?,?,?,1,1,1,?,0,?)", uid, name, pos, permOf(b.perm), b.ap ? 1 : 0, salt, await pwHash(pw, salt), b.admin ? 1 : 0, new Date().toISOString(), new Date().toISOString());
       this.audit(this.adm, "계정 발급", `${uid} · ${name} ${pos}${b.perm ? " · " + permOf(b.perm) : ""}${b.ap ? " · 승인 권한" : ""}${b.admin ? " · 관리자" : ""}`);
       return json({ ok: true, uid, temp: pw });
     }
@@ -758,8 +762,8 @@ export class Hub extends DurableObject<Env> {
       const b = await body();
       const u = this.user(String(b.uid || ""));
       if (!u) return json({ error: "없는 계정" }, 404);
-      const pw = tempPw(), salt = crypto.randomUUID();
-      this.sql.exec("UPDATE users SET salt=?, hash=?, m=1, ver=ver+1, fails=0, lockUntil=NULL WHERE uid=?", salt, await pwHash(pw, salt), u.uid);
+      const pw = this.tempPass(), salt = crypto.randomUUID();
+      this.sql.exec("UPDATE users SET salt=?, hash=?, m=1, ver=ver+1, fails=0, lockUntil=NULL, tempAt=? WHERE uid=?", salt, await pwHash(pw, salt), new Date().toISOString(), u.uid);
       this.audit(this.adm, "비밀번호 초기화", `${u.uid} · ${this.label(u)}`);
       return json({ ok: true, uid: u.uid, temp: pw });
     }

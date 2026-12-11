@@ -34,7 +34,7 @@ tr.grp td{background:color-mix(in srgb,var(--accent) 5%,transparent)}tr.sub td{f
  <span style="margin-left:auto"><a href="/" class="dim">대시보드로</a> · <span id="meinfo" class="dim"></span> · <a href="javascript:void 0" class="dim" onclick="logout()">비상 비밀번호 지우기</a></span></div>
  <div class="kpi" id="kpi"></div>
 
- <div class="card"><h2>0. 계정 <span class="dim">관리자가 발급 · 임시 비밀번호는 발급 직후 한 번만 표시 · 첫 로그인 때 본인이 변경</span></h2>
+ <div class="card"><h2>0. 계정 <span class="dim">관리자가 발급 · 임시 비밀번호는 발급 후 7일 안에 첫 로그인 · 첫 로그인 때 본인이 변경</span></h2>
   <div class="row" id="shrow"></div>
   <div class="row"><input id="nu" type="text" placeholder="ID (영문 소문자·숫자)" style="width:170px" autocomplete="off"><input id="nn" type="text" placeholder="이름" style="width:110px"><input id="np" type="text" placeholder="직급" style="width:90px"><span class="dim">화면 권한</span><span id="npm"></span><label class="dim"><input type="checkbox" id="nap"> 승인 권한</label><label class="dim"><input type="checkbox" id="na"> 관리자</label><button class="p" onclick="addUser()">계정 발급</button></div>
   <div id="umsg" class="msg"></div>
