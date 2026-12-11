@@ -22,7 +22,10 @@ const OV=[
  ["struct63","사업구도 한 줄 요약","ta",1,1,"","예: 반도코리아와 단독 EPC 도급 · 구조물·전기 하도급 · 모듈·인버터 당사 구매"],
  ["ov.sales","영업 담당 (작성자)","text"],["ov.wdate","작성일","date"],["ov.hoBy","사업관리팀 인수 담당","text"],["ov.hoDate","인수인계일","date"],
  ["ov.fund","사업자금조달 방법","text",0,0,"","예: PF · 자기자본 · 리스"]];
-const gv=(p,k)=>k.startsWith("ov.")?(RX(p).ov||{})[k.slice(3)]:p[k];
+// ---- 운영 정보 (12/11: 현장 [편집] 창을 없애며 옮겨 온 칸 · 완성도 계산 제외)
+const OV2=[["biz","구분","biz"],["vendor","파트너사","text",0,0,"","파트너 수행일 때"],["motherRate","마더 목표 마진","num",0,0,"%"],
+ ["installType","설치방식","text",0,0,"","대지 / 지붕 / 수상"],["clientContact","발주처 담당 / 연락처","text"],["tags","태그","text",0,0,"","쉼표 구분 · 공공/민간은 구분에서"]];
+const gv=(p,k)=>k==="biz"?(typeof bizOf==="function"?bizOf(p).k:""):k.startsWith("ov.")?(RX(p).ov||{})[k.slice(3)]:p[k];
 
 // ---- 섹션별 입력 개수
 function cnt(p,s){const sl=subsOf(p.id),X=RX(p);
@@ -61,6 +64,8 @@ function pct(p){let n=0,t=0;SEC.forEach(([s])=>{if(s==="rk")return;const[a,b]=cn
 // ---- 저장
 window.ds117=function(pid,k,v){const p=proj(pid);if(!p)return;if(typeof v==="string")v=v.trim();
  if(k==="amount"||k==="dcAmt63"){dlP64(pid,k,v);return}
+ if(k==="biz"){const was=typeof isPartner==="function"&&isPartner(p);if(typeof setBiz70==="function")setBiz70(p,v);const now=v==="ptn";if(was!==now&&typeof setPartnerMode==="function")setPartnerMode(p,now,false);touch64(pid);dlR64();try{renderAll();renderDetail()}catch(e){}return}
+ if(k==="motherRate")v=v===""?"":Number(v);
  if(k.startsWith("ov."))WX(p).ov[k.slice(3)]=v;else if(k.startsWith("tm."))WX(p).terms[k.slice(3)]=v;else p[k]=v;
  if(k==="contractDate"&&v&&!p.cst64)p.cst64="계약완료";
  touch64(pid);dlR64();if(["name","client","deadline","contractDate","type","capacity"].includes(k))try{renderAll()}catch(e){}};
@@ -80,13 +85,15 @@ function fld(p,[k,l,t,req,wide,u,ph]){const v=gv(p,k),id=`ds:${k}`,on=`onchange=
  let inp;
  if(t==="ta")inp=`<textarea class="ms-in ta64" rows="2" data-f63="${id}" placeholder="${esc(ph||"")}" ${on}>${esc(v||"")}</textarea>`;
  else if(t==="type")inp=`<select class="ms-in" data-f63="${id}" ${on}>${L("types").map(x=>`<option value="${x.code}" ${x.code===v?"selected":""}>${esc(x.label)}</option>`).join("")}</select>`;
+ else if(t==="biz")inp=`<select class="ms-in" data-f63="${id}" ${on}>${(typeof BIZ70!=="undefined"?BIZ70:[]).map(([c,l])=>`<option value="${c}" ${c===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
  else if(t==="date"&&(!filled(v)||isoD(v)))inp=`<input type="date" class="ms-in" data-f63="${id}" value="${esc(v||"")}" ${on}>`;
  else inp=`<input class="ms-in${t==="num"?" num":""}" data-f63="${id}" value="${esc(v??"")}" placeholder="${esc(ph||"")}" ${on}>`;
  return`<div class="ds117-f${wide?" w":""}${req&&!filled(v)?" need":""}">${lab}${inp}</div>`}
 
 // ---- 섹션 본문
 function body(p,s){const c=pl(p),X=RX(p),T=X.terms||{};
- if(s==="ov")return`<div class="ds117-g">${OV.map(f=>fld(p,f)).join("")}</div>`;
+ if(s==="ov"){const ptn=typeof isPartner==="function"&&isPartner(p);return`<div class="ds117-g">${OV.map(f=>fld(p,f)).join("")}</div>
+  <div class="ds117-sub" style="margin-top:18px">운영 정보 <span class="hint" style="font-weight:400">완성도 계산 제외</span></div><div class="ds117-g">${OV2.filter(f=>ptn||(f[0]!=="vendor"&&f[0]!=="motherRate")).map(f=>fld(p,f)).join("")}</div>`}
  if(s==="ct"){const tmp=document.createElement("div");tmp.innerHTML=dealTab64(p);const ct=tmp.querySelector(".dl64-sec");const ph=phase64(p);
   return`${ph?`<div class="ds117-sub">사업지원 진행</div>${ph}`:""}${ct?ct.outerHTML:""}`}
  if(s==="pl"){const row=(n,l,v,x,cls)=>`<div class="ds117-pr ${cls||""}"><span class="n">${n}</span><span class="l">${l}</span><b>${v}</b><span class="x">${x||""}</span></div>`;
@@ -102,7 +109,7 @@ function body(p,s){const c=pl(p),X=RX(p),T=X.terms||{};
   return`<div class="hint" style="margin-bottom:8px">모듈·인버터 줄은 현장 개요의 기자재와 같이 바뀜</div><div class="ds117-tw"><table class="ds117-t"><thead><tr>${C.map(c=>`<th${c[2]?` style="width:${c[2]}px"`:""}>${c[1]}</th>`).join("")}<th style="width:34px"></th></tr></thead><tbody>
    ${l.map((r,i)=>`<tr>${C.map(([k])=>`<td><input class="ms-in" data-f63="ds:eq:${i}:${k}" value="${esc(r[k]||"")}" onchange="ds117Eq('${p.id}',${i},'${k}',this.value)"></td>`).join("")}<td><button class="btn-icon ms63-x" title="줄 삭제" onclick="ds117Eq('${p.id}',${i},'del')">×</button></td></tr>`).join("")}</tbody></table></div>
    <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="ds117Eq('${p.id}',0,'add')">+ 품목 추가</button>`}
- if(s==="rk")return riskHtml64(p);
+ if(s==="rk")return riskHtml64(p)+`<div class="ds117-g" style="margin-top:16px">${fld(p,["note","특이사항 (현장 메모)","ta",0,1,"","기타 참고 사항"])}</div>`;
  if(s==="ho"){const l=hoOf(p),OK=["","확인","미확인","해당 없음"];
   return`<div class="hint" style="margin-bottom:8px">사업관리팀으로 넘기는 자료 묶음 · 인수 확인이 모두 '확인'이면 인수인계 완료</div><div class="ds117-tw"><table class="ds117-t"><thead><tr><th>자료</th><th>파일명 / 보관 위치</th><th style="width:120px">인수 확인</th><th>비고</th><th style="width:34px"></th></tr></thead><tbody>
    ${l.map((r,i)=>`<tr><td><input class="ms-in" data-f63="ds:ho:${i}:doc" value="${esc(r.doc||"")}" onchange="ds117Ho('${p.id}',${i},'doc',this.value)"></td><td><input class="ms-in" data-f63="ds:ho:${i}:loc" value="${esc(r.loc||"")}" placeholder="파일명 또는 위치" onchange="ds117Ho('${p.id}',${i},'loc',this.value)"></td>
