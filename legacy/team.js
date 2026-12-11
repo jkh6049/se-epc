@@ -96,3 +96,35 @@ const st=document.createElement("style");st.textContent=`
 .sl117-k.warn b{color:var(--warning,#d97706)}
 @media(max-width:1200px){.tm117-g{grid-template-columns:1fr}}`;document.head.appendChild(st);
 })();
+
+// ===================== 팀 범위 (2026-12-11) =====================
+// 건호 12/11: 영업 진행사항에 사업지원·사업관리 기록이 나옴 → 실무자 메뉴(Task·진행사항·사이드바 숫자)는 그 팀 것만
+//  팀 정하는 기준: Task·기록에 적힌 팀(dept)이 우선 · 없으면 그 현장의 현재 단계 팀(영업=계약 승인 전 · 사업지원=착공 전 · 사업관리=착공 이후) · 현장 없는 것·O&M = 사업관리
+(function(){
+"use strict";
+const D={sales:"sales",sup:"support",pm:"pm"};
+const projDept=pid=>{const p=typeof proj==="function"?proj(pid):null;return p&&window.team117Of?D[team117Of(p)]||"pm":"pm"};
+const keyDept=k=>k&&k.startsWith("p:")?projDept(k.slice(2)):"pm";
+// 1) 기본 팀 = 현장 단계 팀 (예전: 무조건 사업관리)
+window.tkDept117=t=>t.dept||(t.projectId?projDept(t.projectId):"pm");
+try{progDept25=function(g){if(g.dept)return g.dept;if(g.refType==="task"){const t=tasks.find(k=>k.id===g.refId);return t?tkDept25(t):"pm"}const k=tl63LogKey(g);return keyDept(k)}}catch(e){}
+// 진행사항 화면을 그리는 동안만 적용
+let on=false;const scope=()=>on?dept25:"";
+function evDept(e){if(e.kind==="log")return progDept25(e.g);if(e.kind==="task"){const t=e.id&&tasks.find(x=>x.id===e.id);return t?tkDept25(t):keyDept(e.key)}if(e.kind==="ms")return projDept(e.pid);return keyDept(e.key)}
+const _ev=tl63Events;tl63Events=function(){const E=_ev.apply(this,arguments),d=scope();return d?E.filter(e=>evDept(e)===d):E};
+const _si=tl63Sites;tl63Sites=function(tab){const S=_si.apply(this,arguments),d=scope();if(!d)return S;if(tab==="om")return d==="pm"?S:[];
+ const has=new Set(tl63Events("all").map(e=>e.key));return S.filter(s=>keyDept(s.key)===d||has.has(s.key))};
+const _stt=tl63Stat;tl63Stat=function(){const d=scope();if(!d)return _stt.apply(this,arguments);const T=tasks,L=logs;tasks=T.filter(t=>tkDept25(t)===d);logs=L.filter(g=>progDept25(g)===d);try{return _stt.apply(this,arguments)}finally{tasks=T;logs=L}};
+const _rp=renderProgress;renderProgress=function(){on=true;try{return _rp.apply(this,arguments)}finally{on=false;
+ if(dept25!=="pm"){const b=[...document.querySelectorAll("#tab-progress .tc-tabs button")].find(x=>/O&M/.test(x.textContent));if(b)b.remove()}}};
+// 2) 새로 쓰는 기록·Task 는 지금 보는 팀으로 적어 둠 (사업관리 포함 — 기본값이 현장 단계로 바뀌었으므로)
+const stamp=(arr,before,d)=>{let n=0;arr.forEach(x=>{if(!before.has(x.id)&&!x.dept){x.dept=d;n++}});return n};
+const _ta=tl63Add;tl63Add=function(){const b=new Set(logs.map(g=>g.id)),d=dept25;const r=_ta.apply(this,arguments);if(stamp(logs,b,d)){save();renderProgress()}return r};
+const _pa=pgAdd;pgAdd=function(){const b=new Set(logs.map(g=>g.id)),d=dept25;const r=_pa.apply(this,arguments);if(stamp(logs,b,d))save();return r};
+const _sv=saveTask;saveTask=function(){const b=new Set(tasks.map(t=>t.id)),d=curTab==="tasks"?dept25:"";const r=_sv.apply(this,arguments);if(d&&stamp(tasks,b,d)){save();try{renderTasks()}catch(e){}}return r};
+// 3) 사이드바 숫자: 실무자 화면이면 그 팀 현장·Task 만 셈
+const _nb=renderNavBadges;renderNavBadges=function(){const r=_nb.apply(this,arguments);try{const tm=window.mgrTeamNow&&mgrTeamNow();if(!["sales","support","pm"].includes(tm))return r;
+ const ps=activeProjects().filter(p=>projDept(p.id)===tm);let dl=0;ps.forEach(p=>dl+=delays(p).length);
+ const e=$("nbProj");if(e){e.textContent=dl?String(dl):"";e.style.display=dl?"":"none";e.className="bd"+(dl?" red":"");const b=e.closest(".sb-item");if(b){if(dl)b.dataset.tt="지연된 마일스톤·수금 "+dl+"건";else delete b.dataset.tt}}
+ const t=$("nbTask");if(t){const n=tasks.filter(k=>tkDept25(k)===tm&&taskLate(k)).length;t.textContent=n?String(n):"";t.style.display=n?"":"none"}}catch(e){}return r};
+})();

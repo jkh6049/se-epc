@@ -6644,7 +6644,7 @@ function linkName25(f){if(f.plantId){const x=(typeof plants!=="undefined"?plants
 
 // ---------- (1) 부서별 Task · 진행사항 ----------
 let dept25="pm";const DEPT25={pm:"사업관리",sales:"영업",support:"사업지원"};
-const tkDept25=k=>k.dept||"pm";
+const tkDept25=k=>window.tkDept117?tkDept117(k):(k.dept||"pm");/* 12/11 팀 기준은 team.js (현장 단계) */
 function progDept25(g){if(g.refType==="task"){const t=tasks.find(k=>k.id===g.refId);return t?tkDept25(t):"pm"}return g.dept||"pm"}
 {const _st=switchTab;switchTab=function(n){n=String(n);let d=null;if(/^(tasks|progress)@/.test(n)){d=n.split("@")[1];n=n.split("@")[0]}else if(n==="tasks"||n==="progress")d="pm";if(d)dept25=d;_st(n);
  if(d){const key=d==="pm"?n:n+"@"+d;document.querySelectorAll(".sb-item[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===key));if(d!=="pm"){const tt=TAB_TITLE[n]||[n,""];$("pageTitle").textContent=`${DEPT25[d]} · ${tt[0]}`;$("pageSub").textContent=`${DEPT25[d]} 부서 ${tt[0]}만 표시`}}}}
