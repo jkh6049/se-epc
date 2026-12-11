@@ -129,7 +129,7 @@ function side(p){const c=pl(p),ck=checks(p),ok=ck.filter(x=>x[1]).length,X=RX(p)
 
 function html(p){const s=CUR[p.id]||"ov",m=SEC.find(x=>x[0]===s)||SEC[0],pc=pct(p),[n,t]=cnt(p,m[0]);
  return`<div class="ds117"><div class="ds117-hd"><div><div class="ds117-k">DEAL SHEET</div><b>사업구조 요약</b></div>
-  <div class="ds117-meta"><span>${esc(p.client||"원청 미입력")}</span><span>${E(Number(p.amount)||0)}</span><span>완성도 <b>${pc}%</b></span><span>입력 체크 <b>${checks(p).filter(x=>x[1]).length}/${checks(p).length}</b></span></div></div>
+  <div class="ds117-meta"><div><span>원청</span><b title="${esc(p.client||"")}">${esc(p.client||"미입력")}</b></div><div><span>계약금액</span><b>${E(Number(p.amount)||0)}</b></div><div><span>완성도</span><b>${pc}%</b></div><div><span>입력 체크</span><b>${checks(p).filter(x=>x[1]).length}/${checks(p).length}</b></div>${window.rev117Badge?rev117Badge(p):""}</div></div>
  <div class="ds117-grid"><nav class="ds117-nav">${SEC.map(([k,no,l])=>{const[a,b]=cnt(p,k);return`<button class="${k===s?"on":""}" onclick="ds117Sec('${p.id}','${k}')"><i>${no}</i><span>${l}</span><em>${k==="rk"?(b?`${a}/${b} 해소`:"—"):`${a}/${b}`}</em></button>`}).join("")}
   <div class="ds117-pc"><div class="ds117-bar"><i style="width:${pc}%"></i></div><span>완성도 ${pc}% · 자동 저장</span></div></nav>
  <section class="ds117-sh"><div class="ds117-sh-h"><div><span class="ds117-k">SECTION ${m[1]} / 6</span><h3>${m[2]}</h3></div>${m[0]==="rk"?"":`<span class="hint">${n}/${t} 입력</span>`}</div>
@@ -171,7 +171,10 @@ const st=document.createElement("style");st.id="deal117-css";st.textContent=`
 .ds117-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:2px 0 14px}
 .ds117-hd b{font-size:20px;font-weight:800;letter-spacing:-.03em}
 .ds117-k{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--dsA)}
-.ds117-meta{display:flex;flex-wrap:wrap;gap:8px}.ds117-meta span{font-size:12.5px;color:var(--text-dim);padding:4px 10px;border-radius:99px;background:var(--bg-elev2);border:1px solid var(--border)}.ds117-meta b{color:var(--text)}
+.ds117-meta{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);overflow:hidden}
+.ds117-meta>div{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:7px 16px;min-width:84px;border-left:1px solid var(--border)}.ds117-meta>div:first-child{border-left:0}
+.ds117-meta span{font-size:11px;font-weight:600;color:var(--text-dim);line-height:1.2}.ds117-meta b{font-size:15px;font-weight:800;line-height:1.25;color:var(--text);font-variant-numeric:tabular-nums;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds117-meta button{all:unset;cursor:pointer}.ds117-meta>div.rv{background:color-mix(in srgb,var(--accent,#2563eb) 7%,transparent)}.ds117-meta>div.rv b{color:var(--accent,#2563eb)}.ds117-meta>div.rv.chg b{color:var(--warning,#d97706)}
 .ds117-grid{display:grid;grid-template-columns:210px minmax(0,1fr) 300px;gap:14px;align-items:start}
 .ds117-nav{position:sticky;top:8px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev)}
 .ds117-nav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;color:var(--text-dim);transition:background .12s}
