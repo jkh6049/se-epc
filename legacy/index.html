@@ -2849,7 +2849,7 @@ const _applyTx=applyTemplate;applyTemplate=function(db,parsed,stamp){const only=
   new MutationObserver(sync).observe(mb,{attributes:true,attributeFilter:["class"]});sync()};go()}catch(e){console.error("[v109]",e)}})();
 /* ---- v117 (2026-12-11): 실적관리 프레임 = 내용 높이 그대로 (프레임 안 스크롤바 제거 → 페이지 스크롤 한 겹) · 본문 가로 폭 제한(1680px) 해제 */
 (()=>{try{const fe=window.frameElement;if(!fe||fe.id!=="erpFrame")return;
- const st=document.createElement("style");st.textContent="main{max-width:none!important}html:not(.erp-pop-on){overflow-y:hidden}";document.head.appendChild(st);
+ const st=document.createElement("style");st.textContent="main{max-width:none!important}html:not(.erp-pop-on){overflow-y:hidden}@media screen{.doc{max-width:none!important}.row.noprint{max-width:none!important}}";document.head.appendChild(st);
  const fit=()=>{if(fe.classList.contains("erp-pop"))return;const b=document.body;let h=0;for(const c of b.children){const s=getComputedStyle(c);if(s.position==="fixed"||s.display==="none")continue;h=Math.max(h,c.getBoundingClientRect().bottom+(parseFloat(s.marginBottom)||0)+window.scrollY)}h=Math.max(480,Math.ceil(h));if(Math.abs((parseFloat(fe.style.height)||0)-h)>1)fe.style.height=h+"px"};
  const kick=()=>requestAnimationFrame(fit);new ResizeObserver(kick).observe(document.body);new MutationObserver(kick).observe(document.body,{childList:true,subtree:true});
  new MutationObserver(()=>{if(!fe.classList.contains("erp-pop"))kick()}).observe(fe,{attributes:true,attributeFilter:["class"]});addEventListener("load",kick);kick()}catch(e){console.error("[v117]",e)}})();

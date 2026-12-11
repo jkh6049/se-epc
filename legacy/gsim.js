@@ -370,7 +370,7 @@ const GPCSS=`
 .gp h3{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;color:#0b2f5e;margin:0 0 16px;padding-left:12px;border-left:4px solid #0b2f5e}
 .gp h3 .gp-btn{margin-left:auto}
 .gp-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-.gp-fig{margin:0 0 18px;position:relative;border:1px solid #e3e8ef;border-radius:12px;overflow:hidden;background:#fff}.gp-fig.lv{border:0;background:none;overflow:visible}.gp-fig.lv .gp-static{display:none}.gp-fig.lv .gp-tool{top:14px;right:14px}@media print{.gp-fig.lv .gp-live{display:none}.gp-fig.lv .gp-static{display:block}}
+.gp-fig{margin:0 0 18px;position:relative;border:1px solid #e3e8ef;border-radius:12px;overflow:hidden;background:#fff}.gp-fig.lv{border:0;background:none;overflow:visible}.gp-fig.lv .gp-static{display:none}.gp-fig.lv .gp-tool{top:16px;right:18px;bottom:auto;align-items:center}.gp-tool .gp-btn{height:auto;align-self:center;font-size:11.5px;padding:3px 9px;border-radius:6px}@media print{.gp-fig.lv .gp-live{display:none}.gp-fig.lv .gp-static{display:block}}
 .gp-svg{display:block;width:100%;height:auto}.gp-svg [data-tt]{cursor:default}.gp-svg [data-tt]:hover{opacity:.82}
 .gp-tool{position:absolute;right:12px;bottom:6px;display:flex;gap:6px;opacity:0;transition:opacity .15s}.gp-fig:hover .gp-tool{opacity:1}
 .gp-btn{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:#2563eb;background:#fff;border:1px solid #c9d4e3;border-radius:7px;padding:4px 10px;line-height:1.4}.gp-btn:hover{background:#eef3f9}
