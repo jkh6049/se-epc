@@ -242,7 +242,12 @@ export async function gate(req: Request, site: string | undefined, hub: HubCall)
   // 문서·API 요청은 서버에 '지금도 유효한가' 확인 (계정 끄기·비밀번호 변경·공용 종료 즉시 반영)
   if (who && who.kind !== "script" && !isAsset(p)) {
     const r = await hub("/api/auth/check", {}, who).catch(() => null);
-    const j = r ? await r.json<any>().catch(() => ({})) : {};
+    const j = r && r.ok ? await r.json<any>().catch(() => null) : null;
+    // 확인 자체가 실패(서버 재시작·일시 장애)하면 로그아웃시키지 않고 잠시 후 다시 시도하게 (12/11: 일시 오류로 로그인이 풀리던 문제)
+    if (!j) {
+      if (p.startsWith("/api/")) return { resp: new Response(JSON.stringify({ error: "잠시 후 다시 시도하십시오." }), { status: 503, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "2" } }) };
+      return { resp: new Response("<!doctype html><meta charset=utf-8><meta http-equiv=refresh content=2><p style=\"font:14px sans-serif;padding:24px\">서버 확인 중입니다. 잠시 후 자동으로 다시 엽니다.</p>", { status: 503, headers: { "content-type": "text/html; charset=utf-8", "retry-after": "2" } }) };
+    }
     if (!j.ok) {
       const msg = who.kind === "shared" ? "공용 비밀번호 로그인은 종료되었습니다. 발급받은 ID로 로그인하십시오." : "계정이 꺼졌거나 비밀번호가 바뀌어 다시 로그인해야 합니다.";
       if (p.startsWith("/api/")) return { resp: new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { "content-type": "application/json; charset=utf-8", "set-cookie": setCookie(req, who.kind === "shared" ? COOKIE : UCOOKIE, "", 0) } }) };
