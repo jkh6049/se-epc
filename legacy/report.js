@@ -60,7 +60,7 @@ window.ap117Req=function(pid){const p=proj(pid);if(!p||!need())return;const a=p.
  <div class="apw-ft"><button class="btn btn-secondary" onclick="ov117Open('${p.id}')">개요서 미리보기</button><span style="flex:1"></span><button class="btn btn-secondary" onclick="ap117Close()">취소</button><button class="btn" onclick="ap117Send('${p.id}')">승인 요청 올리기</button></div>`)};
 window.ap117Send=function(pid){const p=proj(pid);if(!p||!need())return;const t=(document.getElementById("apwT")||{}).value||"",body=(document.getElementById("apwB")||{}).value||"";
  if(!t.trim()){alert("제목을 입력하세요");return}const b=lastAp(p),old=p.ap117;
- if(old&&old.id&&old.st&&old.st!=="요청"){(p.apH117=p.apH117||[]).unshift(JSON.parse(JSON.stringify(Object.assign({},old,{log:undefined}))));p.apH117=p.apH117.slice(0,20)}
+ if(old&&old.id&&old.st&&old.st!=="요청"){(p.apH117=p.apH117||[]).unshift(JSON.parse(JSON.stringify(Object.assign({},old,{log:undefined}))));p.apH117=p.apH117.slice(0,200)}
  const a=p.ap117=Object.assign({log:(old&&old.log)||[]},{id:"ar"+uid(),title:t.trim(),body:body.trim(),st:"요청",reqBy:me(),reqUid:myUid(),reqAt:now(),by:"",at:"",note:"",base:b?{no:b.no,at:b.at}:null,data:revData(p),snap:snap(p),prev:old&&old.st==="반려"?old.id:"",msgs:[]});
  msg(a,"req",a.body);rec(p,old&&old.st==="반려"?"재요청":"승인 요청");done(p);ap117Open(pid);toast("승인 요청 — 대표·임원진 '승인' 탭에 표시됨")};
 
@@ -253,16 +253,39 @@ function apHtml(){const x=apItems(),ap=approvers(),ok=canAp();
   ${last?`<div class="apt-q"><b>${esc(last.who)}</b> ${esc(String(last.t||"").replace(/\s+/g," ").slice(0,90))}</div>`:""}</div>
   <div class="apt-b" onclick="event.stopPropagation()"><span class="apt-mc">의견 ${ms.length}</span><button class="btn btn-secondary btn-sm" onclick="ov117Open('${p.id}')">개요서</button><button class="btn btn-sm" onclick="ap117Open('${p.id}')">${ok?"결재하기":"열기"}</button></div></div>`};
  const sec=(t,n,h,body)=>`<section class="apt-s"><div class="apt-h"><b>${t}</b><span class="apt-n ${n?"on":""}">${n}</span><span class="hint">${h}</span></div>${body}</section>`;
- return`<div class="apt"><div class="apt-top"><div><p>결재가 필요한 요청이 자동으로 모입니다 · 누르면 결재 창(요청 내용·변경 내역·의견) → 승인·반려</p></div>
+ return`<div class="apt"><div class="apt-top"><div><p>${ok?"결재가 필요한 요청이 자동으로 모입니다 · 누르면 결재 창(요청 내용·변경 내역·의견) → 승인·반려":"올라간 승인 요청과 지난 결재 이력 · 누르면 요청 내용·의견·반려 사유 확인"}</p></div>
  <div class="apt-me ${ok?"":"no"}"><span>${ACCT()?"로그인 계정":"지금 이름"}</span><b>${esc(me()||"미설정")}</b><em>${ok?"승인 권한 있음":"승인 권한 없음"}</em></div></div>
  ${sec("승인 요청",x.req.length,"계약 승인·변경 계약·설계변경 등 요청 제목별",x.req.length?x.req.map(card).join(""):`<div class="apt-em">대기 중인 요청 없음</div>`)}
  ${x.rej.length?sec("반려 · 재요청 대기",x.rej.length,"요청자가 수정해서 다시 올릴 항목",`<div class="apt-l">${x.rej.map(p=>`<button onclick="ap117Open('${p.id}')"><b>${esc(p.ap117.title||"")}</b><span>${esc(p.name)} · ${esc(p.ap117.by||"")} ${D(p.ap117.at)}</span><span class="apt-rj">${esc(String(p.ap117.note||"").slice(0,60))}</span></button>`).join("")}</div>`):""}
- ${sec("최근 승인·반려",x.hist.length,"누르면 결재 창",x.hist.length?`<table class="apt-t"><tbody>${x.hist.map(h=>`<tr onclick="ap117Open('${h.p.id}')"><td>${D(h.at)}</td><td><span class="ap117-b ${h.t==="승인"?"y":"n"}">${esc(h.t)}</span></td><td><b>${esc(h.title||"")}</b></td><td>${esc(h.p.name)}</td><td>${esc(h.who)}</td><td class="mut">${esc(h.note||"")}</td></tr>`).join("")}</tbody></table>`:`<div class="apt-em">기록 없음</div>`)}</div>`}
-function apRender(){const e=document.getElementById("tab-ap117");if(e&&e.style.display!=="none")e.innerHTML=apHtml();const b=document.getElementById("nbAp117");if(b){const n=window.ap117Count();b.textContent=n||"";b.style.display=n?"":"none"}}
+ ${histHtml(sec)}</div>`}
+// ---- 결재 이력 (12/11 건호): 현장마다 최신 요청만 보이던 것 → 지난 요청까지 모든 결재를 한 표로 · 누르면 그 건의 의견·결재 내용
+const AH={st:"all",q:"",mine:false};
+function allReqs(){const L=[];projects.forEach(p=>{const a=p.ap117;if(a&&a.id)L.push({p,r:a,i:-1});(p.apH117||[]).forEach((r,i)=>L.push({p,r,i}))});
+ return L.sort((x,y)=>String(y.r.reqAt||"").localeCompare(String(x.r.reqAt||"")))}
+const stOf=r=>r.st==="요청"?"진행 중":r.st||"취소";
+const stCls=s=>s==="승인"?"y":s==="반려"?"n":s==="진행 중"?"w":"";
+function histHtml(sec){const all=allReqs(),q=AH.q.trim().toLowerCase(),uidMe=myUid();
+ const mineOf=r=>r.reqUid?r.reqUid===uidMe:r.reqBy===me();
+ const L=all.filter(({p,r})=>(AH.st==="all"||stOf(r)===AH.st)&&(!AH.mine||mineOf(r))&&(!q||(p.name+" "+(r.title||"")+" "+(r.reqBy||"")+" "+(r.by||"")+" "+(r.note||"")).toLowerCase().includes(q)));
+ const n=s=>all.filter(x=>s==="all"||stOf(x.r)===s).length;
+ const seg=`<span class="view-seg">${[["all","전체"],["진행 중","진행 중"],["승인","승인"],["반려","반려"],["취소","취소"]].map(([k,t])=>`<button class="${AH.st===k?"active":""}" onclick="ap117H('st','${k}')">${t} <span class="tl-c">${n(k)}</span></button>`).join("")}</span>`;
+ const tools=`<div class="apt-f">${seg}<input id="ahQ" value="${esc(AH.q)}" placeholder="현장·제목·사람·사유 검색" onchange="ap117H('q',this.value)">${ACCT()?`<label class="apt-ck"><input type="checkbox" ${AH.mine?"checked":""} onchange="ap117H('mine',this.checked)"> 내 요청만</label>`:""}</div>`;
+ const row=({p,r,i})=>{const s=stOf(r),ms=r.msgs||[],dec=ms.filter(m=>m.k==="ok"||m.k==="no").slice(-1)[0];
+  return`<tr onclick="ap117View('${p.id}',${i})"><td>${D(r.reqAt)}</td><td><span class="ap117-b ${stCls(s)}">${esc(s)}${s==="승인"&&r.rev?" Rev."+r.rev:""}</span></td><td><b>${esc(r.title||"승인 요청")}</b></td><td>${esc(p.name)}</td><td>${esc(r.reqBy||"")}</td><td>${r.by&&s!=="진행 중"?esc(r.by)+" · "+D(r.at):""}</td><td class="n">${ms.length}</td><td class="mut">${esc(String((dec&&dec.t)||r.note||"").replace(/\s+/g," ").slice(0,60))}</td></tr>`};
+ return sec("결재 이력",all.length,"지난 요청까지 전부 · 누르면 그 건의 요청 내용·의견·결재",tools+(L.length?`<div class="apt-tw"><table class="apt-t ah"><thead><tr><th>요청일</th><th>결과</th><th>제목</th><th>현장</th><th>요청</th><th>결재</th><th>의견</th><th>결재 의견 · 반려 사유</th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div>`:`<div class="apt-em">해당 기록 없음</div>`))}
+window.ap117H=function(k,v){AH[k]=v;apRender();if(k==="q")setTimeout(()=>{const e=document.getElementById("ahQ");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},0)};
+// 지난 요청 한 건 보기 (읽기 전용) · 지금 요청이면 결재 창
+window.ap117View=function(pid,i){const p=proj(pid);if(!p)return;if(i<0){ap117Open(pid);return}const r=(p.apH117||[])[i];if(!r)return;const s=stOf(r);
+ panel(`<div class="dw117-h"><div><span class="apw-k">${esc(p.name)} · 지난 결재</span><b>${esc(r.title||"승인 요청")} <span class="ap117-b ${stCls(s)}">${esc(s)}${s==="승인"&&r.rev?" Rev."+r.rev:""}</span></b><span>요청 ${esc(r.reqBy||"")} · ${D(r.reqAt)}${r.base?` · 직전 승인 Rev.${r.base.no} 기준`:" · 최초 승인"}</span></div><button class="btn-icon" onclick="ap117Close()">×</button></div>
+ <div class="dw117-b apw-b">${lineHtml(r)}
+ <div class="apw-sh" style="margin-top:14px"><b>의견</b><span class="hint">${(r.msgs||[]).length}건 · 요청 내용·의견·승인/반려 사유가 순서대로</span></div>
+ <div class="apw-th">${(r.msgs||[]).map(bubble).join("")||`<div class="apt-em">의견 없음</div>`}</div></div>
+ <div class="apw-ft col"><div class="apw-bt"><span class="hint">지난 결재 기록 (수정 불가)</span><span style="flex:1"></span><button class="btn btn-secondary btn-sm" onclick="ap117Open('${p.id}')">이 현장 지금 결재 창</button></div></div>`)};
+function apRender(){const e=document.getElementById("tab-ap117");if(e&&e.style.display!=="none")e.innerHTML=apHtml();const b=document.getElementById("nbAp117");if(b){const tm=window.mgrTeamNow&&mgrTeamNow(),n=tm==="exec"||!tm?window.ap117Count():0;b.textContent=n||"";b.style.display=n?"":"none"}}
 window.ap117Render=apRender;
 try{const m=document.querySelector("main.main")||document.querySelector(".main");if(m&&!document.getElementById("tab-ap117")){const d=document.createElement("div");d.id="tab-ap117";d.style.display="none";const te=document.getElementById("tab-erp");if(te)te.after(d);else m.appendChild(d)}
  TAB_TITLE.ap117=["승인","결재가 필요한 항목 · 개요서 확인 후 승인·반려"];
- const _st=switchTab;switchTab=function(n){const e=document.getElementById("tab-ap117");if(e)e.style.display="none";const r=_st.apply(this,arguments);if(n==="ap117"&&e){e.style.display="block";apRender()}return r};
+ const _st=switchTab;switchTab=function(n){const e=document.getElementById("tab-ap117");if(e)e.style.display="none";const r=_st.apply(this,arguments);if(n==="ap117"&&e){e.style.display="block";apRender();const tm=window.mgrTeamNow&&mgrTeamNow();if(tm&&tm!=="exec"){try{$("pageTitle").textContent="결재 이력";$("pageSub").textContent="올라간 승인 요청과 지난 결재 · 요청 내용·의견·반려 사유"}catch(x){}}}return r};
  const _ra=renderAll;renderAll=function(){const r=_ra.apply(this,arguments);try{apRender()}catch(e){}return r};}catch(e){console.error("[ap117 tab]",e)}
 
 const st=document.createElement("style");st.textContent=`
@@ -304,6 +327,7 @@ const st=document.createElement("style");st.textContent=`
 .apw-bb{padding:9px 13px;border-radius:4px 14px 14px 14px;background:var(--bg-elev);border:1px solid var(--border);font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}.apw-m.me .apw-bb{border-radius:14px 4px 14px 14px;background:color-mix(in srgb,var(--accent,#2563eb) 14%,var(--bg-elev));border-color:color-mix(in srgb,var(--accent,#2563eb) 30%,transparent)}
 .apw-bb.ok{border-color:color-mix(in srgb,var(--success,#16a34a) 45%,transparent);background:color-mix(in srgb,var(--success,#16a34a) 10%,var(--bg-elev))}.apw-bb.no{border-color:color-mix(in srgb,var(--danger,#dc2626) 45%,transparent);background:color-mix(in srgb,var(--danger,#dc2626) 9%,var(--bg-elev))}
 .apw-at{font-size:11px;color:var(--text-dim)}.apw-ev{align-self:center;font-size:11.5px;color:var(--text-dim);padding:2px 10px;border-radius:99px;background:var(--bg-elev)}
+.apt-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.apt-f input#ahQ{width:220px}.apt-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--text-dim)}.apt-tw{overflow:auto}.apt-t.ah th{text-align:left;font-size:12px;font-weight:700;color:var(--text-dim);padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}.apt-t.ah td{white-space:nowrap}.apt-t.ah td.n{text-align:center}.apt-t.ah td.mut{white-space:normal;min-width:200px}
 .apw-old summary{cursor:pointer;font-size:13px;font-weight:700;padding:4px 0}.apw-oi{border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px;display:flex;flex-direction:column;gap:8px}.apw-oi em{font-style:normal;font-size:12px;color:var(--text-dim)}
 .apt-c{cursor:pointer}.apt-c:hover{background:var(--bg-elev2)}.apt-q{font-size:12.5px;padding:5px 9px;border-radius:8px;background:var(--bg-elev2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.apt-q b{margin-right:4px}.apt-mc{font-size:12px;color:var(--text-dim);align-self:center;margin-right:4px}.apt-rj{color:var(--danger,#dc2626)!important}.apt-t tr{cursor:pointer}.apt-t tr:hover td{background:var(--bg-elev2)}
 .ap117 .ap117-ok{background:var(--success,#16a34a);border-color:var(--success,#16a34a)}`;document.head.appendChild(st);

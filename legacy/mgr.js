@@ -35,13 +35,14 @@ window.goFirst116=function(){try{if(typeof curTab==="undefined"||curTab!=="home"
 const MENU117={pick:["home"],
  exec:["home","ap117"],// 12/11 건호: 대표·임원은 한 페이지 요약만 (현장·일정·실적관리 메뉴 없음)
  // 12/11 건호: 일정 메뉴 없앰(일정은 팀 홈의 '2주 일정'으로) · 팀 묶음 안 순서 통일 = Task → 진행사항 → 팀 업무 → 시뮬레이터
- sales:["home","projects","tasks@sales","progress@sales","gsim","bsim"],
- support:["home","projects","tasks@support","progress@support","permit","gsim","bsim"],
- pm:["home","projects","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
+ sales:["home","projects","ap117","tasks@sales","progress@sales","gsim","bsim"],
+ support:["home","projects","ap117","tasks@support","progress@support","permit","gsim","bsim"],
+ pm:["home","projects","ap117","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
 const ORD117={sales:["tasks@sales","progress@sales","gsim","bsim"],support:["tasks@support","progress@support","permit","gsim","bsim"]};
 const MV117={sales:{gsim:"sales",bsim:"sales"},support:{permit:"support",gsim:"support",bsim:"support"}};
 function menu117(){try{const k=role==="exec"?"exec":role==="staff"?team:"pick",on=new Set(MENU117[k]),mv=MV117[k]||{};
  document.documentElement.setAttribute("data-team117",k);
+ {const a=document.querySelector('#sidebar .sb-item[data-tab="ap117"] .lb');if(a)a.textContent=k==="exec"||k==="pick"?"승인":"결재 이력";const pr=document.querySelector('#sidebar .sb-item[data-tab="projects"]'),ab=a&&a.closest(".sb-item");if(pr&&ab)(k==="exec"||k==="pick"?pr.before(ab):pr.after(ab));try{TAB_TITLE.ap117=k==="exec"||k==="pick"?["승인","결재가 필요한 항목 · 개요서 확인 후 승인·반려"]:["결재 이력","올라간 승인 요청과 지난 결재 · 요청 내용·의견·반려 사유"]}catch(e){}}
  const items=[...document.querySelectorAll("#sidebar .sb-item[data-tab]")];
  const navs=[...document.querySelectorAll("#sidebar .sb-nav")];navs.forEach(n=>{if(!n.__o117)n.__o117=[...n.querySelectorAll(":scope>.sb-item[data-tab]")]});navs.forEach(n=>n.__o117.forEach(b=>n.appendChild(b)));// 옮겼던 메뉴는 원래 묶음·순서로
  items.forEach(b=>{const t=mv[b.dataset.tab];if(t){const g=document.querySelector('#sidebar>.sb-group[data-g="'+t+'"] .sb-nav');if(g)g.appendChild(b)}b.classList.toggle("off117",!on.has(b.dataset.tab))});
