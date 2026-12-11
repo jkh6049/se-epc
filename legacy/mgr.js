@@ -29,7 +29,7 @@ window.goFirst116=function(){try{if(typeof curTab==="undefined"||curTab!=="home"
 // ---------- 팀별 메뉴 (12/11) ----------
 // 보이는 메뉴 = 아래 목록만 · 다른 묶음의 메뉴를 옮겨 보여줄 때는 MV117(메뉴 → 보일 묶음)
 const MENU117={pick:["home"],
- exec:["home","projects","calendar","perf","pnl","erp:weekly","rptx"],
+ exec:["home"],// 12/11 건호: 대표·임원은 한 페이지 요약만 (현장·일정·실적관리 메뉴 없음)
  sales:["home","projects","calendar","tasks@sales","progress@sales","gsim","bsim"],
  support:["home","projects","calendar","tasks@support","progress@support","bsim","gsim","permit"],
  pm:["home","projects","calendar","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
@@ -40,8 +40,8 @@ function menu117(){try{const k=role==="exec"?"exec":role==="staff"?team:"pick",o
  const navs=[...document.querySelectorAll("#sidebar .sb-nav")];navs.forEach(n=>{if(!n.__o117)n.__o117=[...n.querySelectorAll(":scope>.sb-item[data-tab]")]});navs.forEach(n=>n.__o117.forEach(b=>n.appendChild(b)));// 옮겼던 메뉴는 원래 묶음·순서로
  items.forEach(b=>{const t=mv[b.dataset.tab];if(t){const g=document.querySelector('#sidebar>.sb-group[data-g="'+t+'"] .sb-nav');if(g)g.appendChild(b)}b.classList.toggle("off117",!on.has(b.dataset.tab))});
  document.querySelectorAll("#sidebar>.sb-group[data-g]").forEach(g=>{const any=[...g.querySelectorAll(".sb-item[data-tab]")].some(b=>!b.classList.contains("off117"));g.classList.toggle("off117",!any);g.classList.toggle("on117",any)});
- // 현장 목록: 사업지원 = 착공 전 · 사업관리 = 착공 이후 (저장 안 함)
- if(typeof team73!=="undefined"){const t=k==="support"?"sup":k==="pm"?"pm":"all";if(team73!==t){team73=t;try{if(typeof curTab!=="undefined"&&curTab==="projects")renderProjects()}catch(e){}}}
+ // 현장 목록: 영업 = 수주 후 계약 승인 전 · 사업지원 = 착공 전 · 사업관리 = 착공 이후 (저장 안 함) · [전체 현장]으로 전체
+ if(typeof team73!=="undefined"){const t=k==="support"?"sup":k==="pm"?"pm":k==="sales"?"sales":"all";if(team73!==t){team73=t;try{if(typeof curTab!=="undefined"&&curTab==="projects")renderProjects()}catch(e){}}}
 }catch(e){console.error("[menu117]",e)}}
 window.menu117=menu117;
 // 사용자 가이드 = 아직 개발 중
