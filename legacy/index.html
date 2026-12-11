@@ -1535,7 +1535,7 @@ function sales45(p,bills,D,M,contract){let cum=0,cur=0,coll=0,collM=0,ar=0,advB=
  for(const b of bills||[]){if(!b.date||b.date>D)continue;const paid=(b.events||[]).filter(e=>e.date<=D);const pAmt=paid.reduce((t,e)=>t+e.amt,0);
   const adv45=bkind45(p,b)==="선급";if(adv45){advB+=b.amt;advIn+=pAmt}
   // v58: 수금·미수금 = 선급금 포함 (팀장 지시 26.11.17 — 선급금 특별 취급 안 함) · 매출(계산서 매출)은 기성만
-  coll+=pAmt;ar+=b.amt-pAmt;// v58: 미수금 = 발행 − 수금 (월간 누적 실적 미수금과 같은 계산)paid.forEach(e=>{if(e.date.slice(0,7)===M){collM+=e.amt;if(!cd.includes(e.date))cd.push(e.date)}});if(adv45)continue;
+  coll+=pAmt;ar+=b.amt-pAmt;/* v58: 미수금 = 발행 − 수금 (월간 누적 실적 미수금과 같은 계산) · 12/11: 줄 끝 주석이 뒤 코드(당월 수금·수금일·선급금 제외)를 지우던 문제 수정 */paid.forEach(e=>{if(e.date.slice(0,7)===M){collM+=e.amt;if(!cd.includes(e.date))cd.push(e.date)}});if(adv45)continue;
   const net=Math.round(((G.m[b.key]||{}).gross||b.amt)/VAT45);cum+=net;if(b.date.slice(0,7)===M){cur+=net;if(!iss.includes(b.date))iss.push(b.date)}
  }
  return{salesCum:cum,salesCur:cur,salesPrev:cum-cur,salesBack:contract-cum,sColl:coll,sCollMonth:collM,sAr:ar,advBilled:advB,advIn,advRate:G.r,advUsed:G.used,advLeft:G.left,g45:G.m,sIssueDates:iss.sort(),sCollDates:cd.sort()}}
