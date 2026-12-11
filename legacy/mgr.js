@@ -61,16 +61,8 @@ const IC_GD=SVG('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 1
 const IC_AD=SVG('<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><circle cx="12" cy="10.5" r="2.3"/><path d="M8.8 16c.7-1.5 1.9-2.3 3.2-2.3s2.5.8 3.2 2.3"/>',30);
 const IC_T={sales:SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',18),support:SVG('<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9 12h6M12 9v6"/>',18),pm:SVG('<rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3M8 14h3"/>',18)};
 const CHV=SVG('<path d="m9 6 6 6-6 6"/>',15);
-function pickHtml(){
- const li=a=>"<ul>"+a.map(x=>"<li>"+x+"</li>").join("")+"</ul>";
- const tm=(t,d)=>`<button class="pk117-t" onclick="card117('${t}')" style="--tc:${tc(t)}"><span class="pk117-ti">${IC_T[t]}</span><span class="pk117-tx"><b>${TEAMS[t]}</b><em>${d}</em></span>${CHV}</button>`;
- return`<div class="pk116"><div class="pk116-h"><div class="eb">에스에너지 · EPC사업부</div><h2>어떤 화면으로 시작할까요?</h2><p>보는 사람과 팀에 맞춰 메뉴와 홈 구성이 달라집니다. 다른 화면으로 바꾸려면 왼쪽 위 로고를 누르세요.</p></div>
- <div class="pk116-g pk117-g">
- <button class="pk116-c" onclick="card117('exec')"><span class="pk116-i">${IC_EX}</span><b>대표 · 임원진</b><span class="pk116-d">사업부 전체를 숫자와 신호등으로 한눈에</span>${li(["매출·영업이익·수주·수금 핵심 숫자","요청 안건 · 지난달 비교","현장별 현황 · 실적 보고"])}<span class="pk116-go">사업부 현황 보기 ${CHV}</span></button>
- <div class="pk116-c pk117-st"><span class="pk116-i">${IC_ST}</span><b>실무자</b><span class="pk116-d">내 팀을 고르면 필요한 메뉴만 보여요</span><div class="pk117-ts">${tm("sales","기회 등록 · Deal Sheet · 제안 도구")}${tm("support","계약 · 착공 준비 · 인허가")}${tm("pm","현장 · 기성 · 실적 · 보고")}</div></div>
- <button class="pk116-c pk117-gd" onclick="card117('guide')"><span class="pk116-i">${IC_GD}</span><b>사용자 가이드 <span class="gd117-t">개발 중</span></b><span class="pk116-d">팀별 사용 방법과 업무 흐름 안내</span>${li(["처음 쓰는 사람을 위한 화면 안내","팀별 입력 순서 · 자주 묻는 질문","시스템 정비 후 공개 예정"])}<span class="pk116-go">가이드 보기 ${CHV}</span></button>
- <button class="pk116-c pk117-ad" onclick="card117('admin')"><span class="pk116-i">${IC_AD}</span><b>관리자</b><span class="pk116-d">사용자·승인 권한과 기준값 관리</span>${li(["사용자 · 소속 · 승인 권한","개요서 이익률 기준","백업 · 복원 · 휴지통"])}<span class="pk116-go">관리자 화면 ${CHV}</span></button>
- </div></div>`}
+function pickHtml(){// 12/11: 카드 그림 = land.js (로그인 입구 화면과 같은 파일)
+ return`<div class="pk116 ld117">${window.LAND117?LAND117.html("card117"):""}</div>`}
 // 대표·임원진 화면엔 전환 줄 없음 · 사업관리만 [종합 요약 | 실무 화면] · 영업·사업지원은 지금 보는 팀만 표시
 function roleRow(){const M=view==="mgr",S=view==="sum",W=view==="work";if(M)return"";
  const badge=`<span class="pk117-now" style="--tc:${tc(team)}">${TEAMS[team]||"실무자"} 화면</span>`;

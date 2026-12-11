@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" data-theme="light"><head>
+<script>/* 12/11 부팅: 저장된 테마를 먼저 적용 + 화면이 다 그려질 때까지 가림 (acct.js 가 걷음 · 최대 6초) */(function(){var d=document.documentElement;try{var s=JSON.parse(localStorage.getItem("epc-settings-v2")||"{}");if(s&&(s.theme==="dark"||s.theme==="light"))d.setAttribute("data-theme",s.theme)}catch(e){}if(window.self!==window.top)return;d.classList.add("boot117");setTimeout(function(){d.classList.remove("boot117")},6000)})()</script>
+<style>html.boot117 body>*{visibility:hidden!important}html.boot117 body{background:#0a0f19}html[data-theme="light"].boot117 body{background:#f3f4f6}html.boot117 body::after{content:"";position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid rgba(127,140,160,.25);border-top-color:#5d9ded;animation:bt117 .8s linear infinite}@keyframes bt117{to{transform:rotate(360deg)}}</style>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>에스에너지 EPC사업부 관리시스템</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#004c7f">
@@ -11457,5 +11459,5 @@ embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Ini
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
-<script src="/chart.js"></script><script src="/mgr.js"></script><script src="/pnl.js"></script><script src="/bsim.js"></script><script src="/gsim.js"></script><script src="/deal.js"></script><script src="/sales.js"></script><script src="/report.js"></script><script src="/admin.js"></script><script src="/input.js"></script><script src="/team.js"></script><script src="/acct.js"></script>
+<script src="/chart.js"></script><script src="/land.js"></script><script src="/mgr.js"></script><script src="/pnl.js"></script><script src="/bsim.js"></script><script src="/gsim.js"></script><script src="/deal.js"></script><script src="/sales.js"></script><script src="/report.js"></script><script src="/admin.js"></script><script src="/input.js"></script><script src="/team.js"></script><script src="/acct.js"></script>
 </body></html>

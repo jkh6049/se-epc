@@ -72,4 +72,6 @@ const st=document.createElement("style");st.textContent=`
 .dn117-i{width:46px;height:46px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-weight:900;font-size:22px;color:var(--danger,#dc2626);background:color-mix(in srgb,var(--danger,#dc2626) 13%,transparent)}.dn117-b b{font-size:18px}.dn117-b p{color:var(--text-dim);font-size:13.5px;line-height:1.6;margin:8px 0 16px}.dn117-f{display:flex;gap:8px;justify-content:center}
 .adm117 .mono{font-family:Consolas,monospace;font-size:12.5px}`;document.head.appendChild(st);
 ready=load();
+// 부팅 가림막 걷기: 계정 확인 + 홈 마무리 그림(150ms 뒤 덧그림)까지 끝난 뒤 한 번에
+ready.finally(()=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove("boot117"))),260));
 })();

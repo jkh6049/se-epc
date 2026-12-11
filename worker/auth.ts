@@ -12,7 +12,7 @@ const MAX_AGE = 60 * 60 * 24 * 30;
 const enc = new TextEncoder();
 const TITLE = "에스에너지 EPC사업부 관리시스템";
 // 로그인 전에도 열리는 파일 (로고·파비콘·홈 화면 아이콘). 회사 데이터 없음
-const PUBLIC = new Set(["/robots.txt", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/site.webmanifest"]);
+const PUBLIC = new Set(["/land.js", "/robots.txt", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/site.webmanifest"]);
 
 export type Who = { kind: "user"; uid: string; ver: number; m: number } | { kind: "shared" } | { kind: "script" };
 export type HubCall = (path: string, init?: RequestInit, who?: Who) => Promise<Response>;
@@ -106,40 +106,27 @@ function html(body: string, status = 200, cookies: string[] = []): Response {
 <style>${BASE_CSS}</style></head><body>${body}</body></html>`, { status, headers: h });
 }
 
-// 첫 화면 = 카드 4개 (2026-12-11 건호): 카드를 누르면 그 화면 로그인 · 권한 없는 계정은 들어가지 못함
+// 첫 화면 = 앱 안 첫 화면과 같은 카드 화면 (2026-12-11 건호): 카드 그림은 공개 파일 /land.js 하나를 앱과 같이 씀 → 카드를 누르면 그 화면 로그인
 export const CARDS: Record<string, string> = { exec: "대표·임원진", sales: "영업", support: "사업지원", pm: "사업관리", guide: "사용자 가이드", admin: "관리자" };
 export const ADMIN_CONTACT = "관리자(정건호 대리)";
 const cardOf = (v: unknown) => (CARDS[String(v)] ? String(v) : "");
-const LAND_CSS = `body{display:block;padding:0}.land{max-width:1180px;margin:0 auto;padding:56px 24px 40px}
-.land-h{text-align:center;margin-bottom:34px}.land-h picture,.land-h img{display:block;height:40px;width:auto;margin:0 auto 16px}.land-h .eb{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--accent)}.land-h h1{font-size:26px;font-weight:800;letter-spacing:-.03em;margin-top:6px}.land-h p{font-size:14px;color:var(--dim);margin-top:8px}
-.lg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}@media(max-width:1000px){.lg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.lg{grid-template-columns:1fr}}
-.lc{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px;display:flex;flex-direction:column;gap:8px;min-height:250px;transition:transform .15s,box-shadow .15s,border-color .15s;box-shadow:0 1px 2px rgba(0,0,0,.05)}
-.lc:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 12px 30px -10px rgba(0,0,0,.25)}div.lc{cursor:default}div.lc:hover{transform:none;border-color:var(--line)}
-.lc .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-dim);color:var(--accent);margin-bottom:6px}.lc .ic svg{width:22px;height:22px}
-.lc b{font-size:18px;font-weight:800;letter-spacing:-.02em}.lc .d{font-size:13px;color:var(--dim);line-height:1.5}.lc ul{margin:4px 0 0;padding-left:16px;font-size:12.5px;color:var(--dim);line-height:1.8}.lc .go{margin-top:auto;font-size:13px;font-weight:700;color:var(--accent)}
-.lc .tag{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--accent-dim);color:var(--accent);vertical-align:middle;margin-left:4px}
-.ts{display:grid;gap:8px;margin-top:6px}.ts button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.ts button:hover{background:var(--bg)}.ts b{font-size:14px}.ts em{font-style:normal;font-size:12px;color:var(--dim)}
-.ov{position:fixed;inset:0;background:rgba(10,15,25,.5);display:none;align-items:center;justify-content:center;padding:16px}.ov.on{display:flex}
-.ov .card{position:relative}.ov .x{position:absolute;right:14px;top:12px;all:unset;cursor:pointer;font-size:22px;color:var(--dim);position:absolute}
-.who{text-align:center;margin-bottom:8px}.who span{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.08em}.who h2{font-size:19px;font-weight:800;margin-top:4px}
+const LAND_CSS = `:root{--bg:#f3f4f6;--card:#fff;--line:#d9dce2;--text:#111827;--dim:#4b5563;--accent:#2f6fed;--accent-dim:#e3ecfd;--bar:#ffffff;--barline:#e5e7eb}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0a0f19;--card:#111a28;--line:#213049;--text:#e7edf6;--dim:#aab6c9;--accent:#5d9ded;--accent-dim:rgba(93,157,237,.15);--bar:#0d1421;--barline:transparent;--danger:#e85a52;--danger-dim:#4a1a18}
+body{display:block;padding:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:var(--bg)}
+.bar{height:64px;display:flex;align-items:center;gap:10px;padding:0 28px;background:var(--bar);border-bottom:1px solid var(--barline)}.bar img{height:30px;width:auto}.bar b{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--text)}
+.ov{position:fixed;inset:0;z-index:10;background:rgba(10,15,25,.55);display:none;align-items:center;justify-content:center;padding:16px}.ov.on{display:flex}
+.ov .card{position:relative;background:var(--card);border:1px solid var(--line);box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}.ov .x{all:unset;position:absolute;right:16px;top:12px;cursor:pointer;font-size:22px;color:var(--dim)}
+.who{text-align:center;margin-bottom:10px}.who span{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.08em}.who h2{font-size:20px;font-weight:800;margin-top:4px;color:var(--text)}
+.ov input{background:var(--bg);border-color:var(--line);color:var(--text)}
 .deny{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--danger-dim);color:var(--danger);font-size:13.5px;font-weight:600;line-height:1.55}`;
-const IC = {
-  exec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
-  staff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/></svg>',
-  guide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5M8 7h8M8 11h6"/></svg>',
-  admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>',
-};
 function page(next: string, error = "", status = 200, opt: { shared?: boolean; id?: string; cookies?: string[]; card?: string; deny?: boolean } = {}): Response {
   const shared = opt.shared !== false, card = cardOf(opt.card), open = !!(card || error);
-  const li = (a: string[]) => "<ul>" + a.map((x) => `<li>${x}</li>`).join("") + "</ul>";
-  const tm = (t: string, d: string, c: string) => `<button type="button" style="--c:${c}" onclick="pick('${t}')"><b>${CARDS[t]}</b><em>${d}</em></button>`;
-  return html(`<style>${LAND_CSS}</style><div class="land"><div class="land-h"><picture><source srcset="/brand/logo-white.svg" media="(prefers-color-scheme: dark)"><img src="/brand/logo.svg" alt="S-Energy"></picture><div class="eb">에스에너지 · EPC사업부</div><h1>${TITLE}</h1><p>들어갈 화면을 고른 뒤 발급받은 ID로 로그인하십시오. 화면마다 권한이 있는 계정만 들어갈 수 있습니다.</p></div>
-<div class="lg">
- <button class="lc" type="button" onclick="pick('exec')"><span class="ic">${IC.exec}</span><b>대표 · 임원진</b><span class="d">사업부 전체를 한 페이지로</span>${li(["매출·영업이익·수주·수금", "승인 요청 결재", "현장별 현황"])}<span class="go">들어가기 →</span></button>
- <div class="lc"><span class="ic">${IC.staff}</span><b>실무자</b><span class="d">내 팀 화면으로</span><div class="ts">${tm("sales", "영업 기회 · Deal Sheet · 계약 승인", "#b26a00")}${tm("support", "착공 준비 · 인허가", "#0891b2")}${tm("pm", "공정 · 기성·수금 · 보고", "#16a34a")}</div></div>
- <button class="lc" type="button" onclick="pick('guide')"><span class="ic">${IC.guide}</span><b>사용자 가이드 <span class="tag">개발 중</span></b><span class="d">팀별 사용 방법과 업무 흐름</span>${li(["화면 안내", "팀별 입력 순서", "자주 묻는 질문"])}<span class="go">들어가기 →</span></button>
- <button class="lc" type="button" onclick="pick('admin')"><span class="ic">${IC.admin}</span><b>관리자</b><span class="d">계정·권한과 기준값</span>${li(["계정 발급 · 화면 권한", "승인 권한 · 이익률 기준", "백업 · 복원 · 휴지통"])}<span class="go">들어가기 →</span></button>
-</div></div>
+  return html(`<script>try{var s=JSON.parse(localStorage.getItem("epc-settings-v2")||"{}");document.documentElement.setAttribute("data-theme",s&&s.theme==="light"?"light":"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>${LAND_CSS}</style>
+<div class="bar"><img src="/brand/mark.svg" alt=""><b>${TITLE}</b></div>
+<section class="ld-hero"><div class="ld117" id="ld"></div></section>
+<script src="/land.js"></script><script>document.getElementById("ld").innerHTML=window.LAND117?LAND117.html("pick"):""</script>
 <div class="ov ${open ? "on" : ""}" id="ov" onclick="if(event.target===this)this.classList.remove('on')"><form class="card" method="post" action="/login" autocomplete="off">
  <button type="button" class="x" onclick="document.getElementById('ov').classList.remove('on')" aria-label="닫기">×</button>
  <div class="who"><span>로그인</span><h2 id="cardNm">${esc(CARDS[card] || "")}</h2></div>
