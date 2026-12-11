@@ -77,7 +77,8 @@ let TK="rev",TM="cum";const KL={rev:"매출액",gp:"매출총이익",op:"영업�
 function trendCard(){const{gy}=closedInfo(),Yr=String(gy||new Date().getFullYear()),B=build(Yr);if(!B.nClosed&&!B.hasPlan)return"";const S=window.SC116,n=B.nClosed;
  const run=a=>{let s=0,seen=false;return a.map(v=>{if(v==null)return null;seen=true;s+=v;return s})},cv=a=>TM==="cum"?run(a):a.slice();
  const A=cv(B.A[TK]).map(E),T=cv(B.T[TK]).map(E),P=cv(B.P[TK]).map(E),hasP=P.some(v=>v!=null);
- const tiles=["rev","gp","op"].map(k=>{const c=cum(B,k),v=c&&c.a!=null?E(c.a):null,h=c?ach(k,c.a,c.t):null;return{label:KL[k],value:v==null?"-":v.toFixed(1)+"억",neg:v<0,sub:c&&c.t?(h.r==null?h.txt:"목표 대비 "+h.txt):"",on:k===TK,onclick:`pnl116Tr('${k}')`}});
+ // 12/11 QA: 금액은 위 핵심 숫자와 겹침 → 칸에는 목표 대비 달성률(누르면 그 항목 추이) · 금액은 작은 글씨로
+ const tiles=["rev","gp","op"].map(k=>{const c=cum(B,k),v=c&&c.a!=null?E(c.a):null,h=c?ach(k,c.a,c.t):null,amt=v==null?"-":v.toFixed(1)+"억";return{label:KL[k]+" 목표 대비",value:h&&c&&c.t?String(h.txt).replace(/^목표 대비 /,""):amt,neg:h?h.lv==="r":v<0,sub:"누적 "+amt+(c&&c.t?" · 목표 "+E(c.t).toFixed(1)+"억":""),on:k===TK,onclick:`pnl116Tr('${k}')`}});
  const seg=`<div class="sc-seg"><button class="${TM==="cum"?"on":""}" onclick="pnl116Tr(null,'cum')">누적</button><button class="${TM==="mon"?"on":""}" onclick="pnl116Tr(null,'mon')">월별</button></div>`;
  return S.card({id:"tr116",title:`${KL[TK]} 추이`,desc:`${Yr}년 ${TM==="cum"?"1월부터 누적":"월별"} · 단위 억원 · 실적은 ERP 결산 ${n}월까지`,tiles,
   body:seg.replace('class="sc-seg"','class="sc-seg" style="margin:0 0 6px"')+S.area({labels:MLB,h:290,noY:1,series:[{label:"목표",color:"var(--scT)",fo:.16,sw:2.4,values:T},{label:"실적",color:"var(--scA)",fo:.5,values:A,sw:3.2}],lines:hasP?[{label:"전년",color:"var(--text-dim)",values:P}]:[],

@@ -215,3 +215,20 @@ const st=document.createElement("style");st.id="mgr-css";st.textContent=`
 @media(max-width:900px){.m59-ks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;document.head.appendChild(st);
 })();
+
+// ===================== 이전 화면 버튼 (2026-12-11 QA: 화면에 뒤로 가는 방법이 없음) =====================
+// 브라우저 뒤로가기와 같은 동작 · 앱 안에서 이동한 기록이 있을 때만 보임 (기록 깊이를 history.state.__d 에 적음)
+(function(){
+const _ps=history.pushState.bind(history),_rs=history.replaceState.bind(history);
+const dep=()=>(history.state&&history.state.__d)||0;
+history.pushState=function(s,t,u){const d=dep()+1;return _ps(Object.assign({},s||{},{__d:d}),t,u)};
+history.replaceState=function(s,t,u){return _rs(Object.assign({},s||{},{__d:dep()}),t,u)};
+function paint(){const b=document.getElementById("bk117");if(b)b.style.display=dep()>0?"":"none"}
+function mount(){const tb=document.querySelector(".topbar");if(!tb||document.getElementById("bk117"))return paint();
+ const b=document.createElement("button");b.id="bk117";b.className="bk117";b.type="button";b.title="이전 화면 (브라우저 뒤로가기와 같음)";b.innerHTML="<span>‹</span> 이전";b.onclick=()=>history.back();
+ const s=tb.querySelector(".tb-search");if(s)s.before(b);else tb.prepend(b);paint()}
+addEventListener("popstate",()=>setTimeout(paint,0));
+const _p=history.pushState;history.pushState=function(){const r=_p.apply(this,arguments);setTimeout(paint,0);return r};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();addEventListener("load",mount);
+const st=document.createElement("style");st.textContent=".bk117{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--border);color:var(--text-dim);font-size:13px;font-weight:700;margin-right:8px;white-space:nowrap}.bk117 span{font-size:18px;line-height:1;margin-top:-2px}.bk117:hover{border-color:var(--accent);color:var(--accent)}@media print{.bk117{display:none!important}}";document.head.appendChild(st);
+})();

@@ -73,5 +73,7 @@ const st=document.createElement("style");st.textContent=`
 .adm117 .mono{font-family:Consolas,monospace;font-size:12.5px}`;document.head.appendChild(st);
 ready=load();
 // 부팅 가림막 걷기: 계정 확인 + 홈 마무리 그림(150ms 뒤 덧그림)까지 끝난 뒤 한 번에
+// 12/11 QA: 오른쪽 아래 '실시간 연결 · 접속 N명'은 관리자만 (연결이 끊겼을 때 경고는 모두에게)
+ready.finally(()=>{if(!(window.ACC&&ACC.admin)&&!document.getElementById("lp117")){const st=document.createElement("style");st.id="lp117";st.textContent="#livePill.on{display:none!important}";document.head.appendChild(st)}});
 ready.finally(()=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove("boot117"))),260));
 })();

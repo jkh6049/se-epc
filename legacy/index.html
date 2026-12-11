@@ -5632,7 +5632,7 @@ function v18Init(){try{if(typeof TAB_TITLE==="object"){TAB_TITLE.perf=["실적 �
  document.addEventListener("scroll",()=>{if(t)t.style.display="none"},true);document.addEventListener("click",()=>{if(t)t.style.display="none"},true)})();
 
 // ---------- 뒤로가기 / 앞으로가기 = 이전 화면 (메뉴 · 실적 분석 탭 · 현장/발전소/업체/Task 상세와 상세 안의 탭) ----------
-(function(){let popping=false,booted=false,skip=0,seq=0;const key=n=>n==="perfx"?"perfx:"+pfSub:n==="erp"&&typeof erpSub!=="undefined"?"erp:"+erpSub:n;const st=()=>history.state||{};
+(function(){let popping=false,booted=false,skip=0,seq=0;const key=n=>n==="perfx"?"perfx:"+pfSub:n==="erp"&&typeof erpSub!=="undefined"?"erp:"+erpSub:(n==="tasks"||n==="progress")&&typeof dept25!=="undefined"&&dept25!=="pm"?n+"@"+dept25:n;/* 12/11: 영업·사업지원 Task·진행사항은 팀까지 기억 (뒤로가기 때 사업관리 것으로 열리던 문제) */const st=()=>history.state||{};
  const push=o=>{seq++;try{history.pushState(o,"","#"+encodeURIComponent(o.t))}catch(e){}};
  const isOpen=id=>{const e=$(id);return!!e&&e.classList.contains("open")};
  const PG={d:"detailBackdrop",pl:"plantDetailBackdrop",v:"vendorDetailBackdrop",k:"taskDetailBackdrop"};

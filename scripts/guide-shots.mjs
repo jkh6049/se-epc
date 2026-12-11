@@ -81,8 +81,6 @@ const SHOTS = [
   { f: "ex_4", who: "admin2", card: "exec", go: `await __g.sec('현장별 현황')` },
   { f: "ex_5", who: "admin2", card: "exec", go: `await __g.tab('ap117')` },
   { f: "ex_6", who: "admin2", card: "exec", go: `ap117Open(__g.p(/통영/).id);await __g.sleep(600)` },
-  // ── 관리자
-  { f: "adm_1", who: "admin", card: "admin", go: `await __g.sleep(600)` },
 ];
 
 // ---------- DevTools 연결 ----------
