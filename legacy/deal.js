@@ -43,13 +43,19 @@ function hoOf(p){const X=RX(p);return X.ho&&X.ho.length?X.ho:HO_DEF.map(d=>({doc
 function pl(p){const sl=subsOf(p.id),sell=Number(p.amount)||0,buy=sl.reduce((a,s)=>a+(Number(s.amount)||0),0),dc=Number(p.dcAmt63)||0,pf=sell-buy-dc;return{sell,buy,dc,pf,rate:sell?pf/sell*100:0,sl}}
 // ---- 입력 체크 (막는 기능 아님 · 개요서의 '검증' 근거)
 function checks(p){const c=pl(p),X=RX(p),T=X.terms||{},rk=p.risk63||[];
- return[["원청 계약금액",c.sell>0,c.sell?E(c.sell):"계약 구도"],["원청 계약 체결일",filled(p.contractDate),p.contractDate||"개요"],["준공 예정일",filled(p.deadline),p.deadline||"개요"],
-  ["사업지 주소",filled(p.address),"개요"],["사업구도 한 줄",filled(p.struct63),"개요"],
-  ["수금 조건 (회차 또는 조건 글)",filled(T.in)||rounds64(p.id,"수금").length>0,rounds64(p.id,"수금").length?rounds64(p.id,"수금").length+"회차":"수익 구조"],
-  ["매입 계약 1건 이상",c.sl.some(s=>Number(s.amount)>0),c.sl.length+"곳"],
-  ["지급 조건 (회차 또는 조건 글)",filled(T.out)||c.sl.some(s=>rounds64(p.id,"지급",s.id).length),"수익 구조"],
-  ["특별조건·리스크 검토",rk.length>0,rk.length?rk.length+"항목":"항목 추가"],
-  ["미해소 리스크 없음",rk.length>0&&!rk.some(r=>r.st!=="해소"),rk.filter(r=>r.st!=="해소").length?"미해소 "+rk.filter(r=>r.st!=="해소").length+"건":""]]}
+ const nr=rounds64(p.id,"수금").length,open=rk.filter(r=>r.st!=="해소");
+ return[["원청 계약금액",c.sell>0,c.sell?E(c.sell):"계약 구도",["ct","[data-f63=\"p:amount\"]"]],["원청 계약 체결일",filled(p.contractDate),p.contractDate||"개요",["ov","ds:contractDate"]],["준공 예정일",filled(p.deadline),p.deadline||"개요",["ov","ds:deadline"]],
+  ["사업지 주소",filled(p.address),"개요",["ov","ds:address"]],["사업구도 한 줄",filled(p.struct63),"개요",["ov","ds:struct63"]],
+  ["수금 조건 (회차 또는 조건 글)",filled(T.in)||nr>0,nr?nr+"회차":"수익 구조",["pl","ds:tm.in"]],
+  ["매입 계약 1건 이상",c.sl.some(s=>Number(s.amount)>0),c.sl.length+"곳",["ct","#ql64f"]],
+  ["지급 조건 (회차 또는 조건 글)",filled(T.out)||c.sl.some(s=>rounds64(p.id,"지급",s.id).length),"수익 구조",["pl","ds:tm.out"]],
+  ["특별조건·리스크 검토",rk.length>0,rk.length?rk.length+"항목":"항목 추가",["rk",""]],
+  ["미해소 리스크 없음",rk.length>0&&!open.length,open.length?"미해소 "+open.length+"건":"",["rk",""]]]}
+// 체크 → 그 섹션으로 가서 칸에 커서 + 깜빡임
+window.ds117Go=function(pid,i){const ck=checks(proj(pid))[i];if(!ck)return;const[sec,sel]=ck[3];CUR[pid]=sec;renderDetail();
+ setTimeout(()=>{const c=$("dContent");let el=null;if(sel)el=/^ds:/.test(sel)?c.querySelector('[data-f63="'+sel+'"]'):c.querySelector(sel);
+  const box=el?(el.closest(".ds117-f,.dl64-ch,.ql64,tr")||el):c.querySelector(".ds117-sh");if(box){box.scrollIntoView({behavior:"smooth",block:"center"});box.classList.remove("ds117-flash");void box.offsetWidth;box.classList.add("ds117-flash")}
+  if(el&&el.focus)try{el.focus({preventScroll:true})}catch(e){}},60)};
 function pct(p){let n=0,t=0;SEC.forEach(([s])=>{if(s==="rk")return;const[a,b]=cnt(p,s);n+=a;t+=b});return t?Math.round(n/t*100):0}
 
 // ---- 저장
@@ -113,8 +119,8 @@ function side(p){const c=pl(p),ck=checks(p),ok=ck.filter(x=>x[1]).length,X=RX(p)
   <div class="ds117-pl tot"><span>예상 이익</span><b class="${c.pf<0?"neg":""}">${n64(c.pf)}</b></div>
   <div class="ds117-gauge ${c.pf<0?"neg":""}"><i style="width:${g}%"></i></div><div class="ds117-pl"><span>이익률</span><b class="${c.pf<0?"neg":""}">${c.sell?c.rate.toFixed(2)+"%":"—"}</b></div></div>
  <div class="ds117-card"><div class="ds117-ch"><b>입력 체크</b><span class="ds117-n">${ok}/${ck.length}</span></div>
-  ${ck.map(([t,y,d])=>`<div class="ds117-ck ${y?"y":""}"><i>${y?"✓":""}</i><span>${t}${d?`<em>${esc(d)}</em>`:""}</span></div>`).join("")}
-  <div class="hint" style="margin-top:8px">막는 기능 아님 · 개요서에 검증 근거로 표시</div></div>
+  ${ck.map(([t,y,d],i)=>`<div class="ds117-ck ${y?"y":""}" role="button" tabindex="0" title="눌러서 입력 위치로 이동" onclick="ds117Go('${p.id}',${i})"><i>${y?"✓":""}</i><span>${t}${d?`<em>${esc(d)}</em>`:""}</span></div>`).join("")}
+  <div class="hint" style="margin-top:8px">항목을 누르면 입력 위치로 이동 · 막는 기능 아님 · 개요서에 검증 근거로 표시</div></div>
  <div class="ds117-card"><div class="ds117-ch"><b>엑셀</b><span class="hint">사업구조 요약 양식</span></div>
   <div class="ds117-xl">${on?`최근 업로드 <b>${dt66(X.at)}</b><br>${esc(X.who||"")} · ${esc(X.file||"")}`:"엑셀 원본 없음 · 화면 입력"}</div>
   <div class="ds117-xb"><button class="btn btn-secondary btn-sm" onclick="xlDown66('${p.id}')">엑셀 받기</button><button class="btn btn-sm" onclick="xlOpen66('${p.id}')">${on?"새 버전 올리기":"엑셀로 올리기"}</button>${on&&(X.log||[]).length?`<button class="btn btn-secondary btn-sm" onclick="xlLog66('${p.id}')">기록 ${X.log.length}</button>`:""}</div>
@@ -179,7 +185,8 @@ const st=document.createElement("style");st.id="deal117-css";st.textContent=`
 .ds117-pl{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent);font-size:13px}.ds117-pl span{color:var(--text-dim)}.ds117-pl b{font-variant-numeric:tabular-nums;font-size:14px}
 .ds117-pl.tot b{font-size:16px;color:var(--dsA)}.ds117-pl b.neg,.ds117-pl.tot b.neg{color:var(--danger)}
 .ds117-gauge{height:8px;border-radius:99px;background:var(--bg-elev2);margin:10px 0 2px;overflow:hidden}.ds117-gauge i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--dsA) 45%,transparent),var(--dsA))}.ds117-gauge.neg i{background:var(--danger)}
-.ds117-ck{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:13px;color:var(--text-dim)}
+.ds117-ck{display:flex;gap:9px;align-items:flex-start;padding:5px 6px;margin:0 -6px;border-radius:7px;font-size:13px;color:var(--text-dim);cursor:pointer;transition:background .12s}.ds117-ck:hover{background:var(--bg-elev2)}.ds117-ck:not(.y):hover span{color:var(--text)}
+@keyframes ds117f{0%,60%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#2563eb) 55%,transparent);background:color-mix(in srgb,var(--accent,#2563eb) 8%,transparent)}100%{box-shadow:0 0 0 0 transparent}}.ds117-flash{animation:ds117f 1.6s ease-out;border-radius:8px}
 .ds117-ck i{flex:0 0 17px;width:17px;height:17px;border-radius:5px;border:1.5px solid var(--border-strong,var(--border));display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#fff;margin-top:1px}
 .ds117-ck.y{color:var(--text)}.ds117-ck.y i{background:var(--success,#16a34a);border-color:var(--success,#16a34a)}
 .ds117-ck em{display:block;font-style:normal;font-size:11.5px;color:var(--text-faint,var(--text-dim))}
