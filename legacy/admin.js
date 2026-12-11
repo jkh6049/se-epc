@@ -34,7 +34,7 @@ function body(){const d=draft,me=meName()||"";
  <div class="adm117-ft"><button class="btn btn-secondary" onclick="adm117Close()">취소</button><button class="btn" onclick="adm117Save()">저장</button></div></div>`}
 function paint(){const m=document.getElementById("adm117");if(m)m.innerHTML=body()}window.adm117Paint=paint;
 window.adm117=function(){try{window.acc117AdmReset&&acc117AdmReset()}catch(e){}const a=A();draft={users:JSON.parse(JSON.stringify(a.users)),minRate:a.minRate||8};close();draft={users:JSON.parse(JSON.stringify(a.users)),minRate:a.minRate||8};
- const m=document.createElement("div");m.id="adm117";m.className="adm117";m.onclick=e=>{if(e.target===m)close()};document.body.appendChild(m);paint()};
+ const m=document.createElement("div");m.id="adm117";m.className="adm117";document.body.appendChild(m);paint()};
 window.adm117Close=close;
 window.adm117U=(i,k,v)=>{if(draft&&draft.users[i])draft.users[i][k]=typeof v==="string"?v:v;if(k==="ap")paint()};
 window.adm117Add=()=>{draft.users.push({name:"",pos:"",org:"사업관리",ap:false,note:""});paint();const ins=document.querySelectorAll("#adm117 tbody tr:last-child input");if(ins[0])ins[0].focus()};

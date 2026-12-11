@@ -23,7 +23,7 @@ function paint(){const tb=document.querySelector(".tb-right");if(!tb)return;let 
 const CN={exec:"대표·임원진",sales:"영업",support:"사업지원",pm:"사업관리",guide:"사용자 가이드",admin:"관리자"};
 const can=c=>{if(!ACC||!ACC.uid)return true;if(c==="admin")return!!ACC.admin;return(ACC.perm||[]).includes(c)};
 window.acc117Can=can;
-function deny(c){let d=document.getElementById("dn117");if(d)d.remove();d=document.createElement("div");d.id="dn117";d.className="dn117";d.onclick=e=>{if(e.target===d)d.remove()};
+function deny(c){let d=document.getElementById("dn117");if(d)d.remove();d=document.createElement("div");d.id="dn117";d.className="dn117";
  d.innerHTML=`<div class="dn117-b" role="alertdialog"><div class="dn117-i">!</div><b>권한이 없습니다</b><p>'${CN[c]||c}' 화면 권한이 없는 계정입니다 (${esc(ACC.name)} · ${esc(ACC.uid)}).<br>관리자(정건호 대리)에게 문의하세요.</p>
  <div class="dn117-f"><button class="btn btn-secondary" onclick="document.getElementById('dn117').remove()">닫기</button><button class="btn" onclick="location.href='/logout?card=${c}'">다른 계정으로 로그인</button></div></div>`;document.body.appendChild(d)}
 function enter(c){if(c==="exec")mgrRole("exec");else if(c==="sales"||c==="support"||c==="pm")mgrRole("staff",c);else if(c==="guide"){if(window.guide117)guide117()}else if(c==="admin"){if(window.adm117)adm117()}}

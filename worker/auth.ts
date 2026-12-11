@@ -127,7 +127,7 @@ function page(next: string, error = "", status = 200, opt: { shared?: boolean; i
 <div class="bar"><img src="/brand/mark.svg" alt=""><b>${TITLE}</b></div>
 <section class="ld-hero"><div class="ld117" id="ld"></div></section>
 <script src="/land.js"></script><script>document.getElementById("ld").innerHTML=window.LAND117?LAND117.html("pick"):""</script>
-<div class="ov ${open ? "on" : ""}" id="ov" onclick="if(event.target===this)this.classList.remove('on')"><form class="card" method="post" action="/login" autocomplete="off">
+<div class="ov ${open ? "on" : ""}" id="ov"><form class="card" method="post" action="/login" autocomplete="off">
  <button type="button" class="x" onclick="document.getElementById('ov').classList.remove('on')" aria-label="닫기">×</button>
  <div class="who"><span>로그인</span><h2 id="cardNm">${esc(CARDS[card] || "")}</h2></div>
  <label for="uid">ID</label>

@@ -53,7 +53,7 @@ function menu117(){try{const k=role==="exec"?"exec":role==="staff"?team:"pick",o
 }catch(e){console.error("[menu117]",e)}}
 window.menu117=menu117;
 // 사용자 가이드 = 아직 개발 중
-window.guide117=function(){let d=document.getElementById("gd117");if(!d){d=document.createElement("div");d.id="gd117";d.className="gd117";d.onclick=e=>{if(e.target===d||e.target.closest(".gd117-x"))d.remove()};document.body.appendChild(d)}
+window.guide117=function(){let d=document.getElementById("gd117");if(!d){d=document.createElement("div");d.id="gd117";d.className="gd117";d.onclick=e=>{if(e.target.closest(".gd117-x"))d.remove()};document.body.appendChild(d)}
  d.innerHTML='<div class="gd117-b" role="dialog" aria-modal="true"><span class="pk116-i">'+IC_GD+'</span><b>사용자 가이드</b><p>시스템 구성이 마무리되면 팀별 사용 방법을 이곳에서 안내합니다.</p><span class="gd117-t">개발 중</span><button class="btn gd117-x">닫기</button></div>'};
 const SVG=(p,w)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC_EX=SVG('<path d="M3 20h18"/><path d="M6 16v-5M10.5 16V7M15 16v-3M19.5 16V4"/>',30);

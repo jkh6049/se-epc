@@ -50,7 +50,7 @@ window.sl117Del=function(id){const o=opps.find(x=>x.id===id);if(!o)return;if(!co
 function closeM(){const m=document.getElementById("sl117m");if(m)m.remove()}
 window.sl117Edit=function(id){const o=id?opps.find(x=>x.id===id):{kind:"입찰",st:0,prob:30,owner:meName()||""};if(!o)return;closeM();
  const f=(k,l,t,ex)=>{const v=o[k]??"";const a=`id="sl117-${k}" class="ms-in"`;return`<label class="sl117-f${ex&&ex.w?" w":""}"><span>${l}</span>${t==="sel"?`<select ${a}>${ex.o.map(x=>`<option ${String(x)===String(v)?"selected":""}>${x}</option>`).join("")}</select>`:t==="ta"?`<textarea ${a} rows="2">${esc(v)}</textarea>`:`<input ${a} ${t==="date"?'type="date"':""} value="${esc(v)}" ${ex&&ex.ph?`placeholder="${esc(ex.ph)}"`:""}>`}</label>`};
- const d=document.createElement("div");d.id="sl117m";d.className="sl117-m";d.onclick=e=>{if(e.target===d)closeM()};
+ const d=document.createElement("div");d.id="sl117m";d.className="sl117-m";
  d.innerHTML=`<div class="sl117-mb" role="dialog" aria-modal="true"><div class="sl117-mh"><b>${id?"영업 기회 수정":"영업 기회 등록"}</b><button class="btn-icon" onclick="this.closest('.sl117-m').remove()">×</button></div>
  <div class="sl117-fg">${f("name","사업명","",{w:1,ph:"예: ○○산단 지붕 태양광 1.2MW"})}${f("kind","수주 구분","sel",{o:["입찰","민간"]})}<label class="sl117-f"><span>단계</span><select id="sl117-st" class="ms-in"></select></label>
  ${f("client","고객 (발주처·사업주)","",{ph:"회사명"})}${f("contact","고객 담당 / 연락처","")}${f("amount","예상 계약금액 (원, VAT 별도)","",{ph:"예: 12억 또는 1200000000"})}${f("prob","수주 가능성 (%)","sel",{o:[10,20,30,50,70,90]})}

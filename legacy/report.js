@@ -65,7 +65,7 @@ window.ap117Send=function(pid){const p=proj(pid);if(!p||!need())return;const t=(
  msg(a,"req",a.body);rec(p,old&&old.st==="반려"?"재요청":"승인 요청");done(p);ap117Open(pid);toast("승인 요청 — 대표·임원진 '승인' 탭에 표시됨")};
 
 // ---- 결재 창 (보기 · 의견 · 승인/반려) — Deal Sheet 위 '승인' 칸, 승인 탭 어디서 열어도 같은 창
-function panel(h){let d=document.getElementById("apw117");if(!d){d=document.createElement("div");d.id="apw117";d.className="dw117";d.onclick=e=>{if(e.target===d)ap117Close()};document.body.appendChild(d)}
+function panel(h){let d=document.getElementById("apw117");if(!d){d=document.createElement("div");d.id="apw117";d.className="dw117";document.body.appendChild(d)}
  d.innerHTML=`<aside class="dw117-p apw" role="dialog" aria-modal="true">${h}</aside>`}
 window.ap117Close=()=>{const d=document.getElementById("apw117");if(d)d.remove()};
 const KL={req:"승인 요청",msg:"",ok:"승인",no:"반려",cancel:"요청 취소"};
@@ -228,7 +228,7 @@ window.rev117Open=function(pid,a,b){const p=proj(pid);if(!p)return;const l=revs(
  const A=a!=null?l.find(x=>x.no===a):l[0],B=b!=null&&b!=="cur"?l.find(x=>x.no===b):cur;
  const df=A?diff(A.data,B.data):[];
  const opt=(sel,inc)=>`${inc?`<option value="cur" ${sel==="cur"?"selected":""}>현재 값</option>`:""}${l.map(x=>`<option value="${x.no}" ${sel===x.no?"selected":""}>Rev.${x.no} · ${D(x.at)} · ${esc(x.reason).slice(0,20)}</option>`).join("")}`;
- let d=document.getElementById("rv117");if(!d){d=document.createElement("div");d.id="rv117";d.className="dw117";d.onclick=e=>{if(e.target===d)d.remove()};document.body.appendChild(d)}
+ let d=document.getElementById("rv117");if(!d){d=document.createElement("div");d.id="rv117";d.className="dw117";document.body.appendChild(d)}
  d.innerHTML=`<aside class="dw117-p" role="dialog" aria-modal="true"><div class="dw117-h"><div><b>Deal Sheet 리비전</b><span>${esc(p.name)}</span></div><button class="btn-icon" onclick="this.closest('.dw117').remove()">×</button></div>
  <div class="dw117-b"><div class="rv117-act"><button class="btn btn-sm" onclick="rev117Save('${p.id}')">+ 새 리비전 저장</button><span class="hint">승인하면 자동으로 리비전이 생김 · 사업 변경 때는 직접 저장</span></div>
  ${l.length?`<div class="rv117-cmp"><select class="ms-in" onchange="rev117Open('${p.id}',+this.value,'${B.no==="현재"?"cur":B.no}')">${opt(A&&A.no,false)}</select><span>→</span><select class="ms-in" onchange="rev117Open('${p.id}',${A?A.no:"null"},this.value==='cur'?'cur':+this.value)">${opt(B.no==="현재"?"cur":B.no,true)}</select></div>
