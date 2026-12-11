@@ -8868,7 +8868,7 @@ function lock66(p,c){const T="엑셀 원본 항목 — 엑셀에서 고쳐 [새 
  try{const p=id?proj(id):null,on=false/* 12/11 엑셀 잠금 해제 */&&xlOn66(p);["fName","fType","fClient","fClientContact","fCapacity","fAmount","fContractDate","fDeadline","fCodDate","fAddr","fOwner"].map($).concat([...document.querySelectorAll('#fModRows :is(input,select,button),#fInvRows :is(input,select,button),button[onclick*="eqAdd63"]')]).forEach(e=>{if(e){e.disabled=on;e.title=on?XLT66:""}});
   let h=$("xl66MH");if(!h){const t=$("projectModalTitle");if(t){t.insertAdjacentHTML("afterend",'<div id="xl66MH" class="hint" style="margin:-4px 0 10px"></div>');h=$("xl66MH")}}
   if(h){h.textContent=on?`엑셀 원본 현장 (${p.xl66.file}) — 현장명·유형·원청·담당·연락처·용량·금액·일자·주소·기자재는 엑셀에서 고쳐 [새 버전 올리기]`:"";h.style.display=on?"":"none"}}catch(e){console.error(e)}return r}}
-{const _e=subEdit;subEdit=function(id){const s=id&&subs.find(x=>x.id===id);if(s&&s.xl66&&xlOn66(proj(s.projectId))){toast("엑셀에서 온 업체 — 엑셀에서 고쳐 [새 버전 올리기]");return}return _e.apply(this,arguments)}}
+{const _e=subEdit;subEdit=function(id){const s=id&&subs.find(x=>x.id===id);/* 12/11 잠금 해제 */return _e.apply(this,arguments)}}
 
 // ---- 다운로드: 같은 양식 (다시 올려도 읽힘) · 현장 1곳 / 대장(진행 중 또는 종료 전체 + 프로젝트 목록)
 function sheetName66(p,used){let n=((p.xl66&&p.xl66.sheet)||p.short||p.name||"현장").replace(/[\[\]:*?\/\\]/g," ").trim().slice(0,31)||"현장";const b=n.slice(0,26);let i=2;while(used.has(n))n=`${b} (${i++})`;used.add(n);return n}
@@ -8958,33 +8958,9 @@ function rinApply66(p,list){const R=rinSplit66(p,list),bs=base64(p,{dir:"수금"
 {const _u=undo66;undo66=function(pid){const p=proj(pid),u=p&&p.xl66&&p.xl66.undo,pay=u&&u.pay;_u.apply(this,arguments);const q=proj(pid);
  if(pay&&q&&q.xl66&&!q.xl66.undo){payments=payments.filter(y=>!(y.projectId===pid&&y.dir==="수금")).concat(pay);save();renderAll();if(detailId===pid)renderDetail()}}}
 
-// 엑셀 항목 — 화면 어느 경로로도 못 고침 (잠긴 칸 + 함수 자체에서 거절)
-const xlNo66=()=>{toast(XLT66);return true};
-const xpay66=y=>!!(y&&y.x66&&y.dir==="수금"&&xlOn66(proj(y.projectId)));
-const xsub66=s=>!!(s&&s.xl66&&xlOn66(proj(s.projectId)));
-{const P=new Set(F66.map(x=>x[0]));const _p=dlP64;dlP64=function(pid,f){if(xlOn66(proj(pid))&&P.has(f)){xlNo66();dlR64();return}return _p.apply(this,arguments)}}
-{const _s=dlS64;dlS64=function(sid,f){if(xsub66(sub64(sid))&&f in SF66){xlNo66();dlR64();return}return _s.apply(this,arguments)}}
-{const _y=dlY64;dlY64=function(yid,f){if(xpay66(payments.find(x=>x.id===yid))&&["label","ratio","amount","cond","dir"].includes(f)){xlNo66();dlR64();return}return _y.apply(this,arguments)}}
-{const _d=dlYDel64;dlYDel64=function(yid){if(xpay66(payments.find(x=>x.id===yid))){xlNo66();return}return _d.apply(this,arguments)}}
-const xrin66=pid=>rounds64(pid,"수금").some(xpay66);
-{const _a=dlYAdd64;dlYAdd64=function(pid,dir){if(dir==="수금"&&xrin66(pid)){xlNo66();return}return _a.apply(this,arguments)}}
-{const _q=dlQuick64;dlQuick64=function(pid,dir){if(dir==="수금"&&xrin66(pid)){xlNo66();return}return _q.apply(this,arguments)}}
-{const _m=DND63.pay64;DND63.pay64=function(g,src){if(xpay66(payments.find(x=>x.id===src))){xlNo66();return}return _m.apply(this,arguments)}}
-{const _r=dlRk64;dlRk64=function(pid,rid,f){if(xlOn66(proj(pid))&&f!=="st"){xlNo66();dlR64();return}return _r.apply(this,arguments)}}
-{const _r=dlRkAdd64;dlRkAdd64=function(pid){if(xlOn66(proj(pid))){xlNo66();return}return _r.apply(this,arguments)}}
-{const _r=dlRkDel64;dlRkDel64=function(pid){if(xlOn66(proj(pid))){xlNo66();return}return _r.apply(this,arguments)}}
-{const _m=DND63.rk64;DND63.rk64=function(g){if(xlOn66(proj(g.split(":")[1]))){xlNo66();return}return _m.apply(this,arguments)}}
+const xlNo66=()=>{toast(BGT68x66);return true};const BGT68x66="실행예산은 ERP 엑셀 업로드로만 바뀜 — 원가 탭 [실행예산 올리기]";
+// 12/11 화면 입력 허용(마지막 입력 우선): 11/25 엑셀 항목 잠금(개요·계약금액·업체·수금 회차·리스크) 해제 · 실행예산만 계속 잠금(ERP 엑셀 업로드로만)
 ["bgSet","bgRename","bgMemo","bgAdd","bgDel","bgMove"].forEach(n=>{const _f=window[n];if(typeof _f!=="function")return;window[n]=function(pid){if(xlOn66(proj(pid))){xlNo66();renderDetail();return}return _f.apply(this,arguments)}});
-{const _d=subDel;subDel=function(id){if(xsub66(subs.find(x=>x.id===id))){xlNo66();return}return _d.apply(this,arguments)}}
-// 금액 항목 창(수금·지급 탭)에서 엑셀 회차 열 때
-{const _o=openPayModal;openPayModal=function(pid,yid){const r=_o.apply(this,arguments);const on=xpay66(yid&&payments.find(x=>x.id===yid));
- ["yDir","yLabel","yRatio","yAmount","yCond"].forEach(k=>{const e=$(k);if(e){e.disabled=on;e.title=on?XLT66:""}});if(on&&$("yDeleteBtn"))$("yDeleteBtn").style.display="none";return r}}
-{const _d=deletePay;deletePay=function(){if(xpay66(payments.find(x=>x.id===$("yId").value))){xlNo66();return}return _d.apply(this,arguments)}}
-// 계약구도 화면: 엑셀 회차의 회차명·비율·금액·조건 잠금, 삭제·추가·순서 이동 숨김
-{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&detailTab==="deal"&&xlOn66(p)){const xr=rounds64(p.id,"수금").filter(xpay66);
- xr.forEach(y=>{["label","ratio","amount","cond"].forEach(f=>{const e=c.querySelector('[data-f63="y:'+y.id+':'+f+'"]');if(e){e.disabled=true;e.title=XLT66}});const tr=c.querySelector('tr[data-k="'+y.id+'"]');
-  if(tr){tr.removeAttribute("data-dnd");tr.querySelectorAll('button[onclick^="dlYDel64"]').forEach(b=>b.remove());const h=tr.querySelector(".dnd63-h");if(h){h.textContent="";h.title=""}}});
- if(xr.length)c.querySelectorAll('button[onclick^="dlYAdd64(\''+p.id+'\',\'수금\'"]').forEach(b=>b.remove())}}catch(e){console.error(e)}return r}}
 
 // 영업 인계 체크리스트: 화면·홈 알림에서 숨김 · 데이터(p.handoff)는 보관 · 엑셀 다운로드 7번에 표기
 v17HoPanel=function(){return""};
