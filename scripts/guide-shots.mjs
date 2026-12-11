@@ -15,7 +15,8 @@ const CHROME = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Pro
 const only = process.argv.slice(2);
 
 // 화면 안에서 쓰는 도우미 (문자로 넣어 실행)
-const HELP = `window.__g={
+const HELP = `/* 캡처에 안 나오게: 실시간 연결 표시(오른쪽 아래 · 창 버튼을 가림) */if(!document.getElementById('g8hide')){const st=document.createElement('style');st.id='g8hide';st.textContent='#livePill{display:none!important}';document.head.appendChild(st)}
+window.__g={
  sleep:ms=>new Promise(r=>setTimeout(r,ms)),
  btn:t=>[...document.querySelectorAll('button,a,[onclick]')].find(b=>b.offsetParent&&b.textContent.replace(/\\s+/g,' ').trim().includes(t)),
  click:async t=>{const b=__g.btn(t);if(b)b.click();await __g.sleep(500);return !!b},
