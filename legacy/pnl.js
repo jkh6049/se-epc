@@ -90,7 +90,7 @@ function cashCard(){if(typeof ERPDB==="undefined"||!ERPDB||!ERPDB.projects)retur
  const os=sum(V,v=>v.biz==="외주비"),ex=sum(V,v=>v.biz!=="외주비"),ci=sum(C,()=>1),tot=a=>a.reduce((s,v)=>s+v,0);
  const tiles=[{k:"out",label:"원가 집행",value:(tot(os)+tot(ex))/1e8},{k:"in",label:"수금",value:tot(ci)/1e8}].map(t=>({label:t.label,value:t.value.toFixed(1)+"억",sub:`최근 ${CD}일 · ~${last.slice(5).replace("-","/")}`,on:t.k===CK,onclick:`pnl116Cash('${t.k}')`}));
  const seg=(L,cur,fn)=>`<div class="sc-seg">${L.map(([v,l])=>`<button class="${v===cur?"on":""}" onclick="pnl116Cash(${fn(v)})">${l}</button>`).join("")}</div>`;
- const series=CK==="out"?[{label:"경비",color:"var(--sc3)",fo:.45,values:cv(ex)},{label:"외주비",color:"var(--scA)",values:cv(os)}]:[{label:"수금",color:"var(--sc2)",values:cv(ci)}];
+ const series=CK==="out"?[{label:"경비",color:"var(--sc4)",fo:.45,values:cv(ex)},{label:"외주비",color:"var(--scA)",values:cv(os)}]:[{label:"수금",color:"var(--sc2)",values:cv(ci)}];
  const lab=days.map(d=>+d.slice(5,7)+"/"+ +d.slice(8));
  return S.card({id:"cs116",title:CK==="out"?"원가 집행 흐름":"수금 흐름",desc:(CK==="out"?"ERP 원가 전표 (외주비 · 경비) · 전표일 기준":"ERP 수금 내역 · 입금일 기준")+(CM==="wk"?" · 날마다 최근 7일 합계":"")+" · 단위 백만원",tiles,
   body:`<div style="display:flex;gap:8px;margin:0 0 6px">${seg([[30,"30일"],[90,"3개월"],[180,"6개월"]],CD,v=>`null,${v}`)}${seg([["wk","7일 합계"],["day","일별"],["cum","누적"]],CM,v=>`null,null,'${v}'`)}</div>`.replace(/class="sc-seg"/g,'class="sc-seg" style="margin:0"')+S.area({labels:lab,h:280,noY:1,stack:CK==="out"&&CM==="day"?0:0,series,fmt:v=>(+v).toLocaleString("ko-KR",{maximumFractionDigits:1})+"백만",tipTitle:i=>days[i].replace(/-/g,".")+(CM==="cum"?" 누적":CM==="wk"?" · 최근 7일 합계":"")})})}
@@ -122,8 +122,8 @@ function render(){const el=$("tab-pnl");if(!el)return;const ys=years(),{gy,gm}=c
  ${PEND?pendHtml():""}
  <section class="pn-sec"><div class="pn-h"><h3>${MODE==="cum"?`1. 누적 손익 (1월 ~ ${BM}월)`:`2. 당월 손익 (${BM}월)`}</h3><span>목표 대비 달성률 · 전년동기 대비 증감</span></div>
  <div class="pn-ks4">${ITEMS.map(([k,l])=>kpi(B,k,l)).join("")}</div></section>
- <section class="pn-sec"><div class="pn-h"><h3>월별 추이</h3><span>막대에 마우스를 올리면 목표·실적·전년 값</span></div>
- <div class="pn-ch2">${SC116.card({title:"매출액",desc:"단위 억원 · 파랑 = 실적 · 주황 눈금 = 목표 · 회색 = 전년",body:scRev(B),foot:footOf(B,"rev","매출")})}${SC116.card({title:"영업이익",desc:"단위 억원 · 파랑 = 실적 · 주황 눈금 = 목표 · 적자 달은 빨강",body:scOp(B),foot:footOf(B,"op","영업이익")})}</div></section>
+ <section class="pn-sec"><div class="pn-h"><h3>월별 추이</h3><span>그래프에 마우스를 올리면 목표·실적·전년 값</span></div>
+ <div class="pn-ch2">${SC116.card({title:"매출액",desc:"단위 억원 · 파랑 = 실적 · 주황 = 목표 · 회색 = 전년",body:scRev(B),foot:footOf(B,"rev","매출")})}${SC116.card({title:"영업이익",desc:"단위 억원 · 파랑 = 실적 · 주황 = 목표 · 0 아래 = 적자",body:scOp(B),foot:footOf(B,"op","영업이익")})}</div></section>
  <section class="pn-sec"><div class="pn-h"><h3>3. 연간 목표 진척 (${BM}월 누적 기준)</h3><span>파랑 = 누적 실적 · 주황 눈금 = 경과 기간(${BM}/12) 기준 목표 · 빨간 숫자 = 잔여 월 필요 실적이 월평균의 1.2배 초과</span></div><div class="pn-prs">${prog(B)}</div></section>
  <section class="pn-sec"><div class="pn-h"><h3>분기 · 반기 · 연간</h3><span>달성률 표시 색 = 초록 100% 이상 · 노랑 90% 이상 · 빨강 미만 (판관비는 반대)</span></div>${quarter(B)}</section>
  </div>`}

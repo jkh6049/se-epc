@@ -166,7 +166,7 @@ function frame(o){const{W,H}=o;let lg="",lx=W-24;
 // ---------- 화면용 차트 (공통 차트 SC116 · 12/11) — 정지 그림은 복사·PNG·인쇄용으로 숨겨 둠 ----------
 const SCq=()=>window.SC116;
 function lMonth(C){const S=SCq();if(!S)return"";const v=C.Em.map(x=>x/1000),R=C.I.src==="kma"&&!C.I.fb,nY=C.I.nY;
- return S.card({title:"월별 예상 발전량 (1년차)",desc:`연간 ${F1(C.E/1000)} MWh · 일평균 발전시간 ${F2(C.hrs)} h · 이용률 ${PC(C.cf)} · 단위 MWh${R?` · 회색 눈금 = ${nY}개년 최소·최대`:""}`,
+ return S.card({title:"월별 예상 발전량 (1년차)",desc:`연간 ${F1(C.E/1000)} MWh · 일평균 발전시간 ${F2(C.hrs)} h · 이용률 ${PC(C.cf)} · 단위 MWh${R?` · 회색 선 = ${nY}개년 최소·최대`:""}`,
   body:S.bar({labels:MN,h:300,series:[{label:"예상 발전량",color:"var(--scA)",values:v}],lines:R?[{label:nY+"개년 최대",color:"var(--text-dim)",tick:1,values:C.EmMax.map(x=>x/1000)},{label:nY+"개년 최소",color:"var(--text-dim)",tick:1,values:C.EmMin.map(x=>x/1000)}]:[],legend:R?undefined:false,fmt:x=>F1(x)+" MWh",
   tipText:i=>`${MN[i]}\n예상 발전량 ${F1(v[i])} MWh\n일 발전시간 ${F2(C.Em[i]/DAYS[i]/Math.max(1,C.cap))} h${R?`\n${nY}개년 최소 ${F1(C.EmMin[i]/1000)} MWh\n${nY}개년 최대 ${F1(C.EmMax[i]/1000)} MWh`:""}\n수평면 일사 ${F2(C.I.H[i])} kWh/m²·일`})})}
 function lYears(C){const S=SCq();if(!S)return"";const yr=C.I.yr,mean=yr.reduce((a,x)=>a+x.tot,0)/yr.length,E=yr.map(x=>C.E*x.tot/mean/1000),p50=C.E/1000,p90=C.p90/1000,lo=Math.min(...E,p90),hi=Math.max(...E),pad=Math.max((hi-lo)*.35,p50*.02);
@@ -182,7 +182,7 @@ function lFleet(C,s){const S=SCq();if(!S)return"";const sd=sidoOf(s),E=EWP[sd],c
 function lGen(C,s){const S=SCq();if(!S)return"";const R=C.rows;
  return S.card({title:C.N+"년 연차별 발전량",desc:`누적 ${F0(C.gT/1000)} MWh · 열화 2년차 ${s.deg1}%, 이후 연 ${s.degY}% · 단위 MWh`,body:S.bar({labels:R.map(x=>x.y+"년차"),xfmt:l=>l.replace("년차",""),h:260,legend:false,series:[{label:"연간 발전량",color:"var(--scA)",values:R.map(x=>x.g/1000)}],fmt:x=>F1(x)+" MWh"})})}
 function lCash(C){const S=SCq();if(!S)return"";const R=[{y:0,cum:-C.capex},...C.rows];
- return S.card({title:"누적 현금흐름",desc:`단위 억원 · 빨강 = 투자 회수 전${C.pb!=null?` · 세로선 = 투자 회수 ${F1(C.pb)}년`:""}`,body:S.bar({labels:R.map(x=>x.y+"년차"),xfmt:l=>l.replace("년차",""),h:260,legend:false,series:[{label:"누적 현금흐름",color:"var(--scA)",negColor:"var(--scNeg)",values:R.map(x=>x.cum/1e8)}],marks:C.pb!=null?[{at:C.pb+.5,label:"투자 회수 "+F1(C.pb)+"년"}]:[],fmt:x=>F2(x)+"억"})})}
+ return S.card({title:"누적 현금흐름",desc:`단위 억원 · 빨강(0 아래) = 투자 회수 전${C.pb!=null?` · 세로선 = 투자 회수 ${F1(C.pb)}년`:""}`,body:S.bar({labels:R.map(x=>x.y+"년차"),xfmt:l=>l.replace("년차",""),h:260,legend:false,series:[{label:"누적 현금흐름",color:"var(--scA)",negColor:"var(--scNeg)",values:R.map(x=>x.cum/1e8)}],marks:C.pb!=null?[{at:C.pb+.5,label:"투자 회수 "+F1(C.pb)+"년"}]:[],fmt:x=>F2(x)+"억"})})}
 function fMonth(C,no,src){const W=1200,H=430,pl=70,pr=28,T=88,B=H-64,v=C.Em.map(x=>x/1000),R=C.I.src==="kma"&&!C.I.fb,vx=R?C.EmMax.map(x=>x/1000):v;
  const ts=tickList(0,Math.max(...vx)*1.1,5),top=ts[ts.length-1],y=t=>T+(B-T)*(1-t/top),bw=(W-pl-pr)/12,imx=v.indexOf(Math.max(...v)),imn=v.indexOf(Math.min(...v));let g=yAxis(pl,W-pr,y,ts,F0);
  v.forEach((h,i)=>{const w=Math.min(64,bw*.62),x=pl+bw*i+(bw-w)/2,cx=x+w/2;g+=barV(x,y(0),y(h),w,PAL.s1,`${MN[i]} 예상 발전량\n${F1(h)} MWh · 일 ${F2(C.Em[i]/DAYS[i]/Math.max(1,C.cap))} h${R?`\n${C.I.nY}개년 범위 ${F1(C.EmMin[i]/1000)} ~ ${F1(C.EmMax[i]/1000)} MWh`:""}\n수평면 일사 ${F2(C.I.H[i])} kWh/m²·일`);
