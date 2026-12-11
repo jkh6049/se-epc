@@ -8757,7 +8757,8 @@ function plan66(p,s){const ov=s.ov,cl=s.ct.find(r=>/^원청/.test(N66(r.cat)))||
  // 특별조건·리스크: 엑셀 항목으로 바꿈 (상태는 같은 항목이면 유지)
  const old=p&&p.risk63||[],rk=s.rk.map(r=>{const o=old.find(x=>N66(x.item)===N66(r.item));return{id:o?o.id:"rk"+uid(),item:r.item,m:r.m,s:r.s,r:r.r,st:o?o.st||"확인 필요":"확인 필요"}});
  const sig=l=>JSON.stringify(l.map(x=>[x.item||"",x.m||"",x.s||"",x.r||""]));if(sig(old)!==sig(rk))D.push({l:"특별조건·리스크",o:old.length?old.length+"항목":"",n:rk.length+"항목 (엑셀 기준)"});
- const X=p&&p.xl66||{};[["terms","수금·지급 조건 글"],["eq","주요 기자재 표"],["ho","인수인계 자료 목록"]].forEach(([k,l])=>{if(JSON.stringify(X[k]||(k==="terms"?{}:[]))!==JSON.stringify(s[k]))D.push({l,o:p&&X[k]?"이전 내용":"",n:"엑셀 내용으로"})});
+ const X=p&&p.xl66||{};/* 12/11 개요 칸 비교 */if(p){const O=X.ov||{};[["start","착공 예정일"],["sales","영업 담당"],["wdate","작성일"],["hoDate","인수인계일"],["fund","사업자금조달 방법"],["fundEtc","자금조달 기타"]].forEach(([k,l])=>{const o=String(O[k]??""),n=String((ov||{})[k]??"");if(o!==n)D.push({l,o,n})})}
+ [["terms","수금·지급 조건 글"],["eq","주요 기자재 표"],["ho","인수인계 자료 목록"]].forEach(([k,l])=>{if(JSON.stringify(X[k]||(k==="terms"?{}:[]))!==JSON.stringify(s[k]))D.push({l,o:p&&X[k]?"이전 내용":"",n:"엑셀 내용으로"})});
  const bud=bud66(s),ob=p&&p.budget||{},tot=o=>Object.values(o||{}).reduce((a,v)=>a+(Number(v)||0),0),bsig=b=>JSON.stringify((b.cats||[]).map(c=>[c,Number((b.lines||{})[c])||0,((b.memo||{})[c])||""]));
  return{f,subs:out,rk,D,left,bud}}
 function bud66(s){const cats=[],lines={},memo={};s.ct.filter(r=>!/^(발주처|원청)/.test(N66(r.cat))&&(r.vn||Number(r.amt))).forEach(r=>{let c=cat66(r.cat);if(cats.includes(c))c=`${c} (${r.vn||cats.length})`;cats.push(c);lines[c]=Number(r.amt)||0;memo[c]=[r.vn,r.role].filter(Boolean).join(" · ")});
@@ -8790,7 +8791,7 @@ function undo66(pid){const p=proj(pid),u=p&&p.xl66&&p.xl66.undo;if(!u)return;con
  p.updatedAt=new Date().toISOString();save();closeModal("v15Backdrop");renderAll();if(detailId===pid)renderDetail();toast("업로드 취소 — 직전 상태로 되돌림")}
 
 // ---- 업로드 창
-let X66=null;const XLT66="엑셀 원본 항목 — 엑셀에서 고쳐 [새 버전 올리기]";
+let X66=null;const XLT66="엑셀 기준 항목 — 화면에서 고쳐도 됨 (엑셀을 다시 올리면 바뀌는 칸을 먼저 보여줌)";
 function xlOpen66(pid){X66={pid:pid||""};const p=pid?proj(pid):null;
  v15Modal(`<h2>${p?"새 버전 올리기":"엑셀로 현장 등록"}${p?` <span class="hint" style="font-size:13px;font-weight:400">${esc(p.name)}</span>`:""}</h2>
  <div class="hint" style="margin:-4px 0 10px">사업지원 표준 양식 (PV발전소 구축사업 프로젝트 사업구조 요약) · ${p?"이 현장 시트를 찾아 갱신":"시트 하나 = 현장 하나 · 시트가 여러 개면 한 번에 등록·갱신"} · 올린 파일 원본은 서버에 보관${meName()?"":" · <b>내 정보 이름이 비어 있어 '이름 미설정'으로 기록됨</b>"}</div>
@@ -8843,7 +8844,7 @@ function xlBar66(p,tab){const X=p.xl66||{},bt=`<span class="xl66-bt">${(X.log||[
  const ovp=tab==="overview"?`<div class="xl66-ov"><div><b>주요 기자재</b> <span class="hint">엑셀 4번</span>${(X.eq||[]).length?`<table><tr><th>품목</th><th>제조사</th><th>모델</th><th>수량 / 규격</th><th>공급 업체</th><th>자사제품</th></tr>${X.eq.map(x=>`<tr><td><b>${esc(x.item)}</b></td><td>${esc(x.maker)}</td><td>${esc(x.model)}</td><td>${esc(x.spec)}</td><td>${esc(x.sup)}</td><td>${esc(x.own)}</td></tr>`).join("")}</table>`:'<div class="hint">엑셀에 없음</div>'}</div>
  <div><b>인수인계 대상 자료</b> <span class="hint">엑셀 6번 · 인수 확인은 엑셀에 기재 후 새 버전 올리기</span>${(X.ho||[]).length?`<table><tr><th>자료</th><th>파일명 / 보관 위치</th><th>인수 확인</th><th>비고</th></tr>${X.ho.map(x=>`<tr><td>${esc(x.doc)}</td><td>${esc(x.loc)}</td><td>${st(x.ok)}</td><td>${esc(x.note)}</td></tr>`).join("")}</table>`:'<div class="hint">엑셀에 없음</div>'}</div></div>`:"";
  return`<div class="xl66-bar"><b>엑셀 원본</b><span>${dt66(X.at)} · ${esc(X.who||"")} · ${esc(X.file||"")} <span class="hint">(시트 ${esc(X.sheet)}${X.mod?` · 파일 저장 ${dt66(X.mod)}`:""})</span></span>${bt}
- <div class="xl66-tm"><span class="hint">개요·계약 구도·조건·리스크·기자재는 엑셀 기준 — 고칠 때는 엑셀을 고쳐 [새 버전 올리기] · 수금 회차는 엑셀 수금 조건 기준 · 회차의 마일스톤·예정일·상태·청구일, Task·메모·전표는 화면</span>${tm.map(x=>`<span>${x[0]} <b>${esc(x[1])}</b></span>`).join("")}</div></div>${ovp}`}
+ <div class="xl66-tm"><span class="hint">엑셀(사업구조 요약)이 기본 틀 · 화면에서 고쳐도 됨 (마지막 입력 우선) · 엑셀을 다시 올리면 바뀌는 칸을 먼저 보여줌 · 바뀐 내용은 변경 이력</span>${tm.map(x=>`<span>${x[0]} <b>${esc(x[1])}</b></span>`).join("")}</div></div>${ovp}`}
 function xlLog66(pid){const p=proj(pid);if(!p)return;const X=p.xl66||{},l=X.log||[];
  v15Modal(`<h2>엑셀 업로드 기록 <span class="hint" style="font-size:13px;font-weight:400">${esc(p.name)}</span></h2><div class="hint" style="margin:-4px 0 10px">[원본 받기] = 그 시점에 올린 파일 그대로 · 가장 최근 업로드는 [이 업로드 취소]로 직전 상태 복구</div>
  <div style="overflow-x:auto"><table class="xl66-lt"><tr><th>업로드 일시</th><th>올린 사람</th><th>파일 (시트)</th><th>파일 저장 시각</th><th>변경</th><th></th></tr>${l.map((x,i)=>`<tr><td>${dt66(x.at)}</td><td>${esc(x.who||"")}</td><td>${esc(x.file||"")}${x.sheet?` <span class="hint">(${esc(x.sheet)})</span>`:""}</td><td class="hint">${x.mod?dt66(x.mod):"-"}${x.by?" · "+esc(x.by):""}</td><td>${x.undo?"업로드 취소":x.cx?`<span class=hint>${x.n??""}건 · 취소됨</span>`:x.n!=null?x.n+"건":""}</td>
@@ -8854,10 +8855,10 @@ function lock66(p,c){const T="엑셀 원본 항목 — 엑셀에서 고쳐 [새 
  subsOf(p.id).filter(s=>s.xl66).forEach(s=>{c.querySelectorAll(`[data-f63^="s:${s.id}:"]`).forEach(e=>{e.disabled=true;e.title=T});c.querySelectorAll(`button[onclick*="subEdit('${s.id}')"],button[onclick*="subDel('${s.id}')"]`).forEach(b=>b.remove())});
  c.querySelectorAll('[data-f63^="rk:"]').forEach(e=>{if(!/:st$/.test(e.dataset.f63)){e.readOnly=true;e.classList.add("xl66-ro");e.title=T}});
  c.querySelectorAll(`button[onclick^="dlRkDel64"],.dl64-chips,.ql64,button[onclick^="subEdit('',"]`).forEach(e=>e.remove())}
-{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&["overview","deal"].includes(detailTab)){c.insertAdjacentHTML("afterbegin",xlBar66(p,detailTab));if(xlOn66(p)){if(detailTab==="deal")lock66(p,c);if(detailTab==="cost"){c.querySelectorAll('[onchange^="bgSet("],[onchange^="bgRename("],[onchange^="bgMemo("]').forEach(e=>{e.disabled=true;e.title=XLT66});c.querySelectorAll('[onclick^="bgMove("],[onclick^="bgDel("],[onclick^="bgAdd("]').forEach(e=>e.remove())}}}}catch(e){console.error(e)}return r}}
+{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&["overview","deal"].includes(detailTab)){c.insertAdjacentHTML("afterbegin",xlBar66(p,detailTab));if(false&&xlOn66(p)){/* 12/11 엑셀 잠금 해제: 화면 입력 허용 · 마지막 입력 우선 */if(detailTab==="deal")lock66(p,c);if(detailTab==="cost"){c.querySelectorAll('[onchange^="bgSet("],[onchange^="bgRename("],[onchange^="bgMemo("]').forEach(e=>{e.disabled=true;e.title=XLT66});c.querySelectorAll('[onclick^="bgMove("],[onclick^="bgDel("],[onclick^="bgAdd("]').forEach(e=>e.remove())}}}}catch(e){console.error(e)}return r}}
 // [새 현장] = 엑셀 업로드 창 (엑셀 없이 직접 입력도 가능) · 엑셀 현장은 편집창의 엑셀 항목 잠금
 {const _o=openProjectModal;openProjectModal=function(id){if(!id){xlOpen66();return}const r=_o.apply(this,arguments);
- try{const p=id?proj(id):null,on=xlOn66(p);["fName","fType","fClient","fClientContact","fCapacity","fAmount","fContractDate","fDeadline","fCodDate","fAddr","fOwner"].map($).concat([...document.querySelectorAll('#fModRows :is(input,select,button),#fInvRows :is(input,select,button),button[onclick*="eqAdd63"]')]).forEach(e=>{if(e){e.disabled=on;e.title=on?XLT66:""}});
+ try{const p=id?proj(id):null,on=false/* 12/11 엑셀 잠금 해제 */&&xlOn66(p);["fName","fType","fClient","fClientContact","fCapacity","fAmount","fContractDate","fDeadline","fCodDate","fAddr","fOwner"].map($).concat([...document.querySelectorAll('#fModRows :is(input,select,button),#fInvRows :is(input,select,button),button[onclick*="eqAdd63"]')]).forEach(e=>{if(e){e.disabled=on;e.title=on?XLT66:""}});
   let h=$("xl66MH");if(!h){const t=$("projectModalTitle");if(t){t.insertAdjacentHTML("afterend",'<div id="xl66MH" class="hint" style="margin:-4px 0 10px"></div>');h=$("xl66MH")}}
   if(h){h.textContent=on?`엑셀 원본 현장 (${p.xl66.file}) — 현장명·유형·원청·담당·연락처·용량·금액·일자·주소·기자재는 엑셀에서 고쳐 [새 버전 올리기]`:"";h.style.display=on?"":"none"}}catch(e){console.error(e)}return r}}
 {const _e=subEdit;subEdit=function(id){const s=id&&subs.find(x=>x.id===id);if(s&&s.xl66&&xlOn66(proj(s.projectId))){toast("엑셀에서 온 업체 — 엑셀에서 고쳐 [새 버전 올리기]");return}return _e.apply(this,arguments)}}
@@ -9420,7 +9421,7 @@ function cmpHtml71(){const C=cmp71(),a=C.a,b=C.b,lab=m=>+m.slice(5)+"월",dlt=(x
 
 // ---- 가끔 쓰는 사람용: 탭마다 한 줄 사용법 (숨기기 가능)
 const HELP71={overview:"현장 기본 정보 · 사업지원 엑셀(사업구조 요약)이 원본 — 회색 칸은 엑셀을 고쳐 [새 버전 올리기] · 마우스를 올리면 엑셀의 어느 칸인지 보임",
- deal:"원청·업체 계약과 수금·지급 회차 · 회차의 '조건'에 마일스톤을 고르면 예정일이 따라가고, 마일스톤을 완료하면 '청구 가능'이 뜸 · 회색 칸은 엑셀 값",
+ deal:"섹션을 하나씩 골라 입력 · 오른쪽은 손익 요약과 입력 체크 · 엑셀(사업구조 요약)과 같은 틀 — 화면에서 고쳐도 되고 엑셀을 다시 올리면 바뀌는 칸을 먼저 보여줌 (마지막 입력 우선)",
  pay:"수금(원청)·지급(업체) 회차 목록 · 회차를 누르면 청구일·입금일을 넣을 수 있음",bill:"월별 기성 청구 · 청구서·세금계산서 발행 내역",
  cost:"실행예산은 ERP 엑셀로만 바뀜: [양식 받기] → ERP '실행예산' 표 붙여넣기 → [실행예산 올리기] · 직접 원가·변경 이력은 화면에서",
  vch:"ERP 전표(실적·미승인 원가)는 [ERP 전표 올리기], ERP에 아직 없는 건 [+ 수기 전표] · 공종 칸에서 원가 분류를 바로 고침",
@@ -11453,5 +11454,5 @@ embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Ini
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
-<script src="/chart.js"></script><script src="/mgr.js"></script><script src="/pnl.js"></script><script src="/bsim.js"></script><script src="/gsim.js"></script>
+<script src="/chart.js"></script><script src="/mgr.js"></script><script src="/pnl.js"></script><script src="/bsim.js"></script><script src="/gsim.js"></script><script src="/deal.js"></script>
 </body></html>
