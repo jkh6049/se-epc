@@ -18,7 +18,7 @@ const go=x=>V57()?`team57Set('all');ph57='${x}';switchTab('projects')`:`switchTa
 const TEAMS={sales:"영업",support:"사업지원",pm:"사업관리"};
 let role=null,team=null,sv="sum";try{role=sessionStorage.getItem("epc-role116");team=sessionStorage.getItem("epc-team117");sv=localStorage.getItem("epc-staffview116")||"sum"}catch(e){}
 if(role!=="exec"&&role!=="staff")role=null;if(!TEAMS[team])team=null;if(role==="staff"&&!team)team="pm";if(sv!=="sum"&&sv!=="work")sv="sum";
-const viewOf=()=>role==="exec"?"mgr":role==="staff"?(team==="pm"?sv:"work"):"pick";
+const viewOf=()=>role==="exec"?"mgr":role==="staff"?"work":"pick";// 12/11: 팀마다 팀 홈(team.js) 하나 · 사업부 종합은 대표·임원진
 let view=viewOf();
 const ss=(k,v)=>{try{const S=k==="epc-staffview116"?localStorage:sessionStorage;v==null?S.removeItem(k):S.setItem(k,v)}catch(e){}};
 window.mgrRole=function(r,t){role=r==="exec"||r==="staff"?r:null;team=role==="staff"?(TEAMS[t]?t:(team||"pm")):null;ss("epc-role116",role);ss("epc-team117",team);view=viewOf();menu117();try{window.scrollTo({top:0})}catch(e){}renderHome()};
@@ -30,15 +30,18 @@ window.goFirst116=function(){try{if(typeof curTab==="undefined"||curTab!=="home"
 // 보이는 메뉴 = 아래 목록만 · 다른 묶음의 메뉴를 옮겨 보여줄 때는 MV117(메뉴 → 보일 묶음)
 const MENU117={pick:["home"],
  exec:["home","ap117"],// 12/11 건호: 대표·임원은 한 페이지 요약만 (현장·일정·실적관리 메뉴 없음)
- sales:["home","projects","calendar","tasks@sales","progress@sales","gsim","bsim"],
- support:["home","projects","calendar","tasks@support","progress@support","bsim","gsim","permit"],
- pm:["home","projects","calendar","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
-const MV117={sales:{gsim:"sales",bsim:"sales"},support:{permit:"support"}};
+ // 12/11 건호: 일정 메뉴 없앰(일정은 팀 홈의 '2주 일정'으로) · 팀 묶음 안 순서 통일 = Task → 진행사항 → 팀 업무 → 시뮬레이터
+ sales:["home","projects","tasks@sales","progress@sales","gsim","bsim"],
+ support:["home","projects","tasks@support","progress@support","permit","gsim","bsim"],
+ pm:["home","projects","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
+const ORD117={sales:["tasks@sales","progress@sales","gsim","bsim"],support:["tasks@support","progress@support","permit","gsim","bsim"]};
+const MV117={sales:{gsim:"sales",bsim:"sales"},support:{permit:"support",gsim:"support",bsim:"support"}};
 function menu117(){try{const k=role==="exec"?"exec":role==="staff"?team:"pick",on=new Set(MENU117[k]),mv=MV117[k]||{};
  document.documentElement.setAttribute("data-team117",k);
  const items=[...document.querySelectorAll("#sidebar .sb-item[data-tab]")];
  const navs=[...document.querySelectorAll("#sidebar .sb-nav")];navs.forEach(n=>{if(!n.__o117)n.__o117=[...n.querySelectorAll(":scope>.sb-item[data-tab]")]});navs.forEach(n=>n.__o117.forEach(b=>n.appendChild(b)));// 옮겼던 메뉴는 원래 묶음·순서로
  items.forEach(b=>{const t=mv[b.dataset.tab];if(t){const g=document.querySelector('#sidebar>.sb-group[data-g="'+t+'"] .sb-nav');if(g)g.appendChild(b)}b.classList.toggle("off117",!on.has(b.dataset.tab))});
+ const od=ORD117[k];if(od){const g=document.querySelector('#sidebar>.sb-group[data-g="'+k+'"] .sb-nav');if(g)od.forEach(tb=>{const b=document.querySelector('#sidebar .sb-item[data-tab="'+tb+'"]');if(b)g.appendChild(b)})}
  document.querySelectorAll("#sidebar>.sb-group[data-g]").forEach(g=>{const any=[...g.querySelectorAll(".sb-item[data-tab]")].some(b=>!b.classList.contains("off117"));g.classList.toggle("off117",!any);g.classList.toggle("on117",any)});
  // 현장 목록: 영업 = 수주 후 계약 승인 전 · 사업지원 = 착공 전 · 사업관리 = 착공 이후 (저장 안 함) · [전체 현장]으로 전체
  if(typeof team73!=="undefined"){const t=k==="support"?"sup":k==="pm"?"pm":k==="sales"?"sales":"all";if(team73!==t){team73=t;try{if(typeof curTab!=="undefined"&&curTab==="projects")renderProjects()}catch(e){}}}
@@ -67,7 +70,7 @@ function pickHtml(){
 // 대표·임원진 화면엔 전환 줄 없음 · 사업관리만 [종합 요약 | 실무 화면] · 영업·사업지원은 지금 보는 팀만 표시
 function roleRow(){const M=view==="mgr",S=view==="sum",W=view==="work";if(M)return"";
  const badge=`<span class="pk117-now" style="--tc:${tc(team)}">${TEAMS[team]||"실무자"} 화면</span>`;
- if(team!=="pm")return`<div class="t57-row" style="margin-bottom:12px">${badge}<span class="hint">${TEAMS[team]} 메뉴만 표시 · 다른 팀 화면은 왼쪽 위 로고</span></div>`;
+ return`<div class="t57-row" style="margin-bottom:12px">${badge}<span class="hint">${TEAMS[team]} 메뉴만 표시 · 다른 팀 화면은 왼쪽 위 로고</span></div>`;
  return`<div class="t57-row" style="margin-bottom:12px">${badge}<span class="v59t"><button class="${S?"on":""}" onclick="mgrView('sum')">종합 요약</button><button class="${W?"on":""}" onclick="mgrView('work')">실무 화면</button></span><span class="hint">${S?"EPC사업부 종합 요약 · 경영보고·주간보고와 같은 계산":"오늘 할 일·확인할 것 중심"}</span></div>`}
 // 사업 흐름: 팀 상자 3개 같은 폭 · 단계 카드 · 팀 사이 원형 화살표
 function flow(){const L=[["sales","영업",["dev","bid","pref"],["사업개발","입찰","우선협상"]],["support","사업지원",["won","prep","wait"],["계약 완료","착공 준비","인계 대기"]],["pm","사업관리",["pm","done"],["사업관리","종료"]]];

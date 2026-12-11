@@ -21,7 +21,7 @@ const weighted=o=>(Number(o.amount)||0)*(Number(o.prob)||0)/100;
 
 // ---- 현장 쪽 단계 구분
 const PM=["start","procure","build","inspect","handover","om"];
-const apOK=p=>!!(p&&p.ap117&&p.ap117.st==="승인");
+const apOK=p=>!!p&&(window.ap117Ever?ap117Ever(p):!!(p.ap117&&p.ap117.st==="승인"));
 window.team117Of=function(p){if(!p)return"sup";if(PM.includes(p.stage))return"pm";if(p.stage==="contract"&&p.sales117&&!apOK(p))return"sales";return"sup"};
 try{tm73=function(p){return team117Of(p)}}catch(e){}
 try{const T=TM73;if(!T.some(x=>x[0]==="sales"))T.splice(1,0,["sales","영업"])}catch(e){}
@@ -100,7 +100,6 @@ function salesHtml(){const L1=live(),yr=today().slice(0,4);
  return`<div id="sl117" class="sl117">
  <div class="sl117-hd"><div><div class="sl117-e">영업 · SALES</div><h2>영업 파이프라인</h2></div><button class="btn" onclick="sl117Edit()">+ 영업 기회 등록</button></div>
  <div class="sl117-ks">${kpi("진행 중 기회",L1.length+"건",`입찰 ${L1.filter(o=>o.kind!=="민간").length} · 민간 ${L1.filter(o=>o.kind==="민간").length}`)}${kpi("파이프라인 금액",E(tot),"예상 계약금액 합계")}${kpi("가중 파이프라인",E(wt),"금액 × 수주 가능성")}${kpi(yr+"년 수주",won.length+"건",E(won.reduce((t,o)=>t+(Number(o.amount)||0),0)))}${kpi("마감 2주 이내",soon.length+"건",soon[0]?esc(soon[0].name).slice(0,16):"없음")}</div>
- <div class="sl117-sec"><div class="sl117-sh"><b>사업 전체 흐름</b><span class="hint">영업 → 계약 승인(개요서) → 사업지원 → 사업관리 · 칸을 누르면 그 목록</span></div>${flowBar()}</div>
  ${appr.length?`<div class="sl117-sec"><div class="sl117-sh"><b>계약 승인 대기</b><span class="hint">수주한 현장 · Deal Sheet를 채우고 개요서로 승인 요청</span></div><div class="sl117-ap">${appr.map(p=>{let ck=[];try{ck=ds117Checks(p)}catch(e){}const ok=ck.filter(x=>x[1]).length,st=p.ap117&&p.ap117.st;return`<button onclick="openDetail('${p.id}','deal')"><b>${esc(p.name)}</b><span>${esc(p.client||"")} · ${E(p.amount)}</span><em>입력 체크 ${ok}/${ck.length} · ${st==="요청"?"승인 요청 중":st==="반려"?"반려됨":"작성 중"}</em></button>`}).join("")}</div></div>`:""}
  <div class="sl117-sec"><div class="sl117-sh"><b>${F.done?"끝난 기회":"진행 중 기회"}</b><span class="view-seg">${seg("kind","all","전체")}${seg("kind","입찰","입찰")}${seg("kind","민간","민간")}</span><span class="view-seg">${seg("done",false,"진행 중")}${seg("done",true,"수주·실주")}</span></div>
  ${rows.length?`<div class="sl117-tw"><table class="sl117-t"><thead><tr><th>사업</th><th>구분</th><th>단계 <span class="hint">눌러서 이동</span></th><th class="num">금액</th><th class="num">가능성</th><th>다음 마감</th><th>다음 할 일</th><th>담당</th><th></th></tr></thead><tbody>${rows.map(tr).join("")}</tbody></table></div>`:`<div class="sl117-empty">${F.done?"끝난 기회가 없음":"등록된 영업 기회가 없음 · [+ 영업 기회 등록]으로 시작"}</div>`}</div></div>`}
