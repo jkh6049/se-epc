@@ -17,7 +17,7 @@ export interface Env {
 }
 
 type Att = { cid: string; name: string; color: string; page: string; uid?: string; sh?: number };
-type User = { uid: string; name: string; pos: string; team: string; ap: number; salt: string; hash: string; admin: number; active: number; m: number; ver: number; created: string; last: string; fails: number; lockUntil: string };
+type User = { uid: string; name: string; pos: string; team: string; perm: string; ap: number; salt: string; hash: string; admin: number; active: number; m: number; ver: number; created: string; last: string; fails: number; lockUntil: string };
 
 // ---------- 개인 계정 비밀번호 (PBKDF2-SHA256 · 사용자별 salt) ----------
 const enc2 = new TextEncoder();
@@ -34,9 +34,10 @@ function tempPw(): string {
   return s.slice(0, 4) + "-" + s.slice(4);
 }
 const ID_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/;
-// 계정 소속 (2026-12-11): 로그인하면 그 팀 화면으로 바로 · 화면 권한은 '보이는 범위'만 나눔(막지 않음) · ap = 승인 권한(개요서 결재)
-const TEAMS = new Set(["exec", "sales", "support", "pm", "admin"]);
-const teamOf = (v: unknown) => (TEAMS.has(String(v)) ? String(v) : "");
+// 화면 권한 (2026-12-11 건호): 첫 화면 카드마다 권한 — 카드를 누르고 로그인 · 권한 없으면 들어가지 못함
+//  perm = 쉼표 목록 (exec 대표·임원진 · sales 영업 · support 사업지원 · pm 사업관리 · guide 사용자 가이드) · 관리자 카드 = admin 표시 · ap = 승인 권한(개요서 결재)
+const PERMS = ["exec", "sales", "support", "pm", "guide"];
+const permOf = (v: unknown) => [...new Set((Array.isArray(v) ? v : String(v || "").split(",")).map((x) => String(x).trim()).filter((x) => PERMS.includes(x)))].join(",");
 const pwRule = (pw: string) => (pw.length < 8 ? "비밀번호는 8자 이상이어야 합니다." : !/[a-z]/i.test(pw) || !/\d/.test(pw) ? "비밀번호에 영문과 숫자를 모두 넣어 주십시오." : "");
 type Op = { c: string; op: "put" | "del"; id: string; d?: any; at?: string; by?: string };
 
@@ -246,7 +247,8 @@ export class Hub extends DurableObject<Env> {
     // 개인 계정 (2026-11-18): 관리자가 발급 · 비밀번호는 해시만 저장
     this.sql.exec(`CREATE TABLE IF NOT EXISTS users(uid TEXT PRIMARY KEY, name TEXT, pos TEXT, salt TEXT, hash TEXT, admin INTEGER DEFAULT 0, active INTEGER DEFAULT 1, m INTEGER DEFAULT 1, ver INTEGER DEFAULT 1, created TEXT, last TEXT, fails INTEGER DEFAULT 0, lockUntil TEXT)`);
     // 변경 이력 (2026-11-18): 누가·언제·무엇을 추가/수정/삭제 — 직원 누구나 '변경 이력' 탭에서 열람 (1년 보관)
-    for (const col of ["team TEXT DEFAULT ''", "ap INTEGER DEFAULT 0"]) { try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch {} }
+    for (const col of ["team TEXT DEFAULT ''", "ap INTEGER DEFAULT 0", "perm TEXT DEFAULT ''"]) { try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch {} }
+    this.sql.exec("UPDATE users SET perm = team || ',guide' WHERE (perm IS NULL OR perm = '') AND team IN ('exec','sales','support','pm')");
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hist(hid INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, c TEXT, id TEXT, op TEXT, pid TEXT, label TEXT, ch TEXT)`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS hist_pid ON hist(pid, hid)");
     // 업로드한 엑셀 원본 (2026-11-25): 표준 양식 업로드 기록에서 그 시점 파일을 그대로 다시 받기 · 값 1개 2MB 제한 → 1.5MB 조각
@@ -494,7 +496,7 @@ export class Hub extends DurableObject<Env> {
         return json({ error: "ID 또는 비밀번호가 틀렸습니다." }, 401);
       }
       this.sql.exec("UPDATE users SET fails=0, lockUntil=NULL, last=? WHERE uid=?", now, u.uid);
-      return json({ uid: u.uid, ver: u.ver, m: u.m });
+      return json({ uid: u.uid, ver: u.ver, m: u.m, perm: u.perm || "", admin: !!u.admin, name: u.name });
     }
     if (p === "/api/auth/check") {
       if (req.headers.get("x-shared")) return json({ ok: req.headers.get("x-shared") === "script" || this.sharedOn() });
@@ -505,12 +507,12 @@ export class Hub extends DurableObject<Env> {
     if (p === "/api/me") {
       const u = this.reqUser(req);
       if (!u) return json({ shared: !!req.headers.get("x-shared") });
-      return json({ uid: u.uid, name: u.name, pos: u.pos, admin: !!u.admin, m: u.m, team: u.team || "", ap: !!u.ap });
+      return json({ uid: u.uid, name: u.name, pos: u.pos, admin: !!u.admin, m: u.m, team: u.team || "", perm: (u.perm || "").split(",").filter(Boolean), ap: !!u.ap });
     }
     // 직원 목록 (이름·직급·소속·승인 권한만 · 로그인한 사람 누구나) — 승인 권한자 표시·결재 라인
     if (p === "/api/people") {
       if (!this.reqUser(req) && !req.headers.get("x-shared")) return json({ error: "로그인이 필요합니다." }, 401);
-      return json({ rows: this.sql.exec("SELECT uid,name,pos,team,ap,admin FROM users WHERE active=1 ORDER BY created").toArray() });
+      return json({ rows: this.sql.exec("SELECT uid,name,pos,perm,ap,admin FROM users WHERE active=1 ORDER BY created").toArray() });
     }
     // 비밀번호 변경·직급 수정 (본인) — 현재 비밀번호 확인 필수
     if (p === "/api/account" && req.method === "POST") {
@@ -738,7 +740,7 @@ export class Hub extends DurableObject<Env> {
     }
     // ---------- 계정 관리 ----------
     if (a === "users") {
-      const rows = this.sql.exec("SELECT uid,name,pos,team,ap,admin,active,m,created,last,lockUntil FROM users ORDER BY created").toArray();
+      const rows = this.sql.exec("SELECT uid,name,pos,perm,ap,admin,active,m,created,last,lockUntil FROM users ORDER BY created").toArray();
       return json({ rows, sharedOn: this.sharedOn() });
     }
     if (a === "user-add" && req.method === "POST") {
@@ -748,8 +750,8 @@ export class Hub extends DurableObject<Env> {
       if (!name) return json({ error: "이름을 입력해 주십시오." }, 400);
       if (this.user(uid)) return json({ error: "이미 있는 ID입니다." }, 409);
       const pw = tempPw(), salt = crypto.randomUUID();
-      this.sql.exec("INSERT INTO users(uid,name,pos,team,ap,salt,hash,admin,active,m,ver,created,fails) VALUES(?,?,?,?,?,?,?,?,1,1,1,?,0)", uid, name, pos, teamOf(b.team), b.ap ? 1 : 0, salt, await pwHash(pw, salt), b.admin ? 1 : 0, new Date().toISOString());
-      this.audit(this.adm, "계정 발급", `${uid} · ${name} ${pos}${b.team ? " · " + teamOf(b.team) : ""}${b.ap ? " · 승인 권한" : ""}${b.admin ? " · 관리자" : ""}`);
+      this.sql.exec("INSERT INTO users(uid,name,pos,perm,ap,salt,hash,admin,active,m,ver,created,fails) VALUES(?,?,?,?,?,?,?,?,1,1,1,?,0)", uid, name, pos, permOf(b.perm), b.ap ? 1 : 0, salt, await pwHash(pw, salt), b.admin ? 1 : 0, new Date().toISOString());
+      this.audit(this.adm, "계정 발급", `${uid} · ${name} ${pos}${b.perm ? " · " + permOf(b.perm) : ""}${b.ap ? " · 승인 권한" : ""}${b.admin ? " · 관리자" : ""}`);
       return json({ ok: true, uid, temp: pw });
     }
     if (a === "user-reset" && req.method === "POST") {
@@ -769,7 +771,7 @@ export class Hub extends DurableObject<Env> {
       const ch: string[] = [];
       if (b.name != null && String(b.name).trim() && String(b.name).trim() !== u.name) { this.sql.exec("UPDATE users SET name=? WHERE uid=?", String(b.name).trim().slice(0, 20), u.uid); ch.push(`이름 ${u.name} → ${String(b.name).trim()}`); }
       if (b.pos != null && String(b.pos).trim() !== u.pos) { this.sql.exec("UPDATE users SET pos=? WHERE uid=?", String(b.pos).trim().slice(0, 20), u.uid); ch.push(`직급 ${u.pos || "-"} → ${String(b.pos).trim() || "-"}`); }
-      if (b.team != null && teamOf(b.team) !== (u.team || "")) { this.sql.exec("UPDATE users SET team=? WHERE uid=?", teamOf(b.team), u.uid); ch.push(`소속 ${u.team || "-"} → ${teamOf(b.team) || "-"}`); }
+      if (b.perm != null && permOf(b.perm) !== (u.perm || "")) { this.sql.exec("UPDATE users SET perm=? WHERE uid=?", permOf(b.perm), u.uid); ch.push(`화면 권한 ${u.perm || "-"} → ${permOf(b.perm) || "-"}`); }
       if (b.ap != null && !!b.ap !== !!u.ap) { this.sql.exec("UPDATE users SET ap=? WHERE uid=?", b.ap ? 1 : 0, u.uid); ch.push(b.ap ? "승인 권한 부여" : "승인 권한 해제"); }
       if (b.admin != null && !!b.admin !== !!u.admin) {
         if (!b.admin && me && me.uid === u.uid) return json({ error: "본인의 관리자 권한은 직접 뺄 수 없습니다 (다른 관리자에게 요청)." }, 400);
@@ -790,8 +792,8 @@ export class Hub extends DurableObject<Env> {
         const uid = String(t.uid || "").toLowerCase();
         if (!ID_RE.test(uid) || !t.pw) continue;
         const salt = crypto.randomUUID(), h = await pwHash(String(t.pw), salt), ex = this.user(uid);
-        if (ex) this.sql.exec("UPDATE users SET name=?, pos=?, team=?, ap=?, admin=?, salt=?, hash=?, m=0, active=1, ver=ver+1, fails=0, lockUntil=NULL WHERE uid=?", String(t.name || uid), String(t.pos || ""), teamOf(t.team), t.ap ? 1 : 0, t.admin ? 1 : 0, salt, h, uid);
-        else this.sql.exec("INSERT INTO users(uid,name,pos,team,ap,salt,hash,admin,active,m,ver,created,fails) VALUES(?,?,?,?,?,?,?,?,1,0,1,?,0)", uid, String(t.name || uid), String(t.pos || ""), teamOf(t.team), t.ap ? 1 : 0, salt, h, t.admin ? 1 : 0, new Date().toISOString());
+        if (ex) this.sql.exec("UPDATE users SET name=?, pos=?, perm=?, ap=?, admin=?, salt=?, hash=?, m=0, active=1, ver=ver+1, fails=0, lockUntil=NULL WHERE uid=?", String(t.name || uid), String(t.pos || ""), permOf(t.perm), t.ap ? 1 : 0, t.admin ? 1 : 0, salt, h, uid);
+        else this.sql.exec("INSERT INTO users(uid,name,pos,perm,ap,salt,hash,admin,active,m,ver,created,fails) VALUES(?,?,?,?,?,?,?,?,1,0,1,?,0)", uid, String(t.name || uid), String(t.pos || ""), permOf(t.perm), t.ap ? 1 : 0, salt, h, t.admin ? 1 : 0, new Date().toISOString());
         out.push(uid);
       }
       this.audit(this.adm, "시험 계정 (로컬)", out.join(", "));

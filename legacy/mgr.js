@@ -18,6 +18,10 @@ const go=x=>V57()?`team57Set('all');ph57='${x}';switchTab('projects')`:`switchTa
 const TEAMS={sales:"영업",support:"사업지원",pm:"사업관리"};
 let role=null,team=null,sv="sum";try{role=sessionStorage.getItem("epc-role116");team=sessionStorage.getItem("epc-team117");sv=localStorage.getItem("epc-staffview116")||"sum"}catch(e){}
 if(role!=="exec"&&role!=="staff")role=null;if(!TEAMS[team])team=null;if(role==="staff"&&!team)team="pm";if(sv!=="sum"&&sv!=="work")sv="sum";
+// 12/11 건호: 로그인 화면에서 고른 카드(?card=)로 바로 시작 — 첫 그림부터 그 화면 (화면 깜빡임 없음)
+try{const q=new URLSearchParams(location.search),c=q.get("card");if(c){if(c==="exec"){role="exec";team=null}else if(TEAMS[c]){role="staff";team=c}else{role=null;team=null;window.__card117=c}
+ try{role?sessionStorage.setItem("epc-role116",role):sessionStorage.removeItem("epc-role116");team?sessionStorage.setItem("epc-team117",team):sessionStorage.removeItem("epc-team117")}catch(e){}
+ history.replaceState(null,"",location.pathname+(location.hash||"#home"))}}catch(e){}
 const viewOf=()=>role==="exec"?"mgr":role==="staff"?"work":"pick";// 12/11: 팀마다 팀 홈(team.js) 하나 · 사업부 종합은 대표·임원진
 let view=viewOf();
 const ss=(k,v)=>{try{const S=k==="epc-staffview116"?localStorage:sessionStorage;v==null?S.removeItem(k):S.setItem(k,v)}catch(e){}};
@@ -59,13 +63,13 @@ const IC_T={sales:SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',18),s
 const CHV=SVG('<path d="m9 6 6 6-6 6"/>',15);
 function pickHtml(){
  const li=a=>"<ul>"+a.map(x=>"<li>"+x+"</li>").join("")+"</ul>";
- const tm=(t,d)=>`<button class="pk117-t" onclick="mgrRole('staff','${t}')" style="--tc:${tc(t)}"><span class="pk117-ti">${IC_T[t]}</span><span class="pk117-tx"><b>${TEAMS[t]}</b><em>${d}</em></span>${CHV}</button>`;
+ const tm=(t,d)=>`<button class="pk117-t" onclick="card117('${t}')" style="--tc:${tc(t)}"><span class="pk117-ti">${IC_T[t]}</span><span class="pk117-tx"><b>${TEAMS[t]}</b><em>${d}</em></span>${CHV}</button>`;
  return`<div class="pk116"><div class="pk116-h"><div class="eb">에스에너지 · EPC사업부</div><h2>어떤 화면으로 시작할까요?</h2><p>보는 사람과 팀에 맞춰 메뉴와 홈 구성이 달라집니다. 다른 화면으로 바꾸려면 왼쪽 위 로고를 누르세요.</p></div>
  <div class="pk116-g pk117-g">
- <button class="pk116-c" onclick="mgrRole('exec')"><span class="pk116-i">${IC_EX}</span><b>대표 · 임원진</b><span class="pk116-d">사업부 전체를 숫자와 신호등으로 한눈에</span>${li(["매출·영업이익·수주·수금 핵심 숫자","요청 안건 · 지난달 비교","현장별 현황 · 실적 보고"])}<span class="pk116-go">사업부 현황 보기 ${CHV}</span></button>
+ <button class="pk116-c" onclick="card117('exec')"><span class="pk116-i">${IC_EX}</span><b>대표 · 임원진</b><span class="pk116-d">사업부 전체를 숫자와 신호등으로 한눈에</span>${li(["매출·영업이익·수주·수금 핵심 숫자","요청 안건 · 지난달 비교","현장별 현황 · 실적 보고"])}<span class="pk116-go">사업부 현황 보기 ${CHV}</span></button>
  <div class="pk116-c pk117-st"><span class="pk116-i">${IC_ST}</span><b>실무자</b><span class="pk116-d">내 팀을 고르면 필요한 메뉴만 보여요</span><div class="pk117-ts">${tm("sales","기회 등록 · Deal Sheet · 제안 도구")}${tm("support","계약 · 착공 준비 · 인허가")}${tm("pm","현장 · 기성 · 실적 · 보고")}</div></div>
- <button class="pk116-c pk117-gd" onclick="guide117()"><span class="pk116-i">${IC_GD}</span><b>사용자 가이드 <span class="gd117-t">개발 중</span></b><span class="pk116-d">팀별 사용 방법과 업무 흐름 안내</span>${li(["처음 쓰는 사람을 위한 화면 안내","팀별 입력 순서 · 자주 묻는 질문","시스템 정비 후 공개 예정"])}<span class="pk116-go">가이드 보기 ${CHV}</span></button>
- <button class="pk116-c pk117-ad" onclick="adm117()"><span class="pk116-i">${IC_AD}</span><b>관리자</b><span class="pk116-d">사용자·승인 권한과 기준값 관리</span>${li(["사용자 · 소속 · 승인 권한","개요서 이익률 기준","백업 · 복원 · 휴지통"])}<span class="pk116-go">관리자 화면 ${CHV}</span></button>
+ <button class="pk116-c pk117-gd" onclick="card117('guide')"><span class="pk116-i">${IC_GD}</span><b>사용자 가이드 <span class="gd117-t">개발 중</span></b><span class="pk116-d">팀별 사용 방법과 업무 흐름 안내</span>${li(["처음 쓰는 사람을 위한 화면 안내","팀별 입력 순서 · 자주 묻는 질문","시스템 정비 후 공개 예정"])}<span class="pk116-go">가이드 보기 ${CHV}</span></button>
+ <button class="pk116-c pk117-ad" onclick="card117('admin')"><span class="pk116-i">${IC_AD}</span><b>관리자</b><span class="pk116-d">사용자·승인 권한과 기준값 관리</span>${li(["사용자 · 소속 · 승인 권한","개요서 이익률 기준","백업 · 복원 · 휴지통"])}<span class="pk116-go">관리자 화면 ${CHV}</span></button>
  </div></div>`}
 // 대표·임원진 화면엔 전환 줄 없음 · 사업관리만 [종합 요약 | 실무 화면] · 영업·사업지원은 지금 보는 팀만 표시
 function roleRow(){const M=view==="mgr",S=view==="sum",W=view==="work";if(M)return"";
