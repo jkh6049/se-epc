@@ -14,7 +14,13 @@ function row(u,i){return`<tr><td><input class="ms-in" value="${esc(u.name||"")}"
  <td class="c"><label class="adm117-sw"><input type="checkbox" ${u.ap?"checked":""} onchange="adm117U(${i},'ap',this.checked)"><span></span></label></td>
  <td><input class="ms-in" value="${esc(u.note||"")}" placeholder="비고" oninput="adm117U(${i},'note',this.value)"></td>
  <td class="c"><button class="btn-icon ms63-x" title="삭제" onclick="adm117Del(${i})">×</button></td></tr>`}
+const accOn=()=>!!(window.ACC&&ACC.uid&&window.acc117AdmHtml);
 function body(){const d=draft,me=meName()||"";
+ if(accOn())return`<div class="adm117-b" role="dialog" aria-modal="true"><div class="adm117-h"><div><div class="adm117-e">ADMIN</div><b>관리자</b></div><button class="btn-icon" onclick="adm117Close()">×</button></div>
+ <section><div class="adm117-sh"><b>계정 · 권한</b><span class="hint">로그인하면 소속 팀 화면으로 바로 · 승인 권한이 있는 계정만 개요서 승인·반려</span></div>${acc117AdmHtml()}</section>
+ <section><div class="adm117-sh"><b>기준값</b></div><label class="adm117-f"><span>개요서 이익률 기준 (%)</span><input class="ms-in" type="number" step="0.5" value="${esc(d.minRate)}" oninput="adm117R(this.value)"><em>개요서에 '기준 이상/미달'로 참고 표시 · 승인을 막지 않음</em></label></section>
+ <section><div class="adm117-sh"><b>데이터</b></div><div class="adm117-i"><b>데이터 관리</b><span>백업·복원·휴지통·계정 발급 · <a href="/admin" target="_blank" rel="noopener">관리 화면 열기</a></span></div></section>
+ <div class="adm117-ft"><button class="btn btn-secondary" onclick="adm117Close()">닫기</button><button class="btn" onclick="adm117Save()">기준값 저장</button></div></div>`;
  return`<div class="adm117-b" role="dialog" aria-modal="true"><div class="adm117-h"><div><div class="adm117-e">ADMIN</div><b>관리자</b></div><button class="btn-icon" onclick="adm117Close()">×</button></div>
  <section><div class="adm117-sh"><b>사용자 · 권한</b><span class="hint">승인 권한이 있는 이름만 개요서 [승인]을 기록할 수 있음 · 비워 두면 누구나</span></div>
  <div class="adm117-tw"><table class="adm117-t"><thead><tr><th style="width:22%">이름</th><th style="width:14%">직위</th><th style="width:18%">소속</th><th style="width:12%" class="c">승인 권한</th><th>비고</th><th style="width:40px"></th></tr></thead>
@@ -26,15 +32,15 @@ function body(){const d=draft,me=meName()||"";
  <div class="adm117-i"><b>로그인</b><span>지금은 공용 비밀번호 로그인 · 개인 계정(아이디·비밀번호·역할) 도입 시 위 사용자 표가 계정 목록이 됨</span></div>
  <div class="adm117-i"><b>데이터 관리</b><span>백업·복원·휴지통 · <a href="/admin" target="_blank" rel="noopener">데이터 관리 화면 열기</a></span></div></section>
  <div class="adm117-ft"><button class="btn btn-secondary" onclick="adm117Close()">취소</button><button class="btn" onclick="adm117Save()">저장</button></div></div>`}
-function paint(){const m=document.getElementById("adm117");if(m)m.innerHTML=body()}
-window.adm117=function(){const a=A();draft={users:JSON.parse(JSON.stringify(a.users)),minRate:a.minRate||8};close();draft={users:JSON.parse(JSON.stringify(a.users)),minRate:a.minRate||8};
+function paint(){const m=document.getElementById("adm117");if(m)m.innerHTML=body()}window.adm117Paint=paint;
+window.adm117=function(){try{window.acc117AdmReset&&acc117AdmReset()}catch(e){}const a=A();draft={users:JSON.parse(JSON.stringify(a.users)),minRate:a.minRate||8};close();draft={users:JSON.parse(JSON.stringify(a.users)),minRate:a.minRate||8};
  const m=document.createElement("div");m.id="adm117";m.className="adm117";m.onclick=e=>{if(e.target===m)close()};document.body.appendChild(m);paint()};
 window.adm117Close=close;
 window.adm117U=(i,k,v)=>{if(draft&&draft.users[i])draft.users[i][k]=typeof v==="string"?v:v;if(k==="ap")paint()};
 window.adm117Add=()=>{draft.users.push({name:"",pos:"",org:"사업관리",ap:false,note:""});paint();const ins=document.querySelectorAll("#adm117 tbody tr:last-child input");if(ins[0])ins[0].focus()};
 window.adm117Del=i=>{draft.users.splice(i,1);paint()};
 window.adm117R=v=>{draft.minRate=v};
-window.adm117Save=function(){const a=A();a.users=draft.users.map(u=>({name:String(u.name||"").trim(),pos:String(u.pos||"").trim(),org:u.org||"",ap:!!u.ap,note:String(u.note||"").trim()})).filter(u=>u.name);a.minRate=Number(draft.minRate)>0?Number(draft.minRate):8;
+window.adm117Save=function(){const a=A();if(!accOn())a.users=draft.users.map(u=>({name:String(u.name||"").trim(),pos:String(u.pos||"").trim(),org:u.org||"",ap:!!u.ap,note:String(u.note||"").trim()})).filter(u=>u.name);a.minRate=Number(draft.minRate)>0?Number(draft.minRate):8;
  save();close();try{toast("관리자 설정 저장")}catch(e){}try{if(typeof detailId!=="undefined"&&detailId)renderDetail()}catch(e){}};
 
 const st=document.createElement("style");st.textContent=`

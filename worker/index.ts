@@ -4,7 +4,7 @@
 // 데이터 보호 (2026-11-17): 삭제 = 휴지통 보관 · 대량 삭제 차단 · 매일 03:00(KST) 자동 백업 · 30일 시점 복구
 import { DurableObject } from "cloudflare:workers";
 import { backupToRecs, recsToBackup, type Rec } from "./shape";
-import { gate } from "./auth";
+import { gate, accountPage, userCookieValue, setCookie, USER_COOKIE, COOKIE_AGE, type Who } from "./auth";
 import { isAdmin, checkDeletes, gzip, gunzip, type Win } from "./guard";
 import { adminPage } from "./admin";
 
@@ -16,7 +16,28 @@ export interface Env {
   KMA_KEY?: string; // 공공데이터포털 기상청 ASOS 일자료 인증키 (Decoding) · wrangler secret put KMA_KEY
 }
 
-type Att = { cid: string; name: string; color: string; page: string };
+type Att = { cid: string; name: string; color: string; page: string; uid?: string; sh?: number };
+type User = { uid: string; name: string; pos: string; team: string; ap: number; salt: string; hash: string; admin: number; active: number; m: number; ver: number; created: string; last: string; fails: number; lockUntil: string };
+
+// ---------- 개인 계정 비밀번호 (PBKDF2-SHA256 · 사용자별 salt) ----------
+const enc2 = new TextEncoder();
+const hex2 = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b as ArrayBuffer)].map((x) => x.toString(16).padStart(2, "0")).join("");
+async function pwHash(pw: string, salt: string): Promise<string> {
+  const k = await crypto.subtle.importKey("raw", enc2.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return hex2(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc2.encode(salt), iterations: 100000 }, k, 256));
+}
+// 임시 비밀번호: 헷갈리는 글자(0·O·1·l·I) 빼고 8자
+function tempPw(): string {
+  const A = "abcdefghjkmnpqrstuvwxyz23456789";
+  const r = crypto.getRandomValues(new Uint8Array(8));
+  const s = [...r].map((x) => A[x % A.length]).join("");
+  return s.slice(0, 4) + "-" + s.slice(4);
+}
+const ID_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/;
+// 계정 소속 (2026-12-11): 로그인하면 그 팀 화면으로 바로 · 화면 권한은 '보이는 범위'만 나눔(막지 않음) · ap = 승인 권한(개요서 결재)
+const TEAMS = new Set(["exec", "sales", "support", "pm", "admin"]);
+const teamOf = (v: unknown) => (TEAMS.has(String(v)) ? String(v) : "");
+const pwRule = (pw: string) => (pw.length < 8 ? "비밀번호는 8자 이상이어야 합니다." : !/[a-z]/i.test(pw) || !/\d/.test(pw) ? "비밀번호에 영문과 숫자를 모두 넣어 주십시오." : "");
 type Op = { c: string; op: "put" | "del"; id: string; d?: any; at?: string; by?: string };
 
 const json = (o: unknown, status = 200) =>
@@ -149,21 +170,48 @@ async function kmaAsosH(url: URL, env: Env): Promise<Response> {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    // 공용 비밀번호 확인 (화면·API 전부)
-    const blocked = await gate(req, env.SITE_PASSWORD);
-    if (blocked) return blocked;
+    const hub = env.HUB.get(env.HUB.idFromName("main"));
+    // 서버(Hub)로 보낼 때 누구인지 헤더로 붙임 (바깥에서 보낸 같은 이름의 헤더는 버림)
+    const idHeaders = (h: Headers, who?: Who) => {
+      ["x-user", "x-shared", "x-admin-ok"].forEach((k) => h.delete(k));
+      if (who?.kind === "user") h.set("x-user", `${who.uid}~${who.ver}`);
+      else if (who?.kind === "shared") h.set("x-shared", "1");
+      else if (who?.kind === "script") h.set("x-shared", "script");
+    };
+    const call = (path: string, init: RequestInit = {}, who?: Who) => {
+      const h = new Headers(init.headers || {});
+      idHeaders(h, who);
+      if (init.body && !h.has("content-type")) h.set("content-type", "application/json");
+      return hub.fetch(new Request(new URL(path, url).toString(), { ...init, headers: h }));
+    };
+    // 로그인 확인 (개인 계정 또는 공용 비밀번호 · 화면·API 전부)
+    const g = await gate(req, env.SITE_PASSWORD, call);
+    if (g.resp) return g.resp;
+    const who = g.who;
     if (url.pathname === "/admin" || url.pathname === "/admin/") return adminPage();
     if (url.pathname === "/api/kma/asos") return kmaAsos(url, env);
     if (url.pathname === "/api/kma/asosh") return kmaAsosH(url, env);
+    if (url.pathname === "/account") return accountPage(url.searchParams.get("first") === "1", (() => { const n = url.searchParams.get("next") || "/"; return n.startsWith("/") && !n.startsWith("//") ? n : "/"; })());
     if (url.pathname.startsWith("/api/")) {
-      // 관리자 기능은 관리자 비밀번호까지 확인 (공용 비밀번호만으로는 불가)
+      const h = new Headers(req.headers);
+      idHeaders(h, who);
+      // 관리자 기능: 관리자 권한 계정 (Hub가 확인) 또는 비상용 관리자 비밀번호
       const needAdmin = url.pathname.startsWith("/api/admin/") || (url.pathname === "/api/seed" && url.searchParams.get("force") === "1");
+      if (url.pathname === "/api/admin/test-users" && String((env as any).LOCAL_DEV) !== "1") return json({ error: "로컬 개발 서버에서만 가능" }, 403);
       if (needAdmin) {
-        if (!env.ADMIN_PASSWORD) return json({ error: "관리자 비밀번호가 서버에 설정되지 않음" }, 503);
-        if (!(await isAdmin(req, env.ADMIN_PASSWORD))) return json({ error: "관리자 비밀번호가 맞지 않음" }, 403);
+        const pwOk = !!env.ADMIN_PASSWORD && (await isAdmin(req, env.ADMIN_PASSWORD));
+        if (pwOk) h.set("x-admin-ok", "1");
+        else if (who?.kind !== "user") return json({ error: req.headers.get("x-admin-password") ? "관리자 비밀번호가 맞지 않음" : "관리자 계정으로 로그인하거나 관리자 비밀번호를 입력하십시오." }, 403);
       }
-      const hub = env.HUB.get(env.HUB.idFromName("main"));
-      return hub.fetch(req);
+      const r = await hub.fetch(new Request(req, { headers: h }));
+      // 비밀번호를 바꾸면 새 쿠키 (이전 쿠키는 ver 가 달라 무효)
+      if (url.pathname === "/api/account" && r.ok && env.SITE_PASSWORD) {
+        const j = await r.json<any>();
+        const out = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+        if (j.uid) out.append("set-cookie", setCookie(req, USER_COOKIE, await userCookieValue(env.SITE_PASSWORD, j.uid, j.ver, j.m), COOKIE_AGE));
+        return new Response(JSON.stringify({ ok: true }), { headers: out });
+      }
+      return r;
     }
     return env.ASSETS.fetch(req);
   },
@@ -195,7 +243,10 @@ export class Hub extends DurableObject<Env> {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS snaps(sid TEXT PRIMARY KEY, kind TEXT, day TEXT, at TEXT, n INTEGER, z BLOB)`);
     // 관리 기록: 차단된 대량 삭제 · 복원 등
     this.sql.exec(`CREATE TABLE IF NOT EXISTS audit(aid INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, kind TEXT, detail TEXT)`);
+    // 개인 계정 (2026-11-18): 관리자가 발급 · 비밀번호는 해시만 저장
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS users(uid TEXT PRIMARY KEY, name TEXT, pos TEXT, salt TEXT, hash TEXT, admin INTEGER DEFAULT 0, active INTEGER DEFAULT 1, m INTEGER DEFAULT 1, ver INTEGER DEFAULT 1, created TEXT, last TEXT, fails INTEGER DEFAULT 0, lockUntil TEXT)`);
     // 변경 이력 (2026-11-18): 누가·언제·무엇을 추가/수정/삭제 — 직원 누구나 '변경 이력' 탭에서 열람 (1년 보관)
+    for (const col of ["team TEXT DEFAULT ''", "ap INTEGER DEFAULT 0"]) { try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch {} }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hist(hid INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, c TEXT, id TEXT, op TEXT, pid TEXT, label TEXT, ch TEXT)`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS hist_pid ON hist(pid, hid)");
     // 업로드한 엑셀 원본 (2026-11-25): 표준 양식 업로드 기록에서 그 시점 파일을 그대로 다시 받기 · 값 1개 2MB 제한 → 1.5MB 조각
@@ -234,6 +285,25 @@ export class Hub extends DurableObject<Env> {
       .exec<{ c: string; id: string; d: string; by: string; at: string }>("SELECT c,id,d,by,at FROM rec ORDER BY ord")
       .toArray()
       .map((r) => ({ c: r.c, id: r.id, d: JSON.parse(r.d), by: r.by, at: r.at }));
+  }
+  // ---------- 개인 계정 ----------
+  adm = "관리자";
+  user(uid: string): User | null {
+    return (this.sql.exec<User>("SELECT * FROM users WHERE uid=?", uid).toArray()[0] as User) || null;
+  }
+  // 요청 헤더(x-user: uid~ver)의 계정 — 켜져 있고 ver 가 맞을 때만
+  reqUser(req: Request): User | null {
+    const v = req.headers.get("x-user");
+    if (!v) return null;
+    const [uid, ver] = v.split("~");
+    const u = this.user(uid);
+    return u && u.active && u.ver === Number(ver) ? u : null;
+  }
+  sharedOn(): boolean {
+    return this.kvGet("sharedOff") !== "1";
+  }
+  label(u: User): string {
+    return [u.name, u.pos].filter(Boolean).join(" ");
   }
   hist(at: string, who: string, c: string, id: string, op: string, d: any, ch: string) {
     this.sql.exec("INSERT INTO hist(at,who,c,id,op,pid,label,ch) VALUES(?,?,?,?,?,?,?,?)", at, String(who || "").slice(0, 40), c, id, op, histPid(c, id, d), histLabel(d, id), ch);
@@ -356,9 +426,13 @@ export class Hub extends DurableObject<Env> {
       if (req.headers.get("Upgrade") !== "websocket") return json({ error: "websocket only" }, 426);
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
+      const wu = this.reqUser(req);
+      if (!wu && req.headers.get("x-shared") !== "1") return json({ error: "unauthorized" }, 401);
       const att: Att = {
+        uid: wu ? wu.uid : undefined,
+        sh: wu ? 0 : 1,
         cid: crypto.randomUUID().slice(0, 8),
-        name: (url.searchParams.get("name") || "").slice(0, 40),
+        name: wu ? this.label(wu) : (url.searchParams.get("name") || "").slice(0, 40),
         color: (url.searchParams.get("color") || "").slice(0, 20),
         page: (url.searchParams.get("page") || "").slice(0, 20),
       };
@@ -384,6 +458,11 @@ export class Hub extends DurableObject<Env> {
 
     // 초기 데이터 넣기: 서버가 비어 있을 때만. 덮어쓰기(?force=1)는 관리자 비밀번호 필요 (바깥 fetch에서 확인)
     if (p === "/api/seed" && req.method === "POST") {
+      if (url.searchParams.get("force") === "1") {
+        const au = this.reqUser(req);
+        if (req.headers.get("x-admin-ok") !== "1" && !(au && au.admin)) return json({ error: "관리자 권한 필요" }, 403);
+        this.adm = au && au.admin ? this.label(au) : "관리자(비상 비밀번호)";
+      }
       const force = url.searchParams.get("force") === "1";
       if (this.count() > 0 && !force) return json({ error: "이미 데이터가 있음. 덮어쓰려면 ?force=1 (관리자)" }, 409);
       let body: any;
@@ -395,9 +474,68 @@ export class Hub extends DurableObject<Env> {
       const recs = backupToRecs(body);
       if (force && this.count() > 0) await this.snapshot("pre-restore");
       const seq = this.replaceAll(recs, force ? "관리자 복원" : "초기 데이터");
-      if (force) this.audit("관리자", "전체 덮어쓰기", `백업 파일 ${recs.length}건 (${body?.exportedAt || "날짜 없음"})`);
+      if (force) this.audit(this.adm, "전체 덮어쓰기", `백업 파일 ${recs.length}건 (${body?.exportedAt || "날짜 없음"})`);
       this.broadcast({ t: "reload" });
       return json({ ok: true, records: recs.length, seq });
+    }
+
+    // ---------- 로그인 (바깥 worker 만 호출: /api/auth/* 는 외부 차단) ----------
+    if (p === "/api/auth/shared") return json({ on: this.sharedOn() });
+    if (p === "/api/auth/login" && req.method === "POST") {
+      const b = await req.json<any>().catch(() => ({}));
+      const u = this.user(String(b.id || "").toLowerCase());
+      const now = new Date().toISOString();
+      if (!u || !u.active) return json({ error: "ID 또는 비밀번호가 틀렸습니다." }, 401);
+      if (u.lockUntil && u.lockUntil > now) return json({ error: "비밀번호를 여러 번 틀려 15분간 잠겼습니다. 잠시 후 다시 시도하거나 관리자에게 초기화를 요청하십시오." }, 401);
+      if ((await pwHash(String(b.pw || ""), u.salt)) !== u.hash) {
+        const f = (u.fails || 0) + 1;
+        this.sql.exec("UPDATE users SET fails=?, lockUntil=? WHERE uid=?", f >= 10 ? 0 : f, f >= 10 ? new Date(Date.now() + 15 * 60e3).toISOString() : null, u.uid);
+        if (f >= 10) this.audit(u.uid, "로그인 잠금", "비밀번호 10회 틀림 · 15분");
+        return json({ error: "ID 또는 비밀번호가 틀렸습니다." }, 401);
+      }
+      this.sql.exec("UPDATE users SET fails=0, lockUntil=NULL, last=? WHERE uid=?", now, u.uid);
+      return json({ uid: u.uid, ver: u.ver, m: u.m });
+    }
+    if (p === "/api/auth/check") {
+      if (req.headers.get("x-shared")) return json({ ok: req.headers.get("x-shared") === "script" || this.sharedOn() });
+      const u = this.reqUser(req);
+      return json({ ok: !!u, m: u ? u.m : 0 });
+    }
+    // 내 정보 (화면에서 작성자 이름·관리자 여부 표시)
+    if (p === "/api/me") {
+      const u = this.reqUser(req);
+      if (!u) return json({ shared: !!req.headers.get("x-shared") });
+      return json({ uid: u.uid, name: u.name, pos: u.pos, admin: !!u.admin, m: u.m, team: u.team || "", ap: !!u.ap });
+    }
+    // 직원 목록 (이름·직급·소속·승인 권한만 · 로그인한 사람 누구나) — 승인 권한자 표시·결재 라인
+    if (p === "/api/people") {
+      if (!this.reqUser(req) && !req.headers.get("x-shared")) return json({ error: "로그인이 필요합니다." }, 401);
+      return json({ rows: this.sql.exec("SELECT uid,name,pos,team,ap,admin FROM users WHERE active=1 ORDER BY created").toArray() });
+    }
+    // 비밀번호 변경·직급 수정 (본인) — 현재 비밀번호 확인 필수
+    if (p === "/api/account" && req.method === "POST") {
+      const u = this.reqUser(req);
+      if (!u) return json({ error: "로그인이 필요합니다." }, 401);
+      const b = await req.json<any>().catch(() => ({}));
+      if ((await pwHash(String(b.cur || ""), u.salt)) !== u.hash) return json({ error: "현재 비밀번호가 틀렸습니다." }, 400);
+      const pw = String(b.pw || "");
+      if (u.m && !pw) return json({ error: "새 비밀번호를 입력해 주십시오." }, 400);
+      const pos = String(b.pos ?? u.pos).trim().slice(0, 20);
+      let ver = u.ver, m = u.m;
+      if (pw) {
+        const bad = pwRule(pw);
+        if (bad) return json({ error: bad }, 400);
+        if ((await pwHash(pw, u.salt)) === u.hash) return json({ error: "지금 비밀번호와 다른 비밀번호를 입력해 주십시오." }, 400);
+        const salt = crypto.randomUUID();
+        ver = u.ver + 1;
+        m = 0;
+        this.sql.exec("UPDATE users SET salt=?, hash=?, m=0, ver=? WHERE uid=?", salt, await pwHash(pw, salt), ver, u.uid);
+      }
+      if (pos !== u.pos) {
+        this.sql.exec("UPDATE users SET pos=? WHERE uid=?", pos, u.uid);
+        this.audit(this.label({ ...u, pos }), "직급 수정", `${u.pos || "-"} → ${pos || "-"}`);
+      }
+      return json({ ok: true, uid: u.uid, ver, m });
     }
 
     // 변경 이력 열람 (직원 누구나) — ?before=hid&limit=&pid=&c=&who=&op=&q=
@@ -448,7 +586,13 @@ export class Hub extends DurableObject<Env> {
       });
     }
 
-    if (p.startsWith("/api/admin/")) return this.admin(req, url, p.slice("/api/admin/".length));
+    if (p.startsWith("/api/admin/")) {
+      const au = this.reqUser(req);
+      if (req.headers.get("x-admin-ok") === "1") this.adm = "관리자(비상 비밀번호)";
+      else if (au && au.admin) this.adm = this.label(au);
+      else return json({ error: "관리자 권한이 없는 계정입니다." }, 403);
+      return this.admin(req, url, p.slice("/api/admin/".length));
+    }
 
     return json({ error: "not found" }, 404);
   }
@@ -526,7 +670,7 @@ export class Hub extends DurableObject<Env> {
       }
       const seq = this.applyOps(ops, "관리자");
       this.sql.exec(`DELETE FROM trash WHERE tid IN (${tids.map(() => "?").join(",")})`, ...tids);
-      this.audit("관리자", "휴지통 복원", `${ops.length - erp}건${erp ? ` · 실적관리 연결 ${erp}곳 되돌림` : ""}`);
+      this.audit(this.adm, "휴지통 복원", `${ops.length - erp}건${erp ? ` · 실적관리 연결 ${erp}곳 되돌림` : ""}`);
       this.broadcast({ t: "ops", seq, from: "admin", ops });
       return json({ ok: true, restored: ops.length - erp, erp, seq });
     }
@@ -535,7 +679,7 @@ export class Hub extends DurableObject<Env> {
     }
     if (a === "snap-now" && req.method === "POST") {
       const r = await this.snapshot("manual");
-      this.audit("관리자", "수동 백업", `${r.n}건`);
+      this.audit(this.adm, "수동 백업", `${r.n}건`);
       return json({ ok: true, ...r });
     }
     if (a === "snap") {
@@ -557,7 +701,7 @@ export class Hub extends DurableObject<Env> {
       await this.snapshot("pre-restore");
       const recs = backupToRecs(j);
       const seq = this.replaceAll(recs, "관리자 복원");
-      this.audit("관리자", "백업으로 복원", `${b.sid} · ${recs.length}건 (복원 직전 상태는 'pre-restore' 백업으로 보관)`);
+      this.audit(this.adm, "백업으로 복원", `${b.sid} · ${recs.length}건 (복원 직전 상태는 'pre-restore' 백업으로 보관)`);
       this.broadcast({ t: "reload" });
       return json({ ok: true, records: recs.length, seq });
     }
@@ -585,12 +729,80 @@ export class Hub extends DurableObject<Env> {
       } catch (e: any) {
         return json({ error: "시점 복구를 쓸 수 없음 (로컬 개발 환경은 미지원): " + String(e?.message || e).slice(0, 200) }, 501);
       }
-      this.audit("관리자", "시점 복구", `${b.bookmark ? "북마크 " + target : b.time} · 되돌리기 북마크 ${undo}`);
+      this.audit(this.adm, "시점 복구", `${b.bookmark ? "북마크 " + target : b.time} · 되돌리기 북마크 ${undo}`);
       await st.onNextSessionRestoreBookmark(target);
       this.broadcast({ t: "reload" });
       // 응답을 보낸 뒤 객체를 다시 시작 → 재시작 시 저장소가 그 시점으로 바뀜. 접속자는 자동 재연결
       setTimeout(() => this.ctx.abort("시점 복구"), 300);
       return json({ ok: true, undo, target });
+    }
+    // ---------- 계정 관리 ----------
+    if (a === "users") {
+      const rows = this.sql.exec("SELECT uid,name,pos,team,ap,admin,active,m,created,last,lockUntil FROM users ORDER BY created").toArray();
+      return json({ rows, sharedOn: this.sharedOn() });
+    }
+    if (a === "user-add" && req.method === "POST") {
+      const b = await body();
+      const uid = String(b.uid || "").trim().toLowerCase(), name = String(b.name || "").trim().slice(0, 20), pos = String(b.pos || "").trim().slice(0, 20);
+      if (!ID_RE.test(uid)) return json({ error: "ID는 영문 소문자·숫자로 시작하는 3~30자 (영문·숫자·. _ - 만)" }, 400);
+      if (!name) return json({ error: "이름을 입력해 주십시오." }, 400);
+      if (this.user(uid)) return json({ error: "이미 있는 ID입니다." }, 409);
+      const pw = tempPw(), salt = crypto.randomUUID();
+      this.sql.exec("INSERT INTO users(uid,name,pos,team,ap,salt,hash,admin,active,m,ver,created,fails) VALUES(?,?,?,?,?,?,?,?,1,1,1,?,0)", uid, name, pos, teamOf(b.team), b.ap ? 1 : 0, salt, await pwHash(pw, salt), b.admin ? 1 : 0, new Date().toISOString());
+      this.audit(this.adm, "계정 발급", `${uid} · ${name} ${pos}${b.team ? " · " + teamOf(b.team) : ""}${b.ap ? " · 승인 권한" : ""}${b.admin ? " · 관리자" : ""}`);
+      return json({ ok: true, uid, temp: pw });
+    }
+    if (a === "user-reset" && req.method === "POST") {
+      const b = await body();
+      const u = this.user(String(b.uid || ""));
+      if (!u) return json({ error: "없는 계정" }, 404);
+      const pw = tempPw(), salt = crypto.randomUUID();
+      this.sql.exec("UPDATE users SET salt=?, hash=?, m=1, ver=ver+1, fails=0, lockUntil=NULL WHERE uid=?", salt, await pwHash(pw, salt), u.uid);
+      this.audit(this.adm, "비밀번호 초기화", `${u.uid} · ${this.label(u)}`);
+      return json({ ok: true, uid: u.uid, temp: pw });
+    }
+    if (a === "user-set" && req.method === "POST") {
+      const b = await body();
+      const u = this.user(String(b.uid || ""));
+      if (!u) return json({ error: "없는 계정" }, 404);
+      const me = this.reqUser(req);
+      const ch: string[] = [];
+      if (b.name != null && String(b.name).trim() && String(b.name).trim() !== u.name) { this.sql.exec("UPDATE users SET name=? WHERE uid=?", String(b.name).trim().slice(0, 20), u.uid); ch.push(`이름 ${u.name} → ${String(b.name).trim()}`); }
+      if (b.pos != null && String(b.pos).trim() !== u.pos) { this.sql.exec("UPDATE users SET pos=? WHERE uid=?", String(b.pos).trim().slice(0, 20), u.uid); ch.push(`직급 ${u.pos || "-"} → ${String(b.pos).trim() || "-"}`); }
+      if (b.team != null && teamOf(b.team) !== (u.team || "")) { this.sql.exec("UPDATE users SET team=? WHERE uid=?", teamOf(b.team), u.uid); ch.push(`소속 ${u.team || "-"} → ${teamOf(b.team) || "-"}`); }
+      if (b.ap != null && !!b.ap !== !!u.ap) { this.sql.exec("UPDATE users SET ap=? WHERE uid=?", b.ap ? 1 : 0, u.uid); ch.push(b.ap ? "승인 권한 부여" : "승인 권한 해제"); }
+      if (b.admin != null && !!b.admin !== !!u.admin) {
+        if (!b.admin && me && me.uid === u.uid) return json({ error: "본인의 관리자 권한은 직접 뺄 수 없습니다 (다른 관리자에게 요청)." }, 400);
+        this.sql.exec("UPDATE users SET admin=? WHERE uid=?", b.admin ? 1 : 0, u.uid); ch.push(b.admin ? "관리자 권한 부여" : "관리자 권한 해제");
+      }
+      if (b.active != null && !!b.active !== !!u.active) {
+        if (!b.active && me && me.uid === u.uid) return json({ error: "본인 계정은 끌 수 없습니다." }, 400);
+        this.sql.exec("UPDATE users SET active=?, ver=ver+1 WHERE uid=?", b.active ? 1 : 0, u.uid); ch.push(b.active ? "계정 켜기" : "계정 끄기 (즉시 로그아웃)");
+      }
+      if (ch.length) this.audit(this.adm, "계정 수정", `${u.uid} · ${ch.join(" · ")}`);
+      return json({ ok: true });
+    }
+    // 로컬 시험 계정 (npm run dev 의 LOCAL_DEV=1 일 때만 바깥 worker 가 통과시킴 · 운영에서는 거절) — 비밀번호 규칙·첫 로그인 변경 생략
+    if (a === "test-users" && req.method === "POST") {
+      const b = await body();
+      const out: string[] = [];
+      for (const t of Array.isArray(b.users) ? b.users : []) {
+        const uid = String(t.uid || "").toLowerCase();
+        if (!ID_RE.test(uid) || !t.pw) continue;
+        const salt = crypto.randomUUID(), h = await pwHash(String(t.pw), salt), ex = this.user(uid);
+        if (ex) this.sql.exec("UPDATE users SET name=?, pos=?, team=?, ap=?, admin=?, salt=?, hash=?, m=0, active=1, ver=ver+1, fails=0, lockUntil=NULL WHERE uid=?", String(t.name || uid), String(t.pos || ""), teamOf(t.team), t.ap ? 1 : 0, t.admin ? 1 : 0, salt, h, uid);
+        else this.sql.exec("INSERT INTO users(uid,name,pos,team,ap,salt,hash,admin,active,m,ver,created,fails) VALUES(?,?,?,?,?,?,?,?,1,0,1,?,0)", uid, String(t.name || uid), String(t.pos || ""), teamOf(t.team), t.ap ? 1 : 0, salt, h, t.admin ? 1 : 0, new Date().toISOString());
+        out.push(uid);
+      }
+      this.audit(this.adm, "시험 계정 (로컬)", out.join(", "));
+      return json({ ok: true, users: out });
+    }
+    if (a === "shared-set" && req.method === "POST") {
+      const b = await body();
+      this.kvSet("sharedOff", b.on ? "0" : "1");
+      this.audit(this.adm, b.on ? "공용 로그인 다시 허용" : "공용 로그인 종료", b.on ? "" : "기존 공용 접속도 즉시 무효");
+      if (!b.on) for (const ws of this.sockets()) if (this.att(ws).sh) { this.send(ws, { t: "reload" }); try { ws.close(4001, "shared off"); } catch {} }
+      return json({ ok: true, on: !!b.on });
     }
     if (a === "audit") {
       return json({ rows: this.sql.exec("SELECT at,who,kind,detail FROM audit ORDER BY aid DESC LIMIT 300").toArray() });
@@ -610,7 +822,7 @@ export class Hub extends DurableObject<Env> {
     const a = this.att(ws);
 
     if (m.t === "hello") {
-      if (typeof m.name === "string") a.name = m.name.slice(0, 40);
+      if (typeof m.name === "string" && !a.uid) a.name = m.name.slice(0, 40);
       if (typeof m.color === "string") a.color = m.color.slice(0, 20);
       if (typeof m.page === "string") a.page = m.page.slice(0, 20);
       ws.serializeAttachment(a);
@@ -645,14 +857,16 @@ export class Hub extends DurableObject<Env> {
         this.send(ws, { t: "reject", b: m.b, reason });
         return;
       }
-      const seq = this.applyOps(ops, a.name);
+      // 작성자 = 서버가 아는 계정 이름 (화면이 보낸 이름은 무시) · 공용 접속은 '(공용)' 표시
+      for (const o of ops) if (o) o.by = a.uid ? a.name : `${o.by || a.name || "이름 없음"} (공용)`;
+      const seq = this.applyOps(ops, a.uid ? a.name : `${a.name || "이름 없음"} (공용)`);
       this.send(ws, { t: "ack", b: m.b, seq });
       this.broadcast({ t: "ops", seq, from: a.cid, ops }, ws);
       return;
     }
 
     if (m.t === "me") {
-      if (typeof m.name === "string") a.name = m.name.slice(0, 40);
+      if (typeof m.name === "string" && !a.uid) a.name = m.name.slice(0, 40);
       if (typeof m.page === "string") a.page = m.page.slice(0, 20);
       ws.serializeAttachment(a);
       this.presence();

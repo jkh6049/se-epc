@@ -121,7 +121,7 @@ function side(p){const c=pl(p),ck=checks(p),ok=ck.filter(x=>x[1]).length,X=RX(p)
  <div class="ds117-card"><div class="ds117-ch"><b>입력 체크</b><span class="ds117-n">${ok}/${ck.length}</span></div>
   ${ck.map(([t,y,d],i)=>`<div class="ds117-ck ${y?"y":""}" role="button" tabindex="0" title="눌러서 입력 위치로 이동" onclick="ds117Go('${p.id}',${i})"><i>${y?"✓":""}</i><span>${t}${d?`<em>${esc(d)}</em>`:""}</span></div>`).join("")}
   <div class="hint" style="margin-top:8px">항목을 누르면 입력 위치로 이동 · 막는 기능 아님 · 개요서에 검증 근거로 표시</div></div>
- ${window.ap117Card?ap117Card(p):""}
+ 
  <div class="ds117-card"><div class="ds117-ch"><b>엑셀</b><span class="hint">사업구조 요약 양식</span></div>
   <div class="ds117-xl">${on?`최근 업로드 <b>${dt66(X.at)}</b><br>${esc(X.who||"")} · ${esc(X.file||"")}`:"엑셀 원본 없음 · 화면 입력"}</div>
   <div class="ds117-xb"><button class="btn btn-secondary btn-sm" onclick="xlDown66('${p.id}')">엑셀 받기</button><button class="btn btn-sm" onclick="xlOpen66('${p.id}')">${on?"새 버전 올리기":"엑셀로 올리기"}</button>${on&&(X.log||[]).length?`<button class="btn btn-secondary btn-sm" onclick="xlLog66('${p.id}')">기록 ${X.log.length}</button>`:""}</div>
@@ -129,7 +129,7 @@ function side(p){const c=pl(p),ck=checks(p),ok=ck.filter(x=>x[1]).length,X=RX(p)
 
 function html(p){const s=CUR[p.id]||"ov",m=SEC.find(x=>x[0]===s)||SEC[0],pc=pct(p),[n,t]=cnt(p,m[0]);
  return`<div class="ds117"><div class="ds117-hd"><div><div class="ds117-k">DEAL SHEET</div><b>사업구조 요약</b></div>
-  <div class="ds117-meta"><div><span>원청</span><b title="${esc(p.client||"")}">${esc(p.client||"미입력")}</b></div><div><span>계약금액</span><b>${E(Number(p.amount)||0)}</b></div><div><span>완성도</span><b>${pc}%</b></div><div><span>입력 체크</span><b>${checks(p).filter(x=>x[1]).length}/${checks(p).length}</b></div>${window.rev117Badge?rev117Badge(p):""}</div></div>
+  <div class="ds117-meta"><div><span>원청</span><b title="${esc(p.client||"")}">${esc(p.client||"미입력")}</b></div><div><span>계약금액</span><b>${E(Number(p.amount)||0)}</b></div><div><span>완성도</span><b>${pc}%</b></div><div><span>입력 체크</span><b>${checks(p).filter(x=>x[1]).length}/${checks(p).length}</b></div>${window.rev117Badge?rev117Badge(p):""}${window.ap117Cell?`<div class="ap">${ap117Cell(p)}</div>`:""}</div></div>
  <div class="ds117-grid"><nav class="ds117-nav">${SEC.map(([k,no,l])=>{const[a,b]=cnt(p,k);return`<button class="${k===s?"on":""}" onclick="ds117Sec('${p.id}','${k}')"><i>${no}</i><span>${l}</span><em>${k==="rk"?(b?`${a}/${b} 해소`:"—"):`${a}/${b}`}</em></button>`}).join("")}
   <div class="ds117-pc"><div class="ds117-bar"><i style="width:${pc}%"></i></div><span>완성도 ${pc}% · 자동 저장</span></div></nav>
  <section class="ds117-sh"><div class="ds117-sh-h"><div><span class="ds117-k">SECTION ${m[1]} / 6</span><h3>${m[2]}</h3></div>${m[0]==="rk"?"":`<span class="hint">${n}/${t} 입력</span>`}</div>

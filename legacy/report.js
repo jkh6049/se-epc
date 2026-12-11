@@ -11,45 +11,105 @@ const D=s=>s?String(s).slice(0,10).replace(/-/g,"."):"";
 const now=()=>new Date().toISOString();
 const ADM=()=>settings.adm117||{};
 const MIN=()=>Number(ADM().minRate)>0?Number(ADM().minRate):8;
-const users=()=>(ADM().users||[]);
+// 12/11 계정 도입: 로그인 계정이 있으면 승인 권한 = 계정의 '승인 권한'(관리자 화면) · 없으면 예전 이름 표(임시)
+const ACCT=()=>window.ACC&&ACC.uid?ACC:null;
+const people=()=>(window.accPeople&&accPeople())||[];
+const pname=u=>[u.name,u.pos].filter(Boolean).join(" ");
+const users=()=>people().length?people().map(u=>({name:pname(u),ap:!!u.ap,uid:u.uid})):(ADM().users||[]);
 const approvers=()=>users().filter(u=>u.ap);
 const me=()=>meName()||"";
-const canAp=()=>{const a=approvers();if(!a.length)return true;const m=me();return!!m&&a.some(u=>m===u.name||m.startsWith(u.name+" ")||m.startsWith(u.name))};
+const myUid=()=>ACCT()?ACC.uid:"";
+const canAp=()=>{if(ACCT())return!!ACC.ap;const a=approvers();if(!a.length)return true;const m=me();return!!m&&a.some(u=>m===u.name||m.startsWith(u.name+" ")||m.startsWith(u.name))};
+const isMine=x=>x&&(myUid()?x.uid===myUid():!!me()&&x.who===me());
 function snap(p){const c=ds117Pl(p);return{sell:c.sell,buy:c.buy,dc:c.dc,pf:c.pf,rate:Math.round(c.rate*100)/100,subs:c.sl.length}}
-// 12/11 건호: 승인 요청은 한 종류 — 올릴 때 제목을 적음(계약 승인 · 변경 계약 · 설계변경 등) · 개요서에 제목과 '직전 승인 대비 변경 내역' 표시
+// 12/11 건호: 승인 요청은 한 종류 — 제목 + 요청 내용(코멘트)을 적어 올림 · 의견은 카톡처럼 주고받음 · 반려 사유도 대화에 남음
 const lastAp=p=>(p.rev117||[]).find(r=>r.kind==="승인")||null;
-const ever=p=>!!lastAp(p)||!!(p.ap117&&(p.ap117.st==="승인"||(p.ap117.log||[]).some(l=>l.t==="승인")));
+const ever=p=>!!lastAp(p)||!!(p.ap117&&(p.ap117.st==="승인"||(p.ap117.log||[]).some(l=>l.t==="승인")))||(p.apH117||[]).some(r=>r.st==="승인");
 window.ap117Ever=ever;
 function since(p){const b=lastAp(p);return b?diff(b.data,revData(p)):[]}
 function changed(p){return since(p).map(x=>`${x.l} ${x.a} → ${x.b}`)}
 window.ap117Changed=changed;window.ap117Since=since;
+function reqDiff(p,a){if(!a||!a.base)return[];const b=(p.rev117||[]).find(r=>r.no===a.base.no);return b?diff(b.data,a.data||revData(p)):[]}
 
-// ---- 승인 기록
+// ---- 기록
 function rec(p,t,x){const a=p.ap117=p.ap117||{};(a.log=a.log||[]).unshift(Object.assign({at:now(),who:me()||"이름 미설정",t,title:a.title||""},x||{}));a.log=a.log.slice(0,40)}
-function done(p){p.updatedAt=now();save();try{dlR64()}catch(e){}try{if(curTab==="home")renderHome();if(curTab==="projects")renderProjects();if(curTab==="ap117"&&window.ap117Render)ap117Render()}catch(e){}}
-window.ap117Req=function(pid){const p=proj(pid);if(!p)return;if(!me()){alert("승인 요청자 이름이 없습니다. 오른쪽 위 설정에서 내 이름을 먼저 입력하세요.");return}
- let ck=[];try{ck=ds117Checks(p)}catch(e){}const miss=ck.filter(x=>!x[1]).map(x=>"· "+x[0]);const b=lastAp(p),dl=since(p);
- if(b&&!dl.length&&!confirm(`Rev.${b.no} 승인 이후 바뀐 내용이 없습니다. 그래도 승인 요청을 올릴까요?`))return;
- const def=!b?"계약 승인":"변경 승인 — "+dl.slice(0,3).map(x=>x.l.replace(/^업체 · /,"")).join(", ");
- const title=prompt(`승인 요청 제목${b?`\n(직전 승인 Rev.${b.no} 대비 변경 ${dl.length}건 — 개요서에 변경 내역이 함께 나옴)`:""}${miss.length?`\n\n입력 체크 미완료 ${miss.length}건 (요청은 가능)`:""}`,def);if(title===null)return;if(!title.trim()){alert("제목을 입력하세요");return}
- const a=p.ap117=p.ap117||{};Object.assign(a,{id:"ar"+uid(),title:title.trim(),st:"요청",reqBy:me(),reqAt:now(),by:"",at:"",note:"",base:b?{no:b.no,at:b.at}:null,data:revData(p),snap:snap(p)});rec(p,"승인 요청");done(p);toast("승인 요청 — 대표·임원진 '승인' 탭에 표시됨")};
-window.ap117Do=function(pid,st){const p=proj(pid);if(!p||!p.ap117||p.ap117.st!=="요청")return;if(!me()){alert("오른쪽 위 설정에서 내 이름을 먼저 입력하세요.");return}
- if(!canAp()){alert(`승인 권한이 없는 이름입니다 (${me()}).\n관리자 화면에서 승인 권한자를 지정합니다.`);return}
- const a=p.ap117;const note=prompt(`${a.title}\n\n${st==="승인"?"승인 의견 (선택)":"반려 사유"}`,"");if(note===null)return;if(st==="반려"&&!note.trim()){alert("반려 사유를 입력하세요");return}
- a.st=st;a.by=me();a.at=now();a.note=note.trim();if(st==="승인"){a.rev=revSave(p,a.title+(a.note?" · "+a.note:""),"승인")}rec(p,st,{note:a.note});done(p);toast(st==="승인"?`승인 기록 — Rev.${a.rev}`:"반려 기록")};
-window.ap117Cancel=function(pid){const p=proj(pid);if(!p||!p.ap117||p.ap117.st!=="요청")return;if(!confirm(`'${p.ap117.title}' 승인 요청을 취소합니다. (기록은 남음)`))return;rec(p,"요청 취소");p.ap117.st="";done(p)};
+function msg(a,k,t){(a.msgs=a.msgs||[]).push({at:now(),who:me()||"이름 미설정",uid:myUid(),k,t:String(t||"")})}
+function done(p){p.updatedAt=now();save();try{dlR64()}catch(e){}try{if(curTab==="home")renderHome();if(curTab==="projects")renderProjects();if(curTab==="ap117"&&window.ap117Render)ap117Render()}catch(e){}
+ try{if(curTab==="detail"&&typeof renderDetail==="function")renderDetail()}catch(e){}if(document.getElementById("apw117"))ap117Open(p.id,true)}
+const need=()=>{if(me())return true;alert("이름이 없습니다. 로그인하거나 오른쪽 위 설정에서 내 이름을 먼저 입력하세요.");return false};
 
-// ---- Deal Sheet 오른쪽 카드
-window.ap117Card=function(p){const a=p.ap117||{},st=a.st||"",b=lastAp(p),dl=since(p),ap=approvers();
- const badge=st==="요청"?`<span class="ap117-b w">승인 요청 중</span>`:st==="반려"?`<span class="ap117-b n">반려</span>`:b?(dl.length?`<span class="ap117-b w">Rev.${b.no} 이후 변경 ${dl.length}</span>`:`<span class="ap117-b y">승인 Rev.${b.no}</span>`):`<span class="ap117-b">미승인</span>`;
- return`<div class="ds117-card ap117"><div class="ds117-ch"><b>승인 · 개요서</b>${badge}</div>
- ${a.title&&st?`<div class="ap117-t">${esc(a.title)}</div>`:""}
- ${st==="요청"?`<div class="ap117-l"><span>요청</span><b>${esc(a.reqBy)}</b><em>${D(a.reqAt)}</em></div>`:""}
- ${(st==="승인"||st==="반려")&&a.by?`<div class="ap117-l"><span>${st}</span><b>${esc(a.by)}</b><em>${D(a.at)}</em></div>${a.note?`<div class="ap117-n">${esc(a.note)}</div>`:""}`:""}
- ${st!=="요청"&&b&&dl.length?`<div class="ap117-w">직전 승인(Rev.${b.no}) 이후 변경 ${dl.length}건 · 변경 승인 요청 필요</div>`:""}
- <div class="ds117-xb"><button class="btn btn-sm" onclick="ov117Open('${p.id}')">개요서 보기·출력</button>
- ${st!=="요청"?`<button class="btn btn-secondary btn-sm" onclick="ap117Req('${p.id}')">승인 요청</button>`:`<button class="btn btn-sm ap117-ok" onclick="ap117Do('${p.id}','승인')">승인</button><button class="btn btn-secondary btn-sm" onclick="ap117Do('${p.id}','반려')">반려</button><button class="btn btn-secondary btn-sm" onclick="ap117Cancel('${p.id}')">요청 취소</button>`}</div>
- <div class="hint" style="margin-top:8px">요청할 때 제목을 적음(계약 승인·변경 계약·설계변경 등) · 계정 도입 전 임시 기록${ap.length?` · 승인 권한: ${ap.map(u=>esc(u.name)).join(", ")}`:" · 승인 권한자는 관리자 화면에서 지정"}</div></div>`};
+// ---- 요청 작성 (오른쪽 창)
+function draftBody(p,dl,b){let c={sell:0,rate:0};try{c=ds117Pl(p)}catch(e){}
+ if(!b)return`${p.name} 계약 승인 요청드립니다.\n- 원청: ${p.client||"미입력"} · 계약금액 ${N(c.sell)}원 (VAT 별도)\n- 예상 이익률 ${c.sell?c.rate.toFixed(1)+"%":"—"} (기준 ${MIN()}%)\n- 특이사항: `;
+ return`직전 승인(Rev.${b.no}, ${D(b.at)}) 이후 아래 내용이 바뀌어 승인 요청드립니다.\n${dl.map(x=>`- ${x.l}: ${x.a} → ${x.b}${x.d?` (${x.d})`:""}`).join("\n")||"- (바뀐 값 없음)"}\n- 사유: `}
+window.ap117Req=function(pid){const p=proj(pid);if(!p||!need())return;const a=p.ap117||{};if(a.st==="요청"){ap117Open(pid);return}
+ const b=lastAp(p),dl=since(p);let ck=[];try{ck=ds117Checks(p)}catch(e){}const miss=ck.filter(x=>!x[1]).map(x=>x[0]);
+ const prevNo=a.st==="반려"?a:null;
+ const def=prevNo?prevNo.title:!b?"계약 승인":"변경 승인 — "+(dl.slice(0,3).map(x=>x.l.replace(/^업체 · /,"")).join(", ")||"내용 변경");
+ const ap=approvers();
+ panel(`<div class="dw117-h"><div><b>승인 요청 작성</b><span>${esc(p.name)}</span></div><button class="btn-icon" onclick="ap117Close()">×</button></div>
+ <div class="dw117-b apw-b">
+ ${prevNo?`<div class="apw-rej"><b>반려 사유</b> · ${esc(prevNo.by||"")} ${D(prevNo.at)}<div>${esc(prevNo.note||"")}</div></div>`:""}
+ <label class="apw-f"><span>제목</span><input id="apwT" class="ms-in" value="${esc(def)}" placeholder="예: 계약 승인 · 변경 계약 — 모듈 변경 · 설계변경"></label>
+ <div class="apw-sec"><div class="apw-sh"><b>${b?`변경 내역 <em>직전 승인 Rev.${b.no} 대비 ${dl.length}건</em>`:"최초 승인 요청"}</b><span class="hint">자동 · 개요서 맨 앞에도 같은 표</span></div>
+ ${b?(dl.length?`<table class="rv117-t"><thead><tr><th>항목</th><th>직전 승인</th><th>이번 요청</th><th class="r">증감</th></tr></thead><tbody>${dl.map(x=>`<tr><td>${esc(x.l)}</td><td class="o">${esc(x.a)}</td><td class="n">${esc(x.b)}</td><td class="r">${esc(x.d||"")}</td></tr>`).join("")}</tbody></table>`:`<div class="apt-em">바뀐 값 없음</div>`):`<div class="hint">이전 승인 기록이 없어 Deal Sheet 전체가 승인 대상</div>`}</div>
+ <label class="apw-f"><span>요청 내용 <em>무엇이 왜 바뀌는지 결재자가 읽을 내용 · 개요서에 함께 출력</em></span><textarea id="apwB" class="ms-in" rows="8">${esc(draftBody(p,dl,b))}</textarea></label>
+ <div class="apw-sec"><div class="apw-sh"><b>결재 라인</b></div><div class="apw-line"><div><span>기안</span><b>${esc(me())}</b></div><i>→</i><div><span>승인</span><b>${ap.length?ap.map(u=>esc(u.name)).join(", "):"승인 권한자 미지정"}</b></div></div></div>
+ ${miss.length?`<div class="apw-warn">입력 체크 미완료 ${miss.length}건 — ${miss.map(esc).join(", ")} (요청은 가능)</div>`:""}
+ </div>
+ <div class="apw-ft"><button class="btn btn-secondary" onclick="ov117Open('${p.id}')">개요서 미리보기</button><span style="flex:1"></span><button class="btn btn-secondary" onclick="ap117Close()">취소</button><button class="btn" onclick="ap117Send('${p.id}')">승인 요청 올리기</button></div>`)};
+window.ap117Send=function(pid){const p=proj(pid);if(!p||!need())return;const t=(document.getElementById("apwT")||{}).value||"",body=(document.getElementById("apwB")||{}).value||"";
+ if(!t.trim()){alert("제목을 입력하세요");return}const b=lastAp(p),old=p.ap117;
+ if(old&&old.id&&old.st&&old.st!=="요청"){(p.apH117=p.apH117||[]).unshift(JSON.parse(JSON.stringify(Object.assign({},old,{log:undefined}))));p.apH117=p.apH117.slice(0,20)}
+ const a=p.ap117=Object.assign({log:(old&&old.log)||[]},{id:"ar"+uid(),title:t.trim(),body:body.trim(),st:"요청",reqBy:me(),reqUid:myUid(),reqAt:now(),by:"",at:"",note:"",base:b?{no:b.no,at:b.at}:null,data:revData(p),snap:snap(p),prev:old&&old.st==="반려"?old.id:"",msgs:[]});
+ msg(a,"req",a.body);rec(p,old&&old.st==="반려"?"재요청":"승인 요청");done(p);ap117Open(pid);toast("승인 요청 — 대표·임원진 '승인' 탭에 표시됨")};
+
+// ---- 결재 창 (보기 · 의견 · 승인/반려) — Deal Sheet 위 '승인' 칸, 승인 탭 어디서 열어도 같은 창
+function panel(h){let d=document.getElementById("apw117");if(!d){d=document.createElement("div");d.id="apw117";d.className="dw117";d.onclick=e=>{if(e.target===d)ap117Close()};document.body.appendChild(d)}
+ d.innerHTML=`<aside class="dw117-p apw" role="dialog" aria-modal="true">${h}</aside>`}
+window.ap117Close=()=>{const d=document.getElementById("apw117");if(d)d.remove()};
+const KL={req:"승인 요청",msg:"",ok:"승인",no:"반려",cancel:"요청 취소"};
+function bubble(m){if(m.k==="cancel")return`<div class="apw-ev">${esc(m.who)} · 요청 취소 · ${D(m.at)}</div>`;
+ const mine=isMine(m),cls=m.k==="ok"?"ok":m.k==="no"?"no":m.k==="req"?"req":"";
+ return`<div class="apw-m ${mine?"me":""}"><div class="apw-who">${esc(m.who)}${KL[m.k]?` <span class="ap117-b ${m.k==="ok"?"y":m.k==="no"?"n":"w"}">${KL[m.k]}</span>`:""}</div><div class="apw-bb ${cls}">${esc(m.t||(m.k==="ok"?"승인합니다.":""))||'<span class="hint">(내용 없음)</span>'}</div><div class="apw-at">${D(m.at)} ${String(m.at||"").slice(11,16)}</div></div>`}
+function lineHtml(a){const ap=approvers(),okm=(a.msgs||[]).filter(m=>m.k==="ok"||m.k==="no").slice(-1)[0];
+ const rows=[["기안",a.reqBy,"요청",a.reqAt,(a.msgs||[]).find(m=>m.k==="req")]];
+ rows.push(["승인",a.by||(ap.length?ap.map(u=>u.name).join(", "):"승인 권한자"),a.st==="승인"?"승인":a.st==="반려"?"반려":a.st==="요청"?"대기":a.st||"",a.at,okm]);
+ return`<table class="apw-lt"><thead><tr><th>구분</th><th>결재자</th><th>상태</th><th>일시</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td><b>${esc(r[1]||"")}</b></td><td><span class="ap117-b ${r[2]==="승인"?"y":r[2]==="반려"?"n":r[2]==="대기"||r[2]==="요청"?"w":""}">${esc(r[2]||"—")}</span></td><td>${D(r[3])}</td></tr>`).join("")}</tbody></table>`}
+window.ap117Open=function(pid,keep){const p=proj(pid);if(!p)return;const a=p.ap117||{},st=a.st||"",b=lastAp(p);
+ const draft=keep&&document.getElementById("apwM")?document.getElementById("apwM").value:"";
+ if(!a.id&&!st){ap117Req(pid);return}
+ const dl=st==="요청"?reqDiff(p,a):since(p),hist=p.apH117||[],mine=a.reqUid?a.reqUid===myUid():a.reqBy===me();
+ const stB=st==="요청"?`<span class="ap117-b w">대기</span>`:st==="승인"?`<span class="ap117-b y">승인${a.rev?" Rev."+a.rev:""}</span>`:st==="반려"?`<span class="ap117-b n">반려</span>`:`<span class="ap117-b">취소됨</span>`;
+ panel(`<div class="dw117-h"><div><span class="apw-k">${esc(p.name)}</span><b>${esc(a.title||"승인 요청")} ${stB}</b><span>요청 ${esc(a.reqBy||"")} · ${D(a.reqAt)}${a.base?` · 직전 승인 Rev.${a.base.no} 대비 변경 ${dl.length}건`:" · 최초 승인"}</span></div><button class="btn-icon" onclick="ap117Close()">×</button></div>
+ <div class="dw117-b apw-b">
+ ${lineHtml(a)}
+ <div class="apw-tools"><button class="btn btn-secondary btn-sm" onclick="ov117Open('${p.id}')">개요서 보기·출력</button>${dl.length?`<details class="apw-dl"><summary>변경 내역 ${dl.length}건</summary><table class="rv117-t"><tbody>${dl.map(x=>`<tr><td>${esc(x.l)}</td><td class="o">${esc(x.a)}</td><td class="n">${esc(x.b)}</td><td class="r">${esc(x.d||"")}</td></tr>`).join("")}</tbody></table></details>`:""}
+  <button class="btn btn-secondary btn-sm" onclick="openDetail('${p.id}','deal');ap117Close()">Deal Sheet</button></div>
+ <div class="apw-sh" style="margin-top:14px"><b>의견</b><span class="hint">${(a.msgs||[]).length}건 · 요청 내용·의견·승인/반려 사유가 순서대로</span></div>
+ <div class="apw-th" id="apwTh">${(a.msgs||[]).map(bubble).join("")||`<div class="apt-em">의견 없음</div>`}</div>
+ ${st!=="요청"&&b&&since(p).length?`<div class="apw-warn">직전 승인(Rev.${b.no}) 이후 변경 ${since(p).length}건 — 변경 승인 요청 필요</div>`:""}
+ ${hist.length?`<details class="apw-old"><summary>이전 요청 ${hist.length}건</summary>${hist.map(h=>`<div class="apw-oi"><div><span class="ap117-b ${h.st==="승인"?"y":h.st==="반려"?"n":""}">${esc(h.st||"취소")}</span> <b>${esc(h.title||"")}</b> <em>${D(h.reqAt)} · ${esc(h.reqBy||"")}</em></div>${(h.msgs||[]).map(bubble).join("")}</div>`).join("")}</details>`:""}
+ </div>
+ <div class="apw-ft col">${st==="요청"?`<textarea id="apwM" class="ms-in" rows="2" placeholder="${canAp()?"의견 · 반려 사유 · 승인 의견":"의견 (결재자에게 보충 설명)"}">${esc(draft)}</textarea>
+  <div class="apw-bt"><button class="btn btn-secondary btn-sm" onclick="ap117Msg('${p.id}')">의견 남기기</button>${mine?`<button class="btn btn-secondary btn-sm" onclick="ap117Cancel('${p.id}')">요청 취소</button>`:""}<span style="flex:1"></span>
+  ${canAp()?`<button class="btn btn-secondary btn-sm apw-no" onclick="ap117Do('${p.id}','반려')">반려</button><button class="btn btn-sm apw-ok" onclick="ap117Do('${p.id}','승인')">승인</button>`:`<span class="hint">승인·반려는 승인 권한자만${approvers().length?` (${approvers().map(u=>esc(u.name)).join(", ")})`:""}</span>`}</div>`
+  :`<div class="apw-bt"><span class="hint">${st==="승인"?"승인 완료 · 바뀌면 새 승인 요청":st==="반려"?"반려됨 · 사유 확인 후 수정해서 다시 요청":"요청 취소됨"}</span><span style="flex:1"></span><button class="btn btn-sm" onclick="ap117Req('${p.id}')">${st==="반려"?"수정해서 재요청":"새 승인 요청"}</button></div>`}</div>`);
+ const th=document.getElementById("apwTh");if(th)th.scrollTop=th.scrollHeight};
+window.ap117Msg=function(pid){const p=proj(pid);if(!p||!p.ap117||!need())return;const v=(document.getElementById("apwM")||{}).value||"";if(!v.trim())return;msg(p.ap117,"msg",v.trim());document.getElementById("apwM").value="";done(p)};
+window.ap117Do=function(pid,st){const p=proj(pid);if(!p||!p.ap117||p.ap117.st!=="요청"||!need())return;
+ if(!canAp()){alert(`승인 권한이 없습니다 (${me()}).\n관리자 화면에서 승인 권한을 줍니다.`);return}
+ const a=p.ap117,box=document.getElementById("apwM"),note=box?box.value.trim():"";
+ if(st==="반려"&&!note){alert("아래 입력칸에 반려 사유를 적고 [반려]를 누르세요.");if(box)box.focus();return}
+ if(!confirm(`${a.title}\n\n${st}${note?`\n의견: ${note}`:""}`))return;
+ a.st=st;a.by=me();a.at=now();a.note=note;msg(a,st==="승인"?"ok":"no",note);if(st==="승인"){a.rev=revSave(p,a.title+(note?" · "+note:""),"승인")}rec(p,st,{note});done(p);toast(st==="승인"?`승인 — Rev.${a.rev} 저장`:"반려 — 사유가 요청자에게 보임")};
+window.ap117Cancel=function(pid){const p=proj(pid);if(!p||!p.ap117||p.ap117.st!=="요청")return;if(!confirm(`'${p.ap117.title}' 승인 요청을 취소합니다. (기록은 남음)`))return;msg(p.ap117,"cancel","");rec(p,"요청 취소");p.ap117.st="취소";done(p)};
+
+// ---- Deal Sheet 위 '승인' 칸 (12/11 건호: 오른쪽 작은 카드 대신 위 요약 줄에)
+window.ap117Cell=function(p){const a=p.ap117||{},st=a.st||"",b=lastAp(p),dl=since(p),n=(a.msgs||[]).length;
+ const v=st==="요청"?`<b class="w">요청 중</b>`:st==="반려"?`<b class="n">반려</b>`:b?(dl.length?`<b class="w">변경 ${dl.length}</b>`:`<b class="y">승인</b>`):`<b>미승인</b>`;
+ return`<button class="ap117-cell" onclick="${a.id?`ap117Open('${p.id}')`:`ap117Req('${p.id}')`}" title="${esc(a.title||"승인 요청")}"><span>승인</span>${v}<em>${a.id?`의견 ${n}`:"요청하기"}</em></button>`};
+window.ap117Card=()=>"";
 
 // ---- 개요서
 function docHtml(p){const c=ds117Pl(p),X=p.xl66||{},T=X.terms||{},O=X.ov||{},a=p.ap117||{},min=MIN();let ck=[];try{ck=ds117Checks(p)}catch(e){}
@@ -87,7 +147,7 @@ table.t{width:100%;border-collapse:collapse;table-layout:fixed}.t th,.t td{borde
 .ok{color:#15803d;font-weight:700}.ng{color:#b91c1c;font-weight:700}.mut{color:#666}
 .ck{display:grid;grid-template-columns:repeat(2,1fr);gap:1px 10px;font-size:8pt}.ck span:before{content:"□ ";color:#999}.ck span.y:before{content:"■ ";color:#15803d}
 .ft{margin-top:8px;border-top:1px solid #999;padding-top:4px;font-size:7.4pt;color:#555;display:flex;justify-content:space-between}
-.chg{background:#fff3c4!important;box-shadow:inset 3px 0 0 #e0a100}.cl td.o{color:#777;text-decoration:line-through}.cl td.n{font-weight:700}.first{padding:4px 8px;border:1px dashed #9aa4b2;color:#444;font-size:8.4pt;margin:2px 0}
+.body{border:1px solid #c9ced6;padding:6px 9px;font-size:8.6pt;line-height:1.55;break-inside:avoid}.chg{background:#fff3c4!important;box-shadow:inset 3px 0 0 #e0a100}.cl td.o{color:#777;text-decoration:line-through}.cl td.n{font-weight:700}.first{padding:4px 8px;border:1px dashed #9aa4b2;color:#444;font-size:8.4pt;margin:2px 0}
 .warn{margin-top:4px;padding:3px 6px;border:1px solid #f59e0b;background:#fffbeb;font-size:8pt}
 </style></head><body><div class="tb"><button class="p" onclick="window.print()">인쇄 / PDF 저장</button><button onclick="window.close()">닫기</button></div><div class="pg">
 <div class="hd"><div><h1>${esc(title)}</h1><div class="s">사업 개요서 · 사내 결재 첨부용 · 문서번호 ${no}${(()=>{const r=rev117Now(p);return r?` · Rev.${r.no}${r.chg?` 이후 변경 ${r.chg}건`:""}`:""})()}</div><div class="s">${esc(p.name)}</div></div>
@@ -95,6 +155,7 @@ table.t{width:100%;border-collapse:collapse;table-layout:fixed}.t th,.t td{borde
 
 ${bs?`<h2>변경 내역 <span class="mut" style="font-weight:400">직전 승인 Rev.${bs.no} (${D(bs.at)}) 대비 · ${dl.length}건 · 본문의 노란 칸이 바뀐 곳</span></h2>
 ${dl.length?`<table class="t cl"><colgroup><col style="width:24%"><col style="width:30%"><col style="width:30%"><col style="width:16%"></colgroup><thead><tr><th>항목</th><th>직전 승인 (Rev.${bs.no})</th><th>${reqOpen?"이번 요청":"현재"}</th><th class="r">증감</th></tr></thead>${dl.map(x=>`<tr><td>${esc(x.l)}</td><td class="o">${esc(x.a)}</td><td class="n">${esc(x.b)}</td><td class="r">${esc(x.d||"")}</td></tr>`).join("")}</table>`:`<div class="mut">바뀐 항목 없음</div>`}`:(a.st==="요청"?`<div class="first">최초 승인 요청 — 이전 승인 없음</div>`:"")}
+${a.body&&(a.st==="요청"||a.st==="승인"||a.st==="반려")?`<h2>요청 내용</h2><div class="body">${esc(a.body).replace(/\n/g,"<br>")}</div>`:""}
 <h2>1. 사업 개요</h2><table class="t kv"><colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup><tr><th>프로젝트명</th><td colspan="3">${esc(p.name)}</td></tr>
 <tr><th>사업 유형 · 용량</th><td${H("capacity")}>${esc(ty)}${p.capacity?` · ${esc(p.capacity)} kWp`:""}</td><th>수주 구분</th><td>${esc(kind||"")}</td></tr>
 <tr><th>사업지</th><td colspan="3"${H("address")}>${esc(p.address||"")}</td></tr>
@@ -130,7 +191,8 @@ ${(open.length?open:rk).map(r=>`<tr><td>${esc(r.item||"")}</td><td>${esc(r.r||r.
 <tr><th>승인 기록</th><td>${(a.log||[]).slice(0,5).map(l=>`${D(l.at)} ${esc(l.who)} ${esc(l.t)}${l.title?` [${esc(l.title)}]`:""}${l.note?` (${esc(l.note)})`:""}`).join(" · ")||"없음"}</td></tr>
 <tr><th>리비전</th><td>${(p.rev117||[]).slice(0,5).map(r=>`Rev.${r.no} ${D(r.at)} ${esc(r.reason)}`).join(" · ")||"없음"}</td></tr></table>
 
-<div class="ft"><span>에스에너지 EPC사업부 관리시스템 · Deal Sheet 입력값에서 자동 생성 · 분량에 따라 여러 장 · 승인은 계정 도입 전 임시 기록</span><span>출력 ${D(now())} ${new Date().toTimeString().slice(0,5)}</span></div>
+${(a.msgs||[]).length?`<h2>결재 의견</h2><table class="t"><colgroup><col style="width:16%"><col style="width:10%"><col style="width:56%"><col style="width:18%"></colgroup><thead><tr><th>이름</th><th>구분</th><th>의견</th><th>일시</th></tr></thead>${a.msgs.filter(m=>m.k!=="req").map(m=>`<tr><td>${esc(m.who)}</td><td class="${m.k==="ok"?"ok":m.k==="no"?"ng":""}">${m.k==="ok"?"승인":m.k==="no"?"반려":m.k==="cancel"?"취소":"의견"}</td><td>${esc(m.t||"")}</td><td>${D(m.at)} ${String(m.at||"").slice(11,16)}</td></tr>`).join("")||`<tr><td colspan="4" class="mut">의견 없음</td></tr>`}</table>`:""}
+<div class="ft"><span>에스에너지 EPC사업부 관리시스템 · Deal Sheet 입력값에서 자동 생성 · 분량에 따라 여러 장 · ${ACCT()?"결재 기록 = 로그인 계정":"승인은 계정 도입 전 임시 기록"}</span><span>출력 ${D(now())} ${new Date().toTimeString().slice(0,5)}</span></div>
 </div><script>(function(){return;function fit(){var pg=document.querySelector(".pg"),ft=document.querySelector(".ft");if(!pg||!ft)return;document.documentElement.style.setProperty("--z","1");pg.style.zoom=1;
  var mm=96/25.4,h=ft.getBoundingClientRect().bottom-pg.getBoundingClientRect().top-11*mm,lim=275*mm;if(h>lim)pg.style.zoom=(lim/h).toFixed(3)}
  window.addEventListener("load",fit);window.addEventListener("beforeprint",fit)})()</script></body></html>`}
@@ -178,19 +240,22 @@ window.rev117Open=function(pid,a,b){const p=proj(pid);if(!p)return;const l=revs(
 //  + 최근 승인·반려 기록
 function apItems(){const req=projects.filter(p=>p.ap117&&p.ap117.st==="요청").sort((a,b)=>String(a.ap117.reqAt).localeCompare(String(b.ap117.reqAt)));
  const hist=[];projects.forEach(p=>((p.ap117||{}).log||[]).forEach(l=>{if(/^(승인|반려)$/.test(l.t))hist.push(Object.assign({p},l))}));hist.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
- return{req,hist:hist.slice(0,20)}}
+ const rej=projects.filter(p=>p.ap117&&p.ap117.st==="반려");
+ return{req,rej,hist:hist.slice(0,20)}}
 window.ap117Count=()=>apItems().req.length;
 function apHtml(){const x=apItems(),ap=approvers(),ok=canAp();
  const pl=p=>{let c={sell:0,rate:0};try{c=ds117Pl(p)}catch(e){}return c};
- const card=p=>{const a=p.ap117,c=pl(p),min=MIN(),dl=a.base&&lastAp(p)?diff(lastAp(p).data,a.data||revData(p)):[];
-  return`<div class="apt-c"><div class="apt-m"><div class="apt-ti">${esc(a.title||"승인 요청")}</div><b>${esc(p.name)}</b><span>${esc(p.client||"")} · 매출 ${E(c.sell)} · 이익률 <em class="${c.sell&&c.rate<min?"ng":""}">${c.sell?c.rate.toFixed(1)+"%":"—"}</em></span>
-  <i>요청 ${esc(a.reqBy||"")} · ${D(a.reqAt)} · ${a.base?`직전 승인 Rev.${a.base.no} 대비 변경 ${dl.length}건${dl.length?" — "+dl.slice(0,3).map(z=>esc(z.l)).join(", "):""}`:"최초 승인"}</i></div>
-  <div class="apt-b"><button class="btn btn-secondary btn-sm" onclick="ov117Open('${p.id}')">개요서</button><button class="btn btn-sm apt-ok" onclick="ap117Do('${p.id}','승인')">승인</button><button class="btn btn-secondary btn-sm" onclick="ap117Do('${p.id}','반려')">반려</button></div></div>`};
+ const card=p=>{const a=p.ap117,c=pl(p),min=MIN(),dl=reqDiff(p,a),ms=a.msgs||[],last=ms.filter(m=>m.k!=="cancel").slice(-1)[0];
+  return`<div class="apt-c" onclick="ap117Open('${p.id}')"><div class="apt-m"><div class="apt-ti">${esc(a.title||"승인 요청")}</div><b>${esc(p.name)}</b><span>${esc(p.client||"")} · 매출 ${E(c.sell)} · 이익률 <em class="${c.sell&&c.rate<min?"ng":""}">${c.sell?c.rate.toFixed(1)+"%":"—"}</em> · 요청 ${esc(a.reqBy||"")} ${D(a.reqAt)}</span>
+  <i>${a.base?`직전 승인 Rev.${a.base.no} 대비 변경 ${dl.length}건${dl.length?" — "+dl.slice(0,3).map(z=>esc(z.l)).join(", "):""}`:"최초 승인"}</i>
+  ${last?`<div class="apt-q"><b>${esc(last.who)}</b> ${esc(String(last.t||"").replace(/\s+/g," ").slice(0,90))}</div>`:""}</div>
+  <div class="apt-b" onclick="event.stopPropagation()"><span class="apt-mc">의견 ${ms.length}</span><button class="btn btn-secondary btn-sm" onclick="ov117Open('${p.id}')">개요서</button><button class="btn btn-sm" onclick="ap117Open('${p.id}')">${ok?"결재하기":"열기"}</button></div></div>`};
  const sec=(t,n,h,body)=>`<section class="apt-s"><div class="apt-h"><b>${t}</b><span class="apt-n ${n?"on":""}">${n}</span><span class="hint">${h}</span></div>${body}</section>`;
- return`<div class="apt"><div class="apt-top"><div><p>결재가 필요한 항목이 자동으로 모입니다 · 개요서를 열어 변경 내역을 확인하고 바로 승인·반려</p></div>
- <div class="apt-me ${ok?"":"no"}"><span>지금 이름</span><b>${esc(me()||"미설정")}</b><em>${ap.length?(ok?"승인 권한 있음":"승인 권한 없음"):"승인 권한자 미지정 (누구나)"}</em></div></div>
- ${sec("승인 요청",x.req.length,"요청 제목별 · 계약 승인·변경 계약·설계변경 등",x.req.length?x.req.map(card).join(""):`<div class="apt-em">대기 중인 요청 없음</div>`)}
- ${sec("최근 승인·반려",x.hist.length,"계정 도입 전 임시 기록",x.hist.length?`<table class="apt-t"><tbody>${x.hist.map(h=>`<tr><td>${D(h.at)}</td><td><span class="ap117-b ${h.t==="승인"?"y":"n"}">${esc(h.t)}</span></td><td><b>${esc(h.title||"")}</b></td><td>${esc(h.p.name)}</td><td>${esc(h.who)}</td><td class="mut">${esc(h.note||"")}</td></tr>`).join("")}</tbody></table>`:`<div class="apt-em">기록 없음</div>`)}</div>`}
+ return`<div class="apt"><div class="apt-top"><div><p>결재가 필요한 요청이 자동으로 모입니다 · 누르면 결재 창(요청 내용·변경 내역·의견) → 승인·반려</p></div>
+ <div class="apt-me ${ok?"":"no"}"><span>${ACCT()?"로그인 계정":"지금 이름"}</span><b>${esc(me()||"미설정")}</b><em>${ok?"승인 권한 있음":"승인 권한 없음"}</em></div></div>
+ ${sec("승인 요청",x.req.length,"계약 승인·변경 계약·설계변경 등 요청 제목별",x.req.length?x.req.map(card).join(""):`<div class="apt-em">대기 중인 요청 없음</div>`)}
+ ${x.rej.length?sec("반려 · 재요청 대기",x.rej.length,"요청자가 수정해서 다시 올릴 항목",`<div class="apt-l">${x.rej.map(p=>`<button onclick="ap117Open('${p.id}')"><b>${esc(p.ap117.title||"")}</b><span>${esc(p.name)} · ${esc(p.ap117.by||"")} ${D(p.ap117.at)}</span><span class="apt-rj">${esc(String(p.ap117.note||"").slice(0,60))}</span></button>`).join("")}</div>`):""}
+ ${sec("최근 승인·반려",x.hist.length,"누르면 결재 창",x.hist.length?`<table class="apt-t"><tbody>${x.hist.map(h=>`<tr onclick="ap117Open('${h.p.id}')"><td>${D(h.at)}</td><td><span class="ap117-b ${h.t==="승인"?"y":"n"}">${esc(h.t)}</span></td><td><b>${esc(h.title||"")}</b></td><td>${esc(h.p.name)}</td><td>${esc(h.who)}</td><td class="mut">${esc(h.note||"")}</td></tr>`).join("")}</tbody></table>`:`<div class="apt-em">기록 없음</div>`)}</div>`}
 function apRender(){const e=document.getElementById("tab-ap117");if(e&&e.style.display!=="none")e.innerHTML=apHtml();const b=document.getElementById("nbAp117");if(b){const n=window.ap117Count();b.textContent=n||"";b.style.display=n?"":"none"}}
 window.ap117Render=apRender;
 try{const m=document.querySelector("main.main")||document.querySelector(".main");if(m&&!document.getElementById("tab-ap117")){const d=document.createElement("div");d.id="tab-ap117";d.style.display="none";const te=document.getElementById("tab-erp");if(te)te.after(d);else m.appendChild(d)}
@@ -212,7 +277,7 @@ const st=document.createElement("style");st.textContent=`
 .apt-em{padding:14px;text-align:center;color:var(--text-dim);font-size:13px}
 .apt-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}.apt-l button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--border);border-radius:9px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}.apt-l button:hover{background:var(--bg-elev2)}.apt-l b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.apt-l span{font-size:12px;color:var(--text-dim)}
 .apt-t{width:100%;border-collapse:collapse;font-size:13px}.apt-t td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent)}.apt-t .mut{color:var(--text-dim)}
-.dw117{position:fixed;inset:0;z-index:1000;background:rgba(10,15,25,.35);display:flex;justify-content:flex-end}
+.dw117{position:fixed;inset:0;z-index:100000;background:rgba(10,15,25,.35);display:flex;justify-content:flex-end}
 .dw117-p{width:min(560px,100%);height:100%;background:var(--bg-elev);border-left:1px solid var(--border);box-shadow:-12px 0 40px rgba(0,0,0,.25);display:flex;flex-direction:column;animation:dw117 .18s ease-out}@keyframes dw117{from{transform:translateX(30px);opacity:.4}}
 .dw117-h{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 20px 12px;border-bottom:1px solid var(--border)}.dw117-h b{display:block;font-size:17px;font-weight:800}.dw117-h span{font-size:12.5px;color:var(--text-dim)}
 .dw117-b{flex:1;overflow:auto;padding:14px 20px 24px}
@@ -220,5 +285,24 @@ const st=document.createElement("style");st.textContent=`
 .rv117-sum{margin:12px 0 6px;font-size:13px;color:var(--text-dim)}.rv117-sum b{color:var(--warning,#d97706)}
 .rv117-t{width:100%;border-collapse:collapse;font-size:12.5px}.rv117-t th{text-align:left;color:var(--text-dim);font-size:11.5px;padding:6px;border-bottom:1px solid var(--border)}.rv117-t td{padding:7px 6px;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent);vertical-align:top;word-break:break-all}.rv117-t td.o{color:var(--text-dim);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--text-dim) 50%,transparent)}.rv117-t td.n{font-weight:700}
 .rv117-ls{margin-top:18px;display:grid;gap:6px}.rv117-ls>b{font-size:13.5px}.rv117-i{display:flex;gap:10px;padding:9px 10px;border:1px solid var(--border);border-radius:9px}.rv117-i .no{font-weight:800;color:var(--accent,#2563eb);font-size:13px;min-width:46px}.rv117-i b{font-size:13px}.rv117-i em{display:block;font-style:normal;font-size:12px;color:var(--text-dim)}
+.ap117-cell{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:1px;padding:0 4px}.ap117-cell span{font-size:11px;color:var(--text-dim)}.ap117-cell b{font-size:15px;font-weight:800}.ap117-cell b.w{color:var(--warning,#d97706)}.ap117-cell b.n{color:var(--danger,#dc2626)}.ap117-cell b.y{color:var(--success,#16a34a)}.ap117-cell em{font-style:normal;font-size:11.5px;color:var(--accent,#2563eb);font-weight:700}.ap117-cell:hover em{text-decoration:underline}.ds117-meta .ap117-cell{display:flex;flex-direction:column;gap:2px}.ds117-meta>div.ap{background:color-mix(in srgb,var(--warning,#d97706) 6%,transparent)}
+.apw{width:min(620px,100%)}.apw .dw117-h b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.apw-k{display:block;font-size:12px;color:var(--text-dim);margin-bottom:2px}
+.apw-b{display:flex;flex-direction:column;gap:12px}.apw-f{display:grid;gap:6px}.apw-f>span{font-size:13px;font-weight:700}.apw-f em{font-style:normal;font-weight:400;color:var(--text-dim);font-size:12px;margin-left:6px}.apw-f input,.apw-f textarea{width:100%;font-size:14px}.apw-f textarea{line-height:1.6;resize:vertical}
+.apw-sec{border:1px solid var(--border);border-radius:10px;padding:10px 12px}.apw-sh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.apw-sh b{font-size:13.5px}.apw-sh em{font-style:normal;color:var(--warning,#d97706);font-weight:700;margin-left:4px}
+.apw-line{display:flex;align-items:center;gap:12px}.apw-line div{display:grid;border:1px solid var(--border);border-radius:8px;padding:6px 12px;min-width:120px}.apw-line span{font-size:11px;color:var(--text-dim)}.apw-line i{color:var(--text-dim);font-style:normal}
+.apw-warn{font-size:12.5px;color:var(--warning,#d97706);font-weight:700;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--warning,#d97706) 9%,transparent)}
+.apw-rej{border-left:3px solid var(--danger,#dc2626);padding:8px 12px;border-radius:6px;background:color-mix(in srgb,var(--danger,#dc2626) 7%,transparent);font-size:12.5px}.apw-rej div{margin-top:4px;font-size:13.5px;white-space:pre-wrap}
+.apw-ft{display:flex;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--border);background:var(--bg-elev)}.apw-ft.col{flex-direction:column;align-items:stretch}.apw-ft textarea{width:100%;resize:vertical;font-size:13.5px}.apw-bt{display:flex;gap:6px;align-items:center}
+.apw .apw-ok{background:var(--success,#16a34a);border-color:var(--success,#16a34a)}.apw .apw-no{color:var(--danger,#dc2626)}
+.apw-lt{width:100%;border-collapse:collapse;font-size:13px}.apw-lt th{text-align:left;font-size:11.5px;color:var(--text-dim);padding:6px 8px;border-bottom:1px solid var(--border);background:var(--bg-elev2)}.apw-lt td{padding:8px;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+.apw-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}.apw-dl{flex:1 1 100%;order:3}.apw-dl summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--warning,#d97706);padding:4px 0}
+.apw-th{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--bg-elev2) 70%,transparent);min-height:120px}
+.apw-m{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;gap:3px}.apw-m.me{align-self:flex-end;align-items:flex-end}
+.apw-who{font-size:12px;font-weight:700;color:var(--text-dim);display:flex;gap:6px;align-items:center}
+.apw-bb{padding:9px 13px;border-radius:4px 14px 14px 14px;background:var(--bg-elev);border:1px solid var(--border);font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}.apw-m.me .apw-bb{border-radius:14px 4px 14px 14px;background:color-mix(in srgb,var(--accent,#2563eb) 14%,var(--bg-elev));border-color:color-mix(in srgb,var(--accent,#2563eb) 30%,transparent)}
+.apw-bb.ok{border-color:color-mix(in srgb,var(--success,#16a34a) 45%,transparent);background:color-mix(in srgb,var(--success,#16a34a) 10%,var(--bg-elev))}.apw-bb.no{border-color:color-mix(in srgb,var(--danger,#dc2626) 45%,transparent);background:color-mix(in srgb,var(--danger,#dc2626) 9%,var(--bg-elev))}
+.apw-at{font-size:11px;color:var(--text-dim)}.apw-ev{align-self:center;font-size:11.5px;color:var(--text-dim);padding:2px 10px;border-radius:99px;background:var(--bg-elev)}
+.apw-old summary{cursor:pointer;font-size:13px;font-weight:700;padding:4px 0}.apw-oi{border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px;display:flex;flex-direction:column;gap:8px}.apw-oi em{font-style:normal;font-size:12px;color:var(--text-dim)}
+.apt-c{cursor:pointer}.apt-c:hover{background:var(--bg-elev2)}.apt-q{font-size:12.5px;padding:5px 9px;border-radius:8px;background:var(--bg-elev2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.apt-q b{margin-right:4px}.apt-mc{font-size:12px;color:var(--text-dim);align-self:center;margin-right:4px}.apt-rj{color:var(--danger,#dc2626)!important}.apt-t tr{cursor:pointer}.apt-t tr:hover td{background:var(--bg-elev2)}
 .ap117 .ap117-ok{background:var(--success,#16a34a);border-color:var(--success,#16a34a)}`;document.head.appendChild(st);
 })();
