@@ -112,8 +112,10 @@ function homeAdd(){try{const b=document.getElementById("h57"),t=$("tab-home"),tm
  if(tm==="sales"){t.classList.add("mgr59");b.insertAdjacentHTML("beforeend",salesHtml())}
  if(tm==="exec"){const wait=projects.filter(p=>p.ap117&&p.ap117.st==="요청");
   const ap=wait.length?`<div id="ex117a" class="bd115"><div class="in sl117"><div class="sl117-sec ap"><div class="sl117-sh"><b>승인 요청 ${wait.length}건</b><span class="hint">개요서를 눌러 확인</span><button class="btn btn-sm" onclick="switchTab('ap117')">승인 화면으로</button></div><div class="sl117-ap">${wait.map(p=>`<button onclick="ov117Open('${p.id}')"><b>${esc(p.name)}</b><span>${esc(p.client||"")} · ${E(p.amount)}</span><em>요청 ${esc(p.ap117.reqBy||"")} · ${esc(String(p.ap117.reqAt||"").slice(0,10))}</em></button>`).join("")}</div></div></div></div>`:"";
-  const h=`<div id="ex117" class="bd115"><div class="in sl117"><div class="sl117-sec"><div class="sl117-sh"><b>사업 전체 흐름</b><span class="hint">영업 기회 ${live().length}건 · 가중 ${E(live().reduce((t,o)=>t+weighted(o),0))} · 칸을 누르면 목록</span></div>${flowBar()}</div></div></div>`;
-  const f=b.firstElementChild;if(f)f.insertAdjacentHTML("afterend",h);else b.insertAdjacentHTML("afterbegin",h);if(ap)b.insertAdjacentHTML("afterbegin",ap)}
+  const h=`<div id="ex117" class="bd115"><div class="in sl117"><div class="sl117-sec"><div class="sl117-sh"><b>사업 흐름</b><span class="hint">영업 기회 ${live().length}건 · 가중 ${E(live().reduce((t,o)=>t+weighted(o),0))} · 칸을 누르면 목록</span></div>${flowBar()}</div></div></div>`;
+  // 12/11 건호: 원래 홈의 '사업 흐름'(현장 단계만)과 겹침 → 그 자리에 이 흐름(영업 기회·승인 대기 포함) 하나만
+  const old=[...b.children].find(c=>c.id!=="ex117"&&c.querySelector(".fl61-l"));
+  if(old){old.insertAdjacentHTML("afterend",h);old.remove()}else{const f=b.firstElementChild;if(f)f.insertAdjacentHTML("afterend",h);else b.insertAdjacentHTML("afterbegin",h)}if(ap)b.insertAdjacentHTML("afterbegin",ap)}
 }catch(e){console.error("[sales117]",e)}}
 // 홈 내용은 다른 스크립트가 나중에(마이크로태스크·타이머) 다시 그리므로 그 뒤에 붙임
 function hookHome(){if(renderHome.__s117)return;const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);setTimeout(homeAdd,0);setTimeout(homeAdd,150);return r};renderHome.__s117=1}
