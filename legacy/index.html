@@ -4530,6 +4530,12 @@ function renderTasksByProject(list){const root=$("taskList");root.className="";c
  root.innerHTML=h||'<div class="empty">조건에 맞는 Task 없음</div>'}
 const _renderTasksUx=renderTasks;renderTasks=function(){if(!settings.taskView)settings.taskView="proj";_renderTasksUx();
  if(!$("tvProj")){$("tvList").insertAdjacentHTML("beforebegin",'<button id="tvProj" onclick="settings.taskView=\'proj\';save();renderTasks()">현장별</button>')}
+ /* 12/14 표 보기 (tasktbl.js) — 목록과 같은 필터·정렬로 넘김 */if(!$("tvTable")){$("tvBoard").insertAdjacentHTML("afterend",'<button id="tvTable" onclick="settings.taskView=\'table\';save();renderTasks()">표</button>')}
+ $("tvTable").classList.toggle("active",settings.taskView==="table");
+ if(settings.taskView==="table"&&typeof renderTaskTable==="function"){$("tvList").classList.remove("active");$("tvProj").classList.remove("active");
+  let tl=tasks.filter(k=>{if(tf.urgent)return k.status!=="완료"&&k.due&&daysUntil(k.due)<=(Number(settings.urgentDays)||7);if(tf.project==="")if(k.projectId||k.plantId)return false;if(tf.project==="om"&&!k.plantId)return false;if(tf.project!=="all"&&tf.project!==""&&tf.project!=="om"&&k.projectId!==tf.project)return false;if(tf.status!=="all"&&k.status!==tf.status)return false;return true});
+  tl.sort((a,b)=>{const ad=a.status==="완료"?1:0,bd=b.status==="완료"?1:0;if(ad!==bd)return ad-bd;if(tSort==="priority")return priorityRank(a.priority)-priorityRank(b.priority)||(a.due||"9999").localeCompare(b.due||"9999");if(tSort==="due")return(a.due||"9999").localeCompare(b.due||"9999");if(tSort==="awareness")return(a.awarenessDate||"9999").localeCompare(b.awarenessDate||"9999");return(b.updatedAt||"").localeCompare(a.updatedAt||"")});
+  renderTaskTable(tl);return}
  $("tvProj").classList.toggle("active",settings.taskView==="proj");if(settings.taskView!=="proj")return;$("tvList").classList.remove("active");
  const list=tasks.filter(k=>{if(tf.urgent)return k.status!=="완료"&&k.due&&daysUntil(k.due)<=(Number(settings.urgentDays)||7);if(tf.status!=="all"&&k.status!==tf.status)return false;return true});renderTasksByProject(list)};
 // ---------- 현장 카드: 진행 Task 표시 ----------
@@ -11437,5 +11443,5 @@ embedCheck();load();erpInit();mergeInit();formsInit();v15Init();v17Init();v18Ini
 </script>
 <script src="/live.js"></script>
 <script src="/ui.js"></script>
-<script src="/chart.js"></script><script src="/land.js"></script><script src="/mgr.js"></script><script src="/pnl.js"></script><script src="/bsim.js"></script><script src="/gsim.js"></script><script src="/deal.js"></script><script src="/sales.js"></script><script src="/report.js"></script><script src="/admin.js"></script><script src="/input.js"></script><script src="/team.js"></script><script src="/acct.js"></script><script src="/guide.js"></script>
+<script src="/chart.js"></script><script src="/land.js"></script><script src="/mgr.js"></script><script src="/pnl.js"></script><script src="/bsim.js"></script><script src="/gsim.js"></script><script src="/deal.js"></script><script src="/sales.js"></script><script src="/report.js"></script><script src="/admin.js"></script><script src="/input.js"></script><script src="/team.js"></script><script src="/tasktbl.js"></script><script src="/acct.js"></script><script src="/guide.js"></script><script src="/ovctl.js"></script><script src="/dsite.js"></script>
 </body></html>
