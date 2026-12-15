@@ -4,7 +4,8 @@
 //  일정 메뉴는 없애고 각 팀 홈의 '2주 일정'으로 (지난 미완료 + 앞으로 14일)
 (function(){
 "use strict";
-const E=v=>{v=Number(v)||0;const a=Math.abs(v);return a>=1e8?(v/1e8).toFixed(1)+"억":a>=1e4?Math.round(v/1e4).toLocaleString("ko-KR")+"만":v.toLocaleString("ko-KR")};
+// 12/15: 표에서 만·억이 섞이지 않게 1백만 원 이상은 억 단위
+const E=v=>{v=Number(v)||0;const a=Math.abs(v);return a>=1e8?(v/1e8).toFixed(1)+"억":a>=1e6?(v/1e8).toFixed(2)+"억":a>=1e4?Math.round(v/1e4).toLocaleString("ko-KR")+"만":v.toLocaleString("ko-KR")};
 const T=()=>todayStr();const dd=d=>Math.round((new Date(d+"T00:00:00")-new Date(T()+"T00:00:00"))/864e5);
 const MD=d=>d?d.slice(5).replace("-","."):"";
 const mine=k=>projects.filter(p=>!isClosed(p)&&window.team117Of&&team117Of(p)===k);
@@ -29,10 +30,10 @@ function table(k,ps){const f=F[k],sc=new Set(sched(ps).filter(e=>e.x<=14).map(e=
   .sort((a,b)=>delays(b).length-delays(a).length||String((nextMs(a)||{}).planDate||"9").localeCompare(String((nextMs(b)||{}).planDate||"9")));
  const seg=(v,l)=>`<button class="${f.f===v?"active":""}" onclick="tm117F('${k}','f','${v}')">${l}</button>`;
  return`<div class="sl117-sec"><div class="sl117-sh"><b>${k==="sup"?"착공 전 현장":"착공 이후 현장"} ${rows.length}곳${f.st?` · ${esc(stageName(f.st))}`:""}</b><span class="view-seg">${seg("all","전체")}${seg("late","지연")}${seg("soon","2주 안 일정")}</span><span class="hint">누르면 현장 개요</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="sl117Proj('${k}')">현장 목록</button></div>
- ${rows.length?`<div class="sl117-tw"><table class="sl117-t"><thead><tr><th>현장</th><th>단계</th><th class="num">계약금액</th><th>마일스톤</th>${k==="pm"?"<th>수금</th>":"<th>Deal Sheet</th>"}<th>다음 일정</th><th>지연</th><th>담당</th></tr></thead><tbody>
+ ${rows.length?`<div class="sl117-tw"><table class="sl117-t"><thead><tr><th>현장</th><th>단계</th><th class="num">계약금액</th><th title="완료한 마일스톤 수 / 전체">마일스톤 (완료/전체)</th>${k==="pm"?"<th>수금</th>":"<th>Deal Sheet</th>"}<th>다음 일정</th><th>지연</th><th>담당</th></tr></thead><tbody>
  ${rows.map(p=>{const pg=progress(p),dl=delays(p).length,amt=Number(p.amount)||0,pd=paid(p),pr=amt?Math.min(100,Math.round(pd/(amt*1.1)*100)):0;let pc=0;try{pc=ds117Pct(p)}catch(e){}
   return`<tr onclick="openDetail('${p.id}','overview')"><td><b>${esc(p.name)}</b><div class="hint">${esc(p.client||"")}${p.sales117&&k==="sup"&&window.ap117Ever&&ap117Ever(p)?' · <span class="tm117-tg n">영업 인수</span>':""}</div></td><td>${step(k,p)}</td><td class="num">${amt?E(amt):"—"}</td>
-  <td><div class="tm117-mb"><div class="tm117-bar"><i style="width:${pg}%"></i></div><span>${pg}%</span></div></td>
+  <td title="마일스톤 완료 개수 (진행률·공정률과 다른 숫자)"><div class="tm117-mb"><div class="tm117-bar"><i style="width:${pg}%"></i></div><span>${(()=>{const l=milestones.filter(m=>m.projectId===p.id&&!m.siteId&&m.status!=="해당없음");return l.filter(m=>m.status==="완료").length+"/"+l.length})()}</span></div></td>
   <td>${k==="pm"?`<div class="tm117-mb"><div class="tm117-bar pay"><i style="width:${pr}%"></i></div><span>${pr}%</span></div>`:`<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();openDetail('${p.id}','deal')">${pc}%</button>`}</td>
   <td>${nxt(p)}</td><td>${dl?`<span class="tm117-tg r">${dl}건</span>`:'<span class="hint">—</span>'}</td><td>${esc(p.owner||"")}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="sl117-empty">조건에 맞는 현장 없음</div>`}</div>`}
 function flow(k,ps){const L=SST[k],f=F[k];return`<div class="tm117-fl">${L.map(s=>{const l=ps.filter(p=>p.stage===s[0]),a=l.reduce((t,p)=>t+(Number(p.amount)||0),0),dl=l.filter(p=>delays(p).length).length;
@@ -125,6 +126,6 @@ const _sv=saveTask;saveTask=function(){const b=new Set(tasks.map(t=>t.id)),d=cur
 // 3) 사이드바 숫자: 실무자 화면이면 그 팀 현장·Task 만 셈
 const _nb=renderNavBadges;renderNavBadges=function(){const r=_nb.apply(this,arguments);try{const tm=window.mgrTeamNow&&mgrTeamNow();if(!["sales","support","pm"].includes(tm))return r;
  const ps=activeProjects().filter(p=>projDept(p.id)===tm);let dl=0;ps.forEach(p=>dl+=delays(p).length);
- const e=$("nbProj");if(e){e.textContent=dl?String(dl):"";e.style.display=dl?"":"none";e.className="bd"+(dl?" red":"");const b=e.closest(".sb-item");if(b){if(dl)b.dataset.tt="지연된 마일스톤·수금 "+dl+"건";else delete b.dataset.tt}}
+ const e=$("nbProj");if(e){e.textContent=dl?String(dl):"";e.style.display=dl?"":"none";e.className="bd"+(dl?" red":"");e.title=dl?"지연된 마일스톤·수금 "+dl+"건 (현장 수 아님)":"";const b=e.closest(".sb-item");if(b){if(dl)b.dataset.tt="지연된 마일스톤·수금 "+dl+"건";else delete b.dataset.tt}}
  const t=$("nbTask");if(t){const n=tasks.filter(k=>tkDept25(k)===tm&&taskLate(k)).length;t.textContent=n?String(n):"";t.style.display=n?"":"none"}}catch(e){}return r};
 })();

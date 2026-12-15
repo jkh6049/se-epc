@@ -148,6 +148,11 @@ window.ds117Html=html;window.ds117Checks=checks;window.ds117Pl=pl;window.ds117Pc
 // ---- 현장 상세 'deal' 탭 = Deal Sheet (탭 이름도 Deal Sheet)
 const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&detailTab==="deal"){c.innerHTML=html(p);c.querySelectorAll(".ta64").forEach(ta64)}if(p&&c&&detailTab==="overview")tidy(p,c)}catch(e){console.error("[deal117]",e)}return r};
 
+// 12/15: 개요 위 이익률 = 실행예산이 있으면 계약 − 실행예산 (01 칸·대표 홈 계획 마진과 같은 값) · 없으면 Deal Sheet 매입 합계가 다 채워졌을 때만
+function mg117(p,c0){let B=0;try{B=typeof budgetTotal==="function"?budgetTotal(p):0}catch(e){}const C=Number(p.amount)||0;
+ if(B&&C){const r=(C-B)/C*100;return`<div class="ov117-i" title="계약 − 실행예산 · 01 칸·대표 홈 계획 마진과 같은 값"><span>계획 마진</span><b class="${r<0?"neg":""}">${r.toFixed(1)}%</b></div>`}
+ const full=c0.sl.length&&c0.sl.every(x=>Number(x.amount)>0);
+ return`<div class="ov117-i" title="${full?"Deal Sheet 원청 − 매입 − 기타 직접비":"실행예산 없음 · Deal Sheet 매입 금액이 다 입력되면 표시"}"><span>예상 이익률</span><b class="${full&&c0.pf<0?"neg":""}">${full&&c0.sell?c0.rate.toFixed(1)+"%":"—"}</b></div>`}
 // ---- 개요 탭 정리 (12/11): 한눈 요약 줄 → KPI → 현황 한 줄 → 경고(2건 + 접기) → Task(3건 + 접기) → 상세 정보
 const OPEN={};
 function tidy(p,c){const kids=[...c.children],find=fn=>kids.find(fn),txt=x=>(x.textContent||"").trim();
@@ -158,7 +163,7 @@ function tidy(p,c){const kids=[...c.children],find=fn=>kids.find(fn),txt=x=>(x.t
  const sum=document.createElement("div");sum.className="ov117";
  sum.innerHTML=`<div class="ov117-i"><span>원청</span><b>${esc(p.client||"—")}</b></div><div class="ov117-i"><span>계약금액</span><b>${c0.sell?E(c0.sell):"—"}</b></div>
   <div class="ov117-i"><span>계약 → 준공</span><b>${fmtD(p.contractDate)} → ${fmtD(p.deadline)}</b></div><div class="ov117-i"><span>단계</span><b>${esc(stageName(p.stage)||"—")}</b></div>
-  <div class="ov117-i"><span>예상 이익률</span><b class="${c0.pf<0?"neg":""}">${c0.sell&&c0.buy?c0.rate.toFixed(1)+"%":"—"}</b></div><div class="ov117-i"><span>사업관리 담당</span><b>${esc(p.owner||"—")}</b></div>
+  ${mg117(p,c0)}<div class="ov117-i"><span>사업관리 담당</span><b>${esc(p.owner||"—")}</b></div>
   <button class="ov117-ds" onclick="openDetail('${p.id}','deal')" title="Deal Sheet 열기"><span>Deal Sheet</span><b>${pc}%</b><em>입력 체크 ${okN}/${ck.length}</em><div class="ds117-bar"><i style="width:${pc}%"></i></div></button>`;
  const fold=(box,items,n,key,label)=>{if(!box||items.length<=n)return;const more=items.slice(n),open=!!OPEN[key];more.forEach(x=>x.style.display=open?"":"none");
   const b=document.createElement("button");b.className="ov117-more";b.textContent=open?"접기":`${label} ${more.length}건 더 보기`;

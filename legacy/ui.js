@@ -521,6 +521,8 @@ ${SK} #tab-home.home115{--bl:24px;--br:24px}
 ${SK} #tab-home.home115 #h57{display:block}
 .bd115{margin-left:calc(-1*var(--bl));margin-right:calc(-1*var(--br));padding:56px var(--br) 60px var(--bl);background:var(--bg-elev)}
 .bd115.g{background:var(--bg)}
+/* 12/15: 같은 배경 띠가 이어지면 위 여백을 없애 빈 공간(약 120px) 제거 */
+.bd115:not(.g)+.bd115:not(.g),.bd115.g+.bd115.g{padding-top:0}
 .bd115>.in{max-width:none;margin:0}
 .bh115{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .bh115 h3{margin:0;font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.2;color:var(--text)}
@@ -703,7 +705,7 @@ function upcoming(){const L=[];try{projects.filter(p=>!isClosed(p)).forEach(p=>m
  L.sort((a,b)=>(a.d<0)-(b.d<0)||a.d-b.d);return L}
 function tl(){const L=upcoming(),f=L.filter(x=>x.d>=0).slice(0,6),late=L.filter(x=>x.d<0);
  const li=x=>{const bg=x.d<0?`<span class="bg bg115 r">${-x.d}일 지남</span>`:x.d===0?'<span class="bg bg115 r">오늘</span>':x.d<=3?`<span class="bg bg115 a">D-${x.d}</span>`:`<span class="bg bg115">D-${x.d}</span>`;
-  return`<li class="${x.d<0?"past":""}" onclick="openDetail('${x.p.id}')"><div><div class="d">${md(x.m.planDate)}</div>${bg}</div><div><div class="t">${esc(x.m.name)}</div><div class="s">${esc(pname(x.p))}</div></div></li>`};
+  return`<li class="${x.d<0?"past":""}" onclick="openDetail('${x.p.id}')"><div><div class="d">${md(x.m.planDate)}</div>${bg}</div><div><div class="t">${esc(x.m.name)}</div><div class="s">${esc(pname(x.p))}${(()=>{const st=x.m.siteId&&typeof siteById==="function"&&siteById(x.m.siteId);return st?" › "+esc(st.name):""})()}</div></div></li>`};
  const rows=f.concat(late.slice(0,Math.max(0,6-f.length)));
  return`<div class="bh115"><h3>다가오는 일정</h3><span class="more" onclick="switchTab('calendar')">일정 전체 보기 ${I.chev}</span></div>${rows.length?`<ul class="tl115">${rows.map(li).join("")}</ul>`:'<div class="tl115-e">3주 안에 예정된 마일스톤이 없습니다.</div>'}`}
 function bleed(t){const m=document.querySelector(".main");if(!m)return;const a=t.getBoundingClientRect(),b=m.getBoundingClientRect();if(!a.height||!a.width)return;// 숨겨진 순간에 재면 0 → 위쪽 띠가 생김 (12/10)

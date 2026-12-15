@@ -37,7 +37,7 @@
 .oc14-sum{display:flex;gap:8px;flex-wrap:wrap}
 .oc14-sum span{border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:12.5px;color:var(--text-dim);background:var(--bg)}
 .oc14-sum b{color:var(--text);font-variant-numeric:tabular-nums}.oc14-sum b.neg{color:var(--danger)}.oc14-sum b.pos{color:var(--success)}
-.oc14-pipe{display:grid;align-items:stretch;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:8px;overflow-x:auto;padding-bottom:4px}
+.oc14-pipe{display:grid;align-items:stretch;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}
 .oc14-m{border:1px solid var(--border);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;background:var(--bg-elev);min-height:118px}
 .oc14-m.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 4%,var(--bg-elev))}
 .oc14-m .mh{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
@@ -198,7 +198,7 @@
   function c06(p) {
     const G = msOf(p.id).filter((m) => m.status !== "해당없음" && (["permit", "plan", "inspect", "handover"].includes(m.stage) || /인허가|허가|계통|한전|PPA|공사계획|사용전|준공|COD|상업운전/.test(m.name)));
     const done = G.filter((m) => m.status === "완료").length;
-    const body = G.length ? `<div class="oc14-g" style="max-height:420px;overflow:auto">${G.map((m, i) => `<div class="oc14-gr" onclick="switchDetail('ms')" title="마일스톤 탭에서 수정"><span class="no">G${i + 1}</span><span class="tx"><b>${esc(m.name)}</b><span>${m.doneDate ? "완료 " + m.doneDate : "계획 " + (m.planDate || "-")}${m.owner ? " · " + esc(m.owner) : ""}</span></span>${msBadge(m)}</div>`).join("")}</div>` : `<div class="oc14-empty">인허가·계통·준공 마일스톤 없음</div>`;
+    const body = G.length ? `<div class="oc14-g">${G.map((m, i) => `<div class="oc14-gr" onclick="switchDetail('ms')" title="마일스톤 탭에서 수정"><span class="no">G${i + 1}</span><span class="tx"><b>${esc(m.name)}</b><span>${m.doneDate ? "완료 " + m.doneDate : "계획 " + (m.planDate || "-")}${m.owner ? " · " + esc(m.owner) : ""}</span></span>${msBadge(m)}</div>`).join("")}</div>` : `<div class="oc14-empty">인허가·계통·준공 마일스톤 없음</div>`;
     return card("06", "인허가 · 계통 · 준공 관문", "#0891b2", G.length ? `완료 ${done}/${G.length}` : "", body);
   }
   // ---- 07 리스크·경고
@@ -209,7 +209,7 @@
     const body = (rk.length ? rk.map((r) => `<div class="oc14-it" style="cursor:pointer" onclick="openDetail('${p.id}','deal')"><div class="t"><b>${esc(r.item || "-")}</b><span class="oc14-st ${r.st === "대응 중" ? "ing" : "wait"}">${esc(r.st || "확인 필요")}</span></div>${r.r || r.m ? `<div class="s">${r.r ? "→ " + esc(r.r) : esc(r.m)}</div>` : ""}</div>`).join("") : "")
       + (W.length ? W.map((w, i) => `<div class="oc14-it" style="cursor:pointer" onclick="goWarn('${p.id}',${i})" title="${esc(w.why || "")}${w.fix ? "&#10;해결: " + esc(w.fix) : ""}"><div class="t"><b>${esc(w.t)}</b><span class="oc14-st ${w.cat === "delay" || w.cat === "bill" ? "late" : w.cat === "cost" ? "wait" : ""}">${WC[w.cat] || "경고"}</span></div>${w.fix ? `<div class="s">→ ${esc(w.fix)}</div>` : ""}</div>`).join("") : "")
       || `<div class="oc14-empty">미해소 리스크·경고 없음</div>`;
-    return card("07", "리스크 · 경고", "var(--danger)", [rk.length ? "리스크 " + rk.length : "", W.length ? "경고 " + W.length : ""].filter(Boolean).join(" · "), `<div class="oc14-g" style="max-height:420px;overflow:auto">${body}</div>`);
+    return card("07", "리스크 · 경고", "var(--danger)", [rk.length ? "리스크 " + rk.length : "", W.length ? "경고 " + W.length : ""].filter(Boolean).join(" · "), `<div class="oc14-g">${body}</div>`);
   }
 
   function build(p) {
@@ -237,6 +237,8 @@
         if (x.classList.contains("two") && x.querySelector(".kv")) x.style.display = "none";
         else if (x.classList.contains("hl-box") && /^분야별 용역사/.test(txt(x))) x.style.display = "none";
         else if (x.classList.contains("panel") && x.querySelector(".wi")) x.style.display = "none";
+        // 12/15: 공정·원가율·CPI·펀치·서류 타일은 원가 탭에 같은 칸이 있고 01·04·05와 겹쳐 개요에서는 숨김
+        else if (x.classList.contains("rp-kpi")) x.style.display = "none";
       });
     } catch (e) { console.error(e); }
     return r;

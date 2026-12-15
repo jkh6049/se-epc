@@ -125,7 +125,7 @@ function flowify(o){const S=o.series||[],n=(o.labels||S[0].values).length,out=[]
  (o.lines||[]).forEach(l=>{if(l.tick&&!/scT/.test(l.color||"")){ln.push({label:l.label,color:l.color,values:l.values})}else if(l.tick)out.push({label:l.label,color:l.color,fo:.16,sw:2.4,values:l.values.map(v=>v==null?null:+v)});else ln.push(l)});
  S.forEach(x=>{const v=x.values.map(v=>v==null?null:+v),fo=x.fo||(multi?.34:.55);
   if(x.est&&v.some((_,i)=>x.est(i))){const e=i=>!!x.est(i);out.push({label:x.label,color:x.color,negColor:x.negColor,fo,sw:3,values:v.map((y,i)=>e(i)?null:y)});
-   out.push({label:x.estLabel||(multi?x.label+" 예상":"예상"),color:x.color,dash:1,fo:.12,sw:2.4,values:v.map((y,i)=>y!=null&&(e(i)||(i+1<n&&e(i+1)))?y:null)})}
+   {const ev=v.map((y,i)=>y!=null&&(e(i)||(i+1<n&&e(i+1)))?y:null);if(ev.some((y,i)=>y!=null&&e(i)))out.push({label:x.estLabel||(multi?x.label+" 예상":"예상"),color:x.color,dash:1,fo:.12,sw:2.4,values:ev})}}
   else out.push({label:x.label,color:x.color,negColor:x.negColor,fo,sw:3,values:v})});
  return Object.assign({},o,{series:out,lines:ln,flowed:1})}
 window.SC116={card,still,area:o=>put("area",o),line:o=>put("area",Object.assign({line:1},o)),bar:o=>flowable(o)?put("area",flowify(o)):put("bar",o),hbar:o=>put("hbar",o),donut:o=>put("donut",o),legend,nf,refresh:hydrate};

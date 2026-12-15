@@ -23,7 +23,16 @@ window.__g={
  to:async(sel,dy=-76)=>{const e=typeof sel==='string'?document.querySelector(sel):sel;if(e){e.scrollIntoView();window.scrollBy(0,dy)}await __g.sleep(300);return !!e},
  sec:async(t,dy=-76)=>{const e=[...document.querySelectorAll('h2,h3,b,.sl117-sh b,.tm117-sh b')].find(x=>x.offsetParent&&x.textContent.trim().startsWith(t));return __g.to(e,dy)},
  p:re=>projects.find(x=>re.test(x.name)),
- tab:async t=>{switchTab(t);await __g.sleep(900);window.scrollTo(0,0);await __g.sleep(200)}
+ tab:async t=>{switchTab(t);await __g.sleep(900);window.scrollTo(0,0);await __g.sleep(200)},
+ /* 표시(번호 상자) 자리 찾기: q = CSS 선택자(#·.·[ 로 시작) 또는 보이는 글자(그 글자로 시작하는 가장 작은 요소) · up = 몇 단계 위 상자로 */
+ find:(q,up,any)=>{const W=innerWidth,H=innerHeight,inV=e=>{const r=e.getBoundingClientRect();if(any)return r.width>4&&r.height>4;return r.width>4&&r.height>4&&r.bottom>2&&r.top<H-2&&r.right>2&&r.left<W-2&&getComputedStyle(e).visibility!=='hidden'};
+  let e=null;if(/^[#.\[]/.test(q)){e=[...document.querySelectorAll(q)].find(inV)||null}
+  else{const norm=x=>x.replace(/\\s+/g,' ').trim();let best=null,ba=1e12;const top=document.querySelector('.g8')||document.body;
+   for(const x of top.querySelectorAll('h1,h2,h3,h4,h5,b,strong,span,div,button,a,th,td,label,p,em,i,li,summary,figcaption')){if(!x.offsetParent&&getComputedStyle(x).position!=='fixed')continue;const t=norm(x.textContent||'');if(!t.startsWith(q)||t.length>q.length+60)continue;if(!inV(x))continue;const r=x.getBoundingClientRect(),ar=r.width*r.height+(t.length-q.length)*200;if(ar<ba){ba=ar;best=x}}e=best}
+  for(let i=0;e&&i<(up||0);i++)e=e.parentElement||e;return e},
+ marks:L=>{const W=innerWidth,H=innerHeight,out=[],miss=[];for(const [q,label,up] of L){const e=__g.find(q,up);if(!e){miss.push(q);continue}const r=e.getBoundingClientRect(),x0=Math.max(4,r.left-5),y0=Math.max(4,r.top-5),x1=Math.min(W-4,r.right+5),y1=Math.min(H-4,r.bottom+5);
+   out.push([+(x0/W*100).toFixed(2),+(y0/H*100).toFixed(2),+((x1-x0)/W*100).toFixed(2),+((y1-y0)/H*100).toFixed(2),label])}return{out,miss}},
+ texts:()=>{const H=innerHeight,s=new Set();for(const x of document.querySelectorAll('h1,h2,h3,h4,b,th,button,.l,.k')){if(!x.offsetParent)continue;const r=x.getBoundingClientRect();if(r.bottom<0||r.top>H||r.width<4)continue;const t=(x.textContent||'').replace(/\\s+/g,' ').trim();if(t&&t.length<34)s.add(t)}return[...s].slice(0,90)}
 };`;
 
 // 캡처 목록: f = 파일 이름 · who = 계정 · card = 들어갈 카드 · go = 화면에서 할 일 · url = 그 주소로 바로
@@ -60,14 +69,24 @@ const SHOTS = [
   { f: "pm_2", who: "user3", card: "pm", go: `await __g.sec('착공 이후 현장')` },
   { f: "pm_3", who: "user3", card: "pm", go: `await __g.sec('수금 현황')` },
   { f: "pm_4", who: "user3", card: "pm", go: `await __g.tab('projects')` },
-  { f: "pm_5", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(900);window.scrollTo(0,0)` },
+  { f: "pm_5", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(1100);window.scrollTo(0,0)` },
+  { f: "pm_11", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(1100);await __g.to(__g.find('01기본정보',0,1),-96)` },
+  { f: "pm_12", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(1100);await __g.to(__g.find('04공정',0,1),-96)` },
+  { f: "pm_13", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(1100);await __g.to(__g.find('05원가 구성',0,1),-96)` },
+  { f: "pm_15", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id,'pay');await __g.sleep(1100);window.scrollTo(0,0)` },
+  { f: "pm_16", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id,'cost');await __g.sleep(1100);window.scrollTo(0,0)` },
+  { f: "pm_17", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id,'ms');await __g.sleep(1100);window.scrollTo(0,0)` },
+  { f: "pm_18", who: "user3", card: "pm", go: `openDetail(__g.p(/세종/).id,'deal');await __g.sleep(1300);await __g.to('.dss-bar',-150)` },
+  { f: "pm_19", who: "user3", card: "pm", go: `const p=__g.p(/세종/);openDetail(p.id,'deal');await __g.sleep(1000);dsSite(p.id,sitesOf(p.id)[0].id);await __g.sleep(900);await __g.to('.dss-bar',-150)` },
+  { f: "pm_20", who: "user3", card: "pm", go: `openDetail(__g.p(/세종/).id,'sites');await __g.sleep(1100);window.scrollTo(0,0)` },
   { f: "pm_6", who: "user3", card: "pm", go: `await __g.tab('billing')` },
   { f: "pm_7", who: "user3", card: "pm", go: `await __g.tab('gantt')` },
   { f: "pm_8", who: "user3", card: "pm", go: `await __g.tab('perf')` },
   { f: "pm_9", who: "user3", card: "pm", go: `await __g.tab('erp:weekly');await __g.sleep(2500)` },
   { f: "pm_10", who: "user3", card: "pm", go: `await __g.tab('rptx')` },
   // ── 공통 업무
-  { f: "work_1", who: "user3", card: "pm", go: `await __g.tab('tasks')` },
+  { f: "work_1", who: "user3", card: "pm", go: `settings.taskView='site';await __g.tab('tasks')` },
+  { f: "work_6", who: "user3", card: "pm", go: `await __g.tab('tasks');await __g.click('표');await __g.sleep(500);window.scrollTo(0,0)` },
   { f: "work_2", who: "user3", card: "pm", go: `await __g.tab('progress')` },
   { f: "work_3", who: "user3", card: "pm", go: `TL63.tab='all';await __g.tab('progress')` },
   { f: "work_4", who: "user3", card: "pm", go: `await __g.tab('ap117');await __g.sec('결재 이력')` },
@@ -79,9 +98,55 @@ const SHOTS = [
   { f: "ex_2", who: "admin2", card: "exec", go: `await __g.to('#ex117')` },
   { f: "ex_3", who: "admin2", card: "exec", go: `await __g.sec('현장 지도')` },
   { f: "ex_4", who: "admin2", card: "exec", go: `await __g.sec('현장별 현황')` },
+  { f: "ex_7", who: "admin2", card: "exec", go: `await __g.to('#tr116',-90)` },
+  { f: "ex_8", who: "admin2", card: "exec", go: `openDetail(__g.p(/반도/).id);await __g.sleep(1100);window.scrollTo(0,0)` },
   { f: "ex_5", who: "admin2", card: "exec", go: `await __g.tab('ap117')` },
   { f: "ex_6", who: "admin2", card: "exec", go: `ap117Open(__g.p(/통영/).id);await __g.sleep(600)` },
 ];
+
+// 번호 표시: 캡처 파일 → [찾을 곳(CSS 선택자 또는 보이는 글자), 설명, 몇 단계 위 상자]  (가이드 왼쪽 '따라 하기'에 같은 번호로 나옴)
+const M = {
+  start_1: [["대표 · 임원진", "대표·임원진 — 사업부 숫자와 승인", 1], ["실무자", "실무자 — 내 팀을 골라 들어감", 1], ["사용자 가이드", "지금 보고 있는 가이드", 1]],
+  start_5: [["비밀번호 변경", "첫 화면 · 비밀번호 변경 · 로그아웃", 1]],
+  ui_1: [["+ 만들기", "새로 만들기"], ["⇧ 업로드", "엑셀 올리기"], ["? 도움말", "이 화면 설명"], ["단계별 현장", "단계별 현장 수 — 누르면 아래 표가 걸러짐", 2]],
+  sales_1: [["+ 영업 기회 등록", "새 영업 기회 등록"], ["계약 승인 대기", "수주 후 승인을 기다리는 현장", 2], ["진행 중 기회", "진행 중 기회 표"]],
+  sales_2: [[".sl117-st", "단계 막대 — 눌러서 단계 이동"], ["다음 마감", "마감이 지나면 빨간색"]],
+  sales_5: [["프로젝트 개요", "왼쪽 6개 구역을 차례로", 2], ["손익 요약", "입력하는 대로 계산되는 손익", 2], ["입력 체크", "필수 칸 중 빠진 칸", 1]],
+  sales_7: [["결재 라인", "결재 라인 (기안 → 승인)", 2], ["승인 요청 올리기", "올리면 결재자 화면에 표시"]],
+  sales_8: [["개요서 보기·출력", "그 시점 개요서 확인"], ["새 승인 요청", "고친 뒤 다시 요청"]],
+  sup_1: [["단계별 현장", "인수 → 설계 → 인허가 → 공사계획신고", 2], ["착공 전 현장", "착공 전 현장 표"]],
+  sup_2: [["마일스톤 (완료/전체)", "완료한 마일스톤 수"], ["Deal Sheet", "Deal Sheet 완성도"]],
+  sup_3: [["영업에서 넘어온 현장", "인수할 현장", 2], ["인허가 진행", "다가오는 인허가 일정", 2]],
+  pm_1: [["단계별 현장", "착공 → 조달 → 시공 → 사용전검사 → 준공·인계", 2], ["착공 이후 현장", "현장 표 — 행을 누르면 현장 개요"], ["2주 일정", "지난 일정과 2주 안 일정"]],
+  pm_2: [["마일스톤 (완료/전체)", "완료 개수 (진행률과 다른 숫자)"], ["2주 안 일정", "지연 · 2주 안 일정만 보기", 1]],
+  pm_3: [["수금 현황", "현장별 수금률과 다음 회차", 2]],
+  pm_4: [["단계 보드", "보기 전환: 카드 · 표 · 단계 보드", 1], ["전체 현장 보기", "내 팀 현장만 보임 — 전체로 전환"], ["마일스톤 ", "마일스톤 완료 개수와 진행률(회계)", 1]],
+  pm_5: [[".stp15", "진행 단계 — 현재 단계가 깜박임"], [".gap15", "미작성 항목 — 누르면 입력하는 곳으로"], ["엑셀로 올리기", "표준 엑셀로 한 번에 등록·수정"]],
+  pm_11: [["01기본정보", "01 계약 · 실행예산 · 이익", 2], ["02주요 기자재", "02 기자재와 조달 일정", 2], ["03이해관계자", "03 원청 · 담당", 2]],
+  pm_12: [["04공정", "04 월별 공정률 · 수금 · 집행", 2]],
+  pm_13: [["05원가 구성", "05 실행예산 구성과 집행", 2], ["06인허가", "06 인허가 · 준공 관문", 2], ["07리스크", "07 지연 · 경고", 2]],
+  pm_15: [["수금 — 발주처", "발주처에서 받을 회차"], ["지급 — 협력사·기자재·용역", "협력사에 줄 회차"], ["+ 회차 추가", "월 기성 회차"]],
+  pm_16: [["실행예산 올리기", "실행예산은 ERP 엑셀로만"], ["월 결산 입력", "월 결산 직접 입력"]],
+  pm_17: [["+ 마일스톤 추가", "마일스톤 추가"], ["기본 마일스톤 불러오기", "표준 목록 불러오기"], ["준공기한에 맞춰 재배분", "준공기한 기준으로 일정 다시 나누기"]],
+  pm_18: [[".dss-bar", "메인 / 사이트 전환"], [".dss-box", "계약금액을 사이트별로 배분"]],
+  pm_19: [[".dss-bar button.on", "지금 보는 사이트"], ["입력 체크", "사이트별 입력 체크", 1]],
+  pm_20: [["+ 사이트 추가", "사이트 추가"]],
+  pm_6: [["월 기성 회차 (상신·접수)", "월 기성 회차 탭"], ["현장별 기성·수금", "현장별 청구 · 수금 · 미수"]],
+  pm_8: [[".dup15-n", "회사 전체 매출·이익은 연간 손익실적"], ["#tab-perf .pf-kpi", "계약잔액 · 미수금 · 현금 과부족"], ["현장별 진행률 vs 원가 집행률", "막대 = 진행률 · 세로선 = 원가 집행률"]],
+  work_1: [["상태 보드", "보기 전환: 현장별 · 목록 · 상태 보드 · 표", 1], ["+ 새 Task", "Task 만들기"], ["내 담당만", "내 것만 보기"]],
+  work_6: [[".tt14-seg", "구분: 시공 · A/S · O&M"], ["엑셀 다운로드", "표 그대로 엑셀로"]],
+  work_2: [["전체 흐름", "날짜별 전체 흐름"], ["최근 순", "정렬 · 카드/표 전환", 1]],
+  work_4: [["결재 의견 · 반려 사유", "의견 · 반려 사유"], ["내 요청만", "내가 올린 것만", 1]],
+  sim_1: [["보고서 (인쇄·PDF)", "제안서용 보고서"]],
+  sim_2: [["엑셀 내려받기", "갑지 · Supply list · 자금수지 엑셀"]],
+  ex_1: [[".m59-ks", "핵심 숫자 6칸"], ["#tr116 .sc-seg", "항목 전환 · 누적/월별", 1], ["주간보고", "주간보고 바로가기"]],
+  ex_7: [["원가 집행 흐름", "원가 전표 · 수금 전표 흐름", 1], ["3개월", "기간 · 묶음 단위", 2]],
+  ex_2: [["사업 흐름", "영업 → 계약 승인 → 사업지원 → 사업관리", 2], ["경영진 요청", "안건 구분", 1], ["결정 기록", "결정 내용 남기기"]],
+  ex_4: [[".m59-lg15", "표 읽는 법"], [".stp15m", "단계 — 12단계 중 현재 위치"], [".m59-sg", "상태와 그 이유", 1]],
+  ex_8: [[".stp15", "같은 12단계가 크게"], [".gap15", "비어 있는 항목"]],
+  ex_5: [["승인 요청", "대기 중인 요청"], ["결재 이력", "지난 결재"]],
+};
+for (const s of SHOTS) if (M[s.f]) s.m = M[s.f];
 
 // ---------- DevTools 연결 ----------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guide-chrome-"));
@@ -126,6 +191,7 @@ async function login(who, card) {
   // 밝은 테마로 통일 (처음 쓰는 사람 기본 화면)
   await nav("/login");
   await evalJs(`localStorage.setItem('epc-settings-v2',JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('epc-settings-v2')||'{}'),{theme:'light'})));return 1`);
+  const MF = `${OUT}/marks.json`; const MARKS = fs.existsSync(MF) ? JSON.parse(fs.readFileSync(MF, "utf8")) : {}; const missed = [], TEXTS = {};
   let who0 = "~";
   const done = [], bad = [];
   for (const s of SHOTS) {
@@ -136,6 +202,8 @@ async function login(who, card) {
       await sleep(s.url ? 900 : 3800);
       await evalJs(HELP + "return 1");
       if (s.go) { await evalJs(s.go + ";return 1"); await sleep(700); }
+      if (s.m) { const r = await evalJs(`return __g.marks(${JSON.stringify(s.m)})`); MARKS[s.f] = r.out; if (r.miss.length) missed.push(`${s.f}: ${r.miss.join(" | ")}`); } else delete MARKS[s.f];
+      if (process.env.GUIDE_TEXTS) TEXTS[s.f] = await evalJs("return __g.texts()");
       const shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 84 });
       fs.writeFileSync(`${OUT}/${s.f}.jpg`, Buffer.from(shot.data, "base64"));
       done.push(s.f); console.log("  " + s.f);
@@ -143,7 +211,10 @@ async function login(who, card) {
       break;
     } catch (e) { who0 = "~"; if (tryN) { bad.push(`${s.f}: ${e.message}`); console.log("  실패 " + s.f + " " + e.message); } } // 한 번 더 시도 (로그아웃 직후 첫 로그인이 가끔 멈춤)
   }
+  fs.writeFileSync(MF, JSON.stringify(MARKS));
+  if (process.env.GUIDE_TEXTS) fs.writeFileSync(process.env.GUIDE_TEXTS, JSON.stringify(TEXTS, null, 0));
   console.log(`찍음 ${done.length}장`);
+  if (missed.length) console.log("표시 자리 못 찾음\n" + missed.join("\n"));
   if (bad.length) console.log("실패\n" + bad.join("\n"));
   ws.close(); ch.kill();
   setTimeout(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} process.exit(0); }, 600);

@@ -29,7 +29,8 @@ window.mgrRole=function(r,t){role=r==="exec"||r==="staff"?r:null;team=role==="st
 window.mgrView=function(v){if(v==="mgr"){mgrRole("exec");return}if(v==="pick"){mgrRole(null);return}sv=v==="work"?"work":"sum";ss("epc-staffview116",sv);mgrRole("staff",team||"pm")};
 window.mgrViewNow=()=>view;window.mgrTeamNow=()=>role==="exec"?"exec":role==="staff"?team:null;
 // 왼쪽 위 로고 = 첫 화면(보기 선택)
-window.goFirst116=function(){try{if(typeof curTab==="undefined"||curTab!=="home")switchTab("home")}catch(e){}mgrRole(null)};
+// 12/15: 홈에서 현장 상세를 열어 둔 채 로고를 누르면 아무 반응이 없던 것 수정 (탭이 이미 home 이라 전환을 건너뜀 → 항상 홈으로 전환해 상세를 닫음)
+window.goFirst116=function(){try{switchTab("home")}catch(e){}try{window.scrollTo(0,0)}catch(e){}mgrRole(null)};
 // ---------- 팀별 메뉴 (12/11) ----------
 // 보이는 메뉴 = 아래 목록만 · 다른 묶음의 메뉴를 옮겨 보여줄 때는 MV117(메뉴 → 보일 묶음)
 const MENU117={pick:["home"],
@@ -93,19 +94,30 @@ function html(){const D=pp50Data(),k=D.k,W=wkNums58(),on=V57(),d=W?W.D.slice(5).
  const upH=up.slice(0,15).map(x=>`<div class="m59-u" onclick="openDetail('${x.p.id}')"><span class="m59-d">${x.m.planDate.slice(5).replace("-","/")}<em>${x.dd===0?"오늘":"D-"+x.dd}</em></span><span class="m59-un"><b>${esc(x.m.name)}</b><span>${esc(pname(x.p))}</span></span><span class="m59-tm" style="--c:${tc(teamOf48(x.p))}">${esc(x.m.bid57?"입찰":teamLabel48(teamOf48(x.p))||"")}</span></div>`).join("")+(up.length>15?`<div class="hint" style="padding:8px 0;grid-column:1/-1">외 ${up.length-15}건 · <a href="javascript:void 0" onclick="switchTab('calendar')">일정에서 보기</a></div>`:"")||'<div class="hint" style="padding:10px 0">2주 안 예정 일정 없음</div>';
  // 현장별 현황
  const ord={sales:0,support:1,pm:2};const rows=D.rows.slice().sort((a,b)=>(ord[teamOf48(a.p)]??3)-(ord[teamOf48(b.p)]??3)||b.C-a.C);
- const sig=r=>r.late||r.re||(r.margin!=null&&r.margin<0)?["r","■ 지연·위험"]:(r.ar>0||(r.paused||[]).length||(on&&phase57(r.p)==="wait"))?["a","▲ 주의"]:["g","● 정상"];
+ // 12/15 건호 결정: 지난 마일스톤 1건만 있어도 빨강이라 전부 빨강이던 기준을 3단계로
+ //  ■ 지연·위험 = 준공기한 경과 · 적자 예상 · 대표/경영진 현안(지연·위험) · 핵심 마일스톤(착공·사용전검사·준공 단계 또는 수금 조건이 걸린 것) 30일 넘게 지연
+ //  ▲ 주의 = 그 밖의 마일스톤 지연 · 미수금 · 사이트 선정 대기 · 인계 대기 / ● 정상 = 나머지
+ const why=r=>{const p=r.p,R=[],A=[];try{
+  if(p.deadline&&p.stage!=="om"&&daysUntil(p.deadline)<0)R.push("준공기한 "+(-daysUntil(p.deadline))+"일 지남");
+  if(r.margin!=null&&r.margin<0)R.push("적자 예상");
+  if(typeof issOf86==="function"&&issOf86(p).some(x=>live86(x)))R.push("현안 진행 중");
+  const key=milestones.filter(m=>m.projectId===p.id&&m.status!=="완료"&&m.status!=="해당없음"&&m.planDate&&daysUntil(m.planDate)<-30&&(["start","inspect","handover"].includes(m.stage)||payments.some(y=>y.msId===m.id)));
+  if(key.length)R.push("핵심 일정 30일↑ 지연: "+key.slice(0,2).map(m=>m.name).join(", ")+(key.length>2?" 외 "+(key.length-2)+"건":""));
+  const n=(r.late||0)+(r.re||0)-key.length;if(n>0)A.push("지난 마일스톤 "+n+"건");if(r.ar>0)A.push("미수금");if((r.paused||[]).length)A.push("사이트 선정 대기");if(on&&phase57(p)==="wait")A.push("인계 대기")}catch(e){}return{R,A}};
+ const sig=r=>{const w=why(r);return w.R.length?["r","■ 지연·위험",w.R.concat(w.A)]:w.A.length?["a","▲ 주의",w.A]:["g","● 정상",[]]};
  const tr=rows.map(r=>{const s=sig(r),pr=r.C&&!r.pre?r.rev/r.C*100:null;const team=teamOf48(r.p);
-  const seg=on?`<span class="m59-tm" style="--c:${tc(team)}">${esc(ph57L(phase57(r.p)))}</span><div class="hint">${esc(stageName(r.p.stage))}</div>`:`<span class="m59-tm" style="--c:${tc(team)}">${esc(stageName(r.p.stage))}</span>`;
-  return`<tr onclick="openDetail('${r.p.id}')"><td><b>${esc(r.name)}</b><div class="hint">${esc(r.client||"-")}</div></td><td>${seg}</td><td class="n">${r.C?E(r.C):"-"}${r.pre&&r.C?'<div class="hint">추정</div>':""}</td><td>${pr==null?'<span class="hint">-</span>':`<div class="m59-bar" title="누적 진행매출 ${E(r.rev)} ÷ 계약 ${E(r.C)}"><i style="width:${Math.min(100,Math.max(0,pr))}%"></i></div><div class="m59-bt"><b>${pr.toFixed(0)}%</b><span>${E(r.rev)}</span></div>`}</td><td class="n ${r.margin!=null&&r.margin<0?"c-r":""}">${r.margin==null?'<span class="hint">-</span>':r.margin.toFixed(1)+"%"}</td><td class="n ${r.ar>0?"c-a":""}">${r.ar>0?E(r.ar):'<span class="hint">-</span>'}</td><td>${r.next?`${esc(r.next)}<div class="hint">${esc(r.nextD||"")}${r.nextD?" ("+dLabel(r.nextD)+")":""}</div>`:'<span class="hint">-</span>'}</td><td><span class="m59-sg c-${s[0]}">${s[1]}</span></td></tr>`}).join("");
+  const seg=on?`<span class="m59-tm" style="--c:${tc(team)}">${esc(ph57L(phase57(r.p)))}</span><div class="hint">${esc(stageName(r.p.stage))}</div>`:(window.stp15?stp15.mini(r.p):`<span class="m59-tm" style="--c:${tc(team)}">${esc(stageName(r.p.stage))}</span>`);
+  return`<tr onclick="openDetail('${r.p.id}')"><td><b>${esc(r.name)}</b><div class="hint">${esc(r.client||"-")}</div></td><td>${seg}</td><td class="n">${r.C?E(r.C):"-"}${r.pre&&r.C?'<div class="hint">추정</div>':""}</td><td>${pr==null?'<span class="hint">-</span>':`<div class="m59-bar" title="누적 진행매출 ${E(r.rev)} ÷ 계약 ${E(r.C)}"><i style="width:${Math.min(100,Math.max(0,pr))}%"></i></div><div class="m59-bt"><b>${pr.toFixed(0)}%</b><span>${E(r.rev)}</span></div>`}</td><td class="n ${r.margin!=null&&r.margin<0?"c-r":""}">${r.margin==null?'<span class="hint">-</span>':r.margin.toFixed(1)+"%"}</td><td class="n ${r.ar>0?"c-a":""}">${r.ar>0?E(r.ar):'<span class="hint">-</span>'}</td><td>${r.next?`${esc(r.next)}<div class="hint">${esc(r.nextD||"")}${r.nextD?" ("+dLabel(r.nextD)+")":""}</div>`:'<span class="hint">-</span>'}</td><td><span class="m59-sg c-${s[0]}" title="${esc(s[2].join("\n"))}">${s[1]}</span>${s[2].length?`<div class="hint m59-why">${esc(s[2][0])}${s[2].length>1?` 외 ${s[2].length-1}`:""}</div>`:""}</td></tr>`}).join("");
  const act=D.rows.filter(r=>!r.pre),sC=act.reduce((s,r)=>s+r.C,0),sR=act.reduce((s,r)=>s+(r.rev||0),0),sA=act.reduce((s,r)=>s+(r.ar||0),0);
  const nS=rows.reduce((o,r)=>{o[sig(r)[0]]++;return o},{r:0,a:0,g:0});
  return`<div class="m59 b">
  <div class="m59-top"><div><b>사업부 현황</b><span class="m59-asof">금액 기준일 ${d||"-"} ${q(`오늘 ${todayStr()} · 금액은 주간보고 실적관리와 같은 값 (기준일 ${W?W.D:"-"}) · 칸·행을 누르면 해당 화면`)}</span></div><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-secondary" onclick="switchTab('pipe')">사업부 파이프라인</button><button class="btn btn-sm btn-secondary" onclick="switchTab('erp:weekly')">주간보고</button></span></div>
  <div class="m59-ks">${kpis.join("")}</div>
  <div class="panel m59-p"><div class="m59-h"><b>사업 흐름</b>${q("영업 → 사업지원 → 사업관리 · 건수 / 금액 (계약금액, 계약 전은 추정가) · 칸을 누르면 그 구간 현장 목록")}</div>${flow()}</div>
- <div class="panel m59-p" style="padding:0;overflow:hidden"><div class="m59-h" style="padding:14px 16px 10px"><b>현장별 현황</b>${q(`${rows.length}곳 · ● 정상 ${nS.g} · ▲ 주의 ${nS.a} · ■ 지연·위험 ${nS.r}\n진행률 = 누적 진행매출 ÷ 계약 (주간보고와 같은 값)\n■ 지연·위험 = 지연 마일스톤·적자 예상 / ▲ 주의 = 미수·사이트 선정 대기·인계 대기`)}<span class="m59-cnt"><i class="c-g">● ${nS.g}</i><i class="c-a">▲ ${nS.a}</i><i class="c-r">■ ${nS.r}</i></span></div>
+ <div class="panel m59-p" style="padding:0;overflow:hidden"><div class="m59-h" style="padding:14px 16px 10px"><b>현장별 현황</b>${q(`${rows.length}곳 · ● 정상 ${nS.g} · ▲ 주의 ${nS.a} · ■ 지연·위험 ${nS.r}\n진행률 = 누적 진행매출 ÷ 계약 (주간보고와 같은 값)\n■ 지연·위험 = 준공기한 경과·적자 예상·현안·핵심 마일스톤(착공·사용전검사·준공·수금 조건) 30일 넘게 지연 / ▲ 주의 = 그 밖의 마일스톤 지연·미수·사이트 선정 대기·인계 대기`)}<span class="m59-cnt"><i class="c-g">● ${nS.g}</i><i class="c-a">▲ ${nS.a}</i><i class="c-r">■ ${nS.r}</i></span></div>
+ <div class="m59-lg15"><span><b>단계</b> 전체 12단계 중 현재 위치 (깜박이는 점)</span><span><b>진행률(회계)</b> 누적 진행매출 ÷ 계약금액 · 원가 투입 기준이라 결산이 끝난 달까지만 반영 · 마일스톤 완료 개수와 다른 숫자</span><span><b>상태</b> ■ 준공기한 경과·적자 예상·현안·핵심 일정 30일 넘게 지연 &nbsp;▲ 그 밖의 일정 지연·미수금 &nbsp;● 정상</span></div>
  <div style="overflow-x:auto"><table class="m59-t"><colgroup><col style="width:24%"><col style="width:10%"><col style="width:8%"><col style="width:15%"><col style="width:7%"><col style="width:7%"><col style="width:18%"><col style="width:11%"></colgroup>
- <thead><tr><th>현장 · 발주처</th><th>${on?"구간":"단계"}</th><th>계약</th><th>진행률 · 누적 진행매출</th><th>계획 마진</th><th>미수</th><th>다음 일정</th><th>상태</th></tr></thead><tbody>${tr||'<tr><td colspan="8" class="empty">진행 중인 현장 없음</td></tr>'}</tbody>
+ <thead><tr><th>현장 · 발주처</th><th>${on?"구간":"단계"}</th><th>계약</th><th title="회계 진행률 = 누적 진행매출 ÷ 계약금액 (원가 투입 기준 · 주간보고와 같은 값)&#10;마일스톤 완료 개수나 공정표 계획 대비와는 다른 숫자">진행률(회계) · 누적 진행매출</th><th>계획 마진</th><th>미수</th><th>다음 일정</th><th>상태</th></tr></thead><tbody>${tr||'<tr><td colspan="8" class="empty">진행 중인 현장 없음</td></tr>'}</tbody>
  <tfoot><tr><td>합계 (수행 중 ${act.length}곳)</td><td></td><td class="n">${E(sC)}</td><td>${sC?`<b>${(sR/sC*100).toFixed(0)}%</b> <span class="hint">${E(sR)}</span>`:""}</td><td class="n">${k.margin==null?"":k.margin.toFixed(1)+"%"}</td><td class="n">${sA?E(sA):""}</td><td colspan="2" class="hint">종료 현장은 빠짐 → 회사 전체 누적 진행매출은 위 숫자 칸 (${W?E(W.rev):"-"})</td></tr></tfoot></table></div></div>
  <div class="panel m59-p"><div class="m59-h"><b>2주 주요 일정</b>${q(`마일스톤·입찰 · ${up.length}건 · 누르면 현장 상세`)}</div><div class="m59-ul">${upH}</div></div>
  </div>`}
