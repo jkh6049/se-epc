@@ -6,7 +6,21 @@
 const $=id=>document.getElementById(id);
 const CATS=["기자재","외주비","영업비","경비"];
 const CC={기자재:"#2f6fed",외주비:"#7c3aed",영업비:"#d97706",경비:"#0f8a7e",이윤:"#16a34a"};
-const MODES=[["qp","수량 × 단가"],["wp","원/Wp × 용량"],["kw","원/kWp × 용량"],["pct","계약금액 × %"],["amt","금액 직접"]];
+// 산출 방법 (2026-12-16 건호: 규격·계산 방식·값에 무엇을 넣는지 모호 → 방법마다 넣을 칸만 이름 붙여 보여줌 · 모듈 출력(W)은 규격 칸 한 곳에만)
+const MODES=[["mod","모듈 · 출력(W) × Wp 단가"],["qp","수량 × 단가"],["wp","설비 용량 × Wp 단가"],["kw","설비 용량 × kWp 단가"],["pct","계약금액 × %"],["amt","일식 · 금액 직접"]];
+// [이름, 넣는 것, 예]
+const MHELP=[["모듈","규격 칸에 모듈 1매 출력(W), 산출 칸에 Wp당 단가. 매수는 용량 ÷ 출력으로 올림 계산","999.7 kWp ÷ 650 W = 1,538매 × 650 W × 200원/Wp"],
+ ["수량 × 단가","수량 · 단위 · 단가. 대수·면수가 정해진 품목","인버터 7대 × 5,200,000원"],
+ ["설비 용량 × Wp 단가","Wp당 단가만. 용량은 위 '용량' 칸을 그대로 씀","구조물 ○○원/Wp × 999,700 Wp"],
+ ["설비 용량 × kWp 단가","kWp당 단가만. 시공비처럼 용량에 비례하는 품목","설치공사 ○○원/kWp × 999.7 kWp"],
+ ["계약금액 × %","요율(%)만. 계약금액이 바뀌면 같이 바뀜","보증수수료 = 계약금액 × ○.○%"],
+ ["일식","금액 칸에 직접. 견적 금액이 한 덩어리인 품목","인허가 대행 1식"]];
+// 품목 추가 목록: [품목, 산출 방법, 단위] — 고른 뒤 산출 방법은 바꿀 수 있음
+const PRE={기자재:[["모듈","mod","매"],["인버터","qp","대"],["구조물","wp"],["수배전반","qp","면"],["접속반","qp","대"],["케이블·전기자재","amt"],["모니터링 설비","qp","식"]],
+ 외주비:[["설치공사","kw"],["전기공사","kw"],["토목·기초공사","amt"],["설계","amt"],["감리","amt"],["인허가 대행","amt"],["사용전검사·안전관리","amt"]],
+ 영업비:[["영업수수료","pct"]],경비:[["보증수수료","pct"],["보험료","pct"],["현장관리비","amt"],["예비비","pct"]]};
+const SPECH=[[/인버터/,"예: 150kW 스트링"],[/구조물/,"예: 지붕형 알루미늄"],[/수배전|변압/,"예: 22.9kV 1,000kVA"],[/접속/,"예: 16회로"],[/케이블|전선/,"예: F-CV 6sq"],[/모니터/,"예: RTU 포함"],[/설치|시공|전기공사/,"예: 자재·설치 일괄"],[/토목|기초/,"예: 기초·배수 포함"],[/설계/,"예: 실시설계·구조검토"],[/감리/,"예: 비상주"],[/인허가|검사/,"예: 대행 범위"],[/보증/,"예: 계약·선금·하자"],[/보험/,"예: 건설공사보험"]];
+const specHint=nm=>(SPECH.find(x=>x[0].test(nm||""))||[0,"모델·용량·범위"])[1];
 const n=v=>{if(v==null||v==="")return 0;const x=Number(String(v).replace(/[^\d.\-]/g,""));return isFinite(x)?x:0};
 const W=v=>Math.round(v).toLocaleString("ko-KR");
 const M=v=>(v/1e6).toLocaleString("ko-KR",{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -23,21 +37,26 @@ function touch(s){s.updated=new Date().toISOString();try{s.by=(typeof myName==="
 // ---------- 계산 ----------
 // 모듈: 매수는 올림 정수 (반도: 999.7kWp ÷ 650W = 1,538매 × 650W × 200원 = 199,940,000)
 const wpBase=(s,l)=>{const cap=n(s.cap),w=n(l.w);return w?Math.ceil(cap*1000/w)*w:cap*1000};
-function amtOf(s,l){const cap=n(s.cap);switch(l.mode){case"wp":return n(l.wp)*wpBase(s,l);case"kw":return n(l.kw)*cap;case"pct":return n(s.amt)*n(l.pct)/100;case"amt":return n(l.amt);default:return n(l.qty)*n(l.price)}}
+function amtOf(s,l){const cap=n(s.cap);switch(l.mode){case"mod":return n(l.wp)*wpBase(s,l);case"wp":return n(l.wp)*cap*1000;case"kw":return n(l.kw)*cap;case"pct":return n(s.amt)*n(l.pct)/100;case"amt":return n(l.amt);default:return n(l.qty)*n(l.price)}}
 function calc(s,lines){lines=lines||s.lines;const by={};CATS.forEach(c=>by[c]=0);let dir=0;lines.forEach(l=>{const a=amtOf(s,l);by[l.cat]=(by[l.cat]||0)+a;dir+=a});const amt=n(s.amt),pr=amt-dir;return{by,dir,amt,pr,rate:amt?pr/amt:0,perK:n(s.cap)?dir/n(s.cap):0}}
 function setAmt(s,l,v){// 금액을 맞추도록 그 줄의 계산 방식 값을 바꿈
- const cap=n(s.cap);switch(l.mode){case"wp":{const b=wpBase(s,l);l.wp=b?v/b:0;break}case"kw":l.kw=cap?v/cap:0;break;case"pct":l.pct=n(s.amt)?v/n(s.amt)*100:0;break;case"amt":l.amt=v;break;default:if(n(l.qty))l.price=v/n(l.qty);else{l.qty=1;l.price=v}}}
+ const cap=n(s.cap);switch(l.mode){case"mod":{const b=wpBase(s,l);l.wp=b?v/b:0;break}case"wp":l.wp=cap?v/cap/1000:0;break;case"kw":l.kw=cap?v/cap:0;break;case"pct":l.pct=n(s.amt)?v/n(s.amt)*100:0;break;case"amt":l.amt=v;break;default:if(n(l.qty))l.price=v/n(l.qty);else{l.qty=1;l.price=v}}}
+// 예전 저장분 맞추기: 모듈 줄(원/Wp + W/매)은 '모듈' 방법으로 · 규격에 적어 둔 '650W'는 출력 칸으로 (한 곳에만 입력)
+function norm(s){(s.lines||[]).forEach(l=>{if(l.mode==="wp"&&(n(l.w)>0||/모듈/.test(l.name||"")))l.mode="mod";
+ if(l.mode==="mod"){const m=String(l.spec||"").match(/^\s*(\d{3,4})\s*W[p]?\s*$/i);if(m){if(!n(l.w))l.w=+m[1];if(n(l.w)===+m[1])l.spec=""}}});if(s.base)norm({lines:s.base.lines});return s}
+const specOf=l=>l.mode==="mod"&&n(l.w)?n(l.w)+"W"+(l.spec?" · "+l.spec:""):l.spec||"";
+const unitOf=l=>l.mode==="mod"?"매":l.mode==="qp"?l.unit||"식":"식";
 
 // ---------- 새 안 · 현장에서 불러오기 ----------
 function blank(){return{id:uid(),name:"새 실행예산",pid:"",cap:1000,amt:1000000000,start:new Date().toISOString().slice(0,7),rev:"Rev.0",created:new Date().toISOString(),
  inT:[{p:30,m:0},{p:40,m:2},{p:30,m:3}],
- lines:[L("기자재","모듈","650W","매","wp",{wp:200,w:650,pay:[{p:100,m:1}]}),L("기자재","인버터","150kW","대","qp",{qty:7,price:5200000,pay:[{p:20,m:1},{p:80,m:3}]}),L("외주비","설치공사","전기 자재·설치 일괄","식","qp",{qty:1,price:375000000,pay:[{p:30,m:1},{p:50,m:2},{p:20,m:3}]}),L("경비","보증수수료","계약·선금·하자이행증권","식","amt",{amt:5000000,pay:[{p:100,m:3}]})],base:null}}
+ lines:[L("기자재","모듈","","매","mod",{wp:200,w:650,pay:[{p:100,m:1}]}),L("기자재","인버터","150kW","대","qp",{qty:7,price:5200000,pay:[{p:20,m:1},{p:80,m:3}]}),L("외주비","설치공사","전기 자재·설치 일괄","식","qp",{qty:1,price:375000000,pay:[{p:30,m:1},{p:50,m:2},{p:20,m:3}]}),L("경비","보증수수료","계약·선금·하자이행증권","식","amt",{amt:5000000,pay:[{p:100,m:3}]})],base:null}}
 function L(cat,name,spec,unit,mode,o){return Object.assign({id:uid(),cat,name,spec,unit,mode,qty:0,price:0,wp:0,w:0,kw:0,pct:0,amt:0,memo:"",pay:[{p:100,m:1}]},o||{})}
 const CATMAP=k=>/모듈|인버터|구조물|수배전|접속|기자재|자재|ESS|배터리|변압/.test(k)?"기자재":/영업/.test(k)?"영업비":/경비|보증|보험|수수료|관리비|예비/.test(k)?"경비":"외주비";
 function fromProject(pid){const p=projects.find(x=>x.id===pid);if(!p)return null;const b=p.budget||{},cats=b.cats||Object.keys(b.lines||{}),cap=n(p.capacity),amt=n(p.amount);
  const s=blank();s.name=(p.name||"").replace(/\s*\(.*?\)\s*/g," ").trim().slice(0,40)+" 실행예산";s.pid=p.id;s.cap=cap||s.cap;s.amt=amt||s.amt;s.rev="Rev.1";
  s.lines=cats.filter(c=>n((b.lines||{})[c])).map(c=>{const v=n(b.lines[c]),cat=CATMAP(c),memo=((b.memo||{})[c])||"";const l=L(cat,c,"",/모듈/.test(c)?"매":"식","amt",{amt:v,memo,pay:[{p:100,m:1}]});
-  if(/모듈/.test(c)&&cap){const w=+(memo.match(/(\d{3})\s*W/i)||[])[1]||0;l.mode="wp";l.wp=v/cap/1000;l.w=w;l.unit="매"}return l});
+  if(/모듈/.test(c)&&cap){const w=+(memo.match(/(\d{3})\s*W/i)||[])[1]||0;l.mode="mod";l.w=w;l.wp=v/wpBase({cap},l);l.unit="매"}return l});
  if(!s.lines.length)s.lines=blank().lines;
  s.base={label:"현장 승인 실행예산"+(b.approvedAt?" ("+b.approvedAt+")":""),amt:s.amt,cap:s.cap,lines:JSON.parse(JSON.stringify(s.lines))};return s}
 
@@ -53,25 +72,35 @@ function bar(C){const tot=Math.max(C.amt,C.dir)||1;const segs=CATS.map(c=>[c,C.b
  return`<div class="bs-st">${segs.map(([c,v])=>`<i style="width:${v/tot*100}%;background:${CC[c]}" title="${c} ${M(v)}백만원 (${P(v/(C.amt||1))})"></i>`).join("")}${C.pr<0?`<i class="ov" style="width:${-C.pr/tot*100}%" title="계약금액 초과 ${M(-C.pr)}백만원"></i>`:""}</div>
  <div class="bs-lg">${CATS.concat(["이윤"]).map(c=>`<span><i style="background:${CC[c]}"></i>${c} <b>${M(c==="이윤"?C.pr:C.by[c]||0)}</b> · ${P((c==="이윤"?C.pr:C.by[c]||0)/(C.amt||1))}</span>`).join("")}</div>`}
 const inp=(id,k,v,w,ph)=>`<input class="bs-in" style="width:${w||100}px" value="${esc(v==null?"":v)}" placeholder="${ph||""}" onchange="bs116L('${id}','${k}',this.value)">`;
-const num=(id,k,v,w,dec)=>`<input class="bs-in r" style="width:${w||110}px" inputmode="decimal" value="${v?(dec?(+v).toLocaleString("ko-KR",{maximumFractionDigits:dec}):W(v)):""}" onfocus="this.value=this.value.replace(/,/g,'')" onchange="bs116L('${id}','${k}',this.value)">`;
-function modeCell(s,l){const cap=n(s.cap);switch(l.mode){
- case"wp":return`${num(l.id,"wp",l.wp,70,2)}<span class="u">원/Wp</span>${num(l.id,"w",l.w,56)}<span class="u">W/매</span><span class="sub">${l.w&&cap?W(Math.ceil(cap*1000/n(l.w)))+"매 · 매당 "+W(n(l.w)*n(l.wp))+"원":"용량 "+W(cap)+" kWp"}</span>`;
- case"kw":return`${num(l.id,"kw",l.kw,100)}<span class="u">원/kWp</span>`;
- case"pct":return`${num(l.id,"pct",l.pct,64,3)}<span class="u">% × 계약</span>`;
- case"amt":return`<span class="sub">금액 칸에 직접</span>`;
- default:return`${num(l.id,"qty",l.qty,70,2)}<span class="u">×</span>${num(l.id,"price",l.price,120)}<span class="u">원</span>`}}
+const num=(id,k,v,w,dec,ph)=>`<input class="bs-in r" style="width:${w||110}px" inputmode="decimal" placeholder="${ph||""}" value="${v?(dec?(+v).toLocaleString("ko-KR",{maximumFractionDigits:dec}):W(v)):""}" onfocus="this.value=this.value.replace(/,/g,'')" onchange="bs116L('${id}','${k}',this.value)">`;
+const au=(t,tt)=>`<span class="bs-au" title="${esc(tt||"자동 계산")}">${t}</span>`;
+const lb=t=>`<span class="lb">${t}</span>`,op='<span class="op">×</span>';
+function specCell(l){return l.mode==="mod"?`<span class="bs-mc">${num(l.id,"w",l.w,62,0,"650")}<span class="u">W</span>${inp(l.id,"spec",l.spec,86,"모델 (선택)")}</span>`:inp(l.id,"spec",l.spec,170,specHint(l.name))}
+function modeCell(s,l){const cap=n(s.cap),capT=cap.toLocaleString("ko-KR",{maximumFractionDigits:2});switch(l.mode){
+ case"mod":{const w=n(l.w),q=w?Math.ceil(cap*1000/w):0;return`${lb("단가")}${num(l.id,"wp",l.wp,70,2)}<span class="u">원/Wp</span>${op}${w?au(W(q)+"매",`용량 ${capT} kWp ÷ ${W(w)} W = 올림 ${W(q)}매`)+`</span><span class="bs-nt">매당 ${W(w*n(l.wp))}원 · 실제 ${(q*w/1000).toLocaleString("ko-KR",{maximumFractionDigits:2})} kWp`:au(W(cap*1000)+" Wp","설비 용량")+`</span><span class="bs-nt warn">규격에 모듈 출력(W)을 넣으면 매수 계산`}`}
+ case"wp":return`${lb("단가")}${num(l.id,"wp",l.wp,70,2)}<span class="u">원/Wp</span>${op}${au(W(cap*1000)+" Wp","설비 용량")}`;
+ case"kw":return`${lb("단가")}${num(l.id,"kw",l.kw,100)}<span class="u">원/kWp</span>${op}${au(capT+" kWp","설비 용량")}`;
+ case"pct":return`${au("계약금액","계약금액 "+W(n(s.amt))+"원")}${op}${num(l.id,"pct",l.pct,64,3)}<span class="u">%</span>`;
+ case"amt":return`${au("1식","일식")}<span class="sub">금액 칸에 직접 입력 →</span>`;
+ default:return`${lb("수량")}${num(l.id,"qty",l.qty,64,2)}${inp(l.id,"unit",l.unit,42,"단위")}${op}${lb("단가")}${num(l.id,"price",l.price,116)}<span class="u">원</span>`}}
+let HELP=(()=>{try{return localStorage.getItem("bsim116-help")!=="0"}catch(e){return true}})();
+window.bs116Help=o=>{HELP=!!o;try{localStorage.setItem("bsim116-help",o?"1":"0")}catch(e){}};
+function helpHtml(){return`<details class="bs-help" ${HELP?"open":""} ontoggle="bs116Help(this.open)"><summary><b>입력 방법</b><span>품목마다 산출 방법을 고르면 넣어야 할 칸만 나옵니다 · 흰 칸 = 입력 · 회색 점선 칸 = 자동 계산</span></summary>
+ <div class="bs-hg">${MHELP.map(([t,d,ex])=>`<div><b>${t}</b><p>${d}</p><em>예) ${ex}</em></div>`).join("")}</div></details>`}
 function planView(s,C){
+ const mName=m=>(MODES.find(x=>x[0]===m)||[])[1]||"";
  const rows=CATS.map(cat=>{const ls=s.lines.filter(l=>l.cat===cat);const sub=C.by[cat]||0;
-  return`<tr class="bs-cat"><td colspan="2"><i style="background:${CC[cat]}"></i>${cat}</td><td colspan="3"></td><td class="r"><b>${W(sub)}</b></td><td class="r">${P(sub/(C.amt||1))}</td><td class="r">${W(n(s.cap)?sub/n(s.cap):0)}</td><td colspan="2"><button class="bs-add" onclick="bs116Add('${cat}')">+ ${cat} 줄</button></td></tr>`+
-  ls.map(l=>{const a=amtOf(s,l);return`<tr><td>${inp(l.id,"name",l.name,140)}</td><td>${inp(l.id,"spec",l.spec,130)}</td><td>${inp(l.id,"unit",l.unit,44)}</td>
-  <td><select class="bs-in" onchange="bs116L('${l.id}','mode',this.value)">${MODES.map(([k,t])=>`<option value="${k}" ${l.mode===k?"selected":""}>${t}</option>`).join("")}</select></td>
-  <td class="bs-mc">${modeCell(s,l)}</td><td class="r">${l.mode==="amt"?num(l.id,"amt",l.amt,130):`<b>${W(a)}</b>`}</td><td class="r">${P(a/(C.amt||1))}</td><td class="r">${W(n(s.cap)?a/n(s.cap):0)}</td>
-  <td>${inp(l.id,"memo",l.memo,200,"비고 (업체·조건)")}</td><td class="bs-x"><select class="bs-in s" title="분류 바꾸기" onchange="bs116L('${l.id}','cat',this.value)">${CATS.map(c=>`<option ${c===l.cat?"selected":""}>${c}</option>`).join("")}</select><button title="줄 삭제" onclick="bs116Del('${l.id}')">×</button></td></tr>`}).join("")}).join("");
+  return`<tr class="bs-cat"><td colspan="2"><i style="background:${CC[cat]}"></i>${cat}</td><td colspan="2"><select class="bs-in bs-addsel" onchange="if(this.value)bs116Add('${cat}',this.value)"><option value="">+ ${cat} 품목 추가…</option>${(PRE[cat]||[]).map(([nm,m])=>`<option value="${nm}">${nm} — ${mName(m)}</option>`).join("")}<option value="_">직접 입력 (빈 줄)</option></select></td><td class="r"><b>${W(sub)}</b></td><td class="r">${P(sub/(C.amt||1))}</td><td class="r">${W(n(s.cap)?sub/n(s.cap):0)}</td><td colspan="2"></td></tr>`+
+  ls.map(l=>{const a=amtOf(s,l);return`<tr><td>${inp(l.id,"name",l.name,128,"품목명")}</td><td>${specCell(l)}</td>
+  <td><select class="bs-in" style="width:176px" onchange="bs116L('${l.id}','mode',this.value)">${MODES.map(([k,t])=>`<option value="${k}" ${l.mode===k?"selected":""}>${t}</option>`).join("")}</select></td>
+  <td><span class="bs-mc">${modeCell(s,l)}</span></td><td class="r">${l.mode==="amt"?num(l.id,"amt",l.amt,130):`<b>${W(a)}</b>`}</td><td class="r">${P(a/(C.amt||1))}</td><td class="r">${W(n(s.cap)?a/n(s.cap):0)}</td>
+  <td>${inp(l.id,"memo",l.memo,150,"비고 (업체·조건)")}</td><td><span class="bs-x"><select class="bs-in s" title="분류 바꾸기" onchange="bs116L('${l.id}','cat',this.value)">${CATS.map(c=>`<option ${c===l.cat?"selected":""}>${c}</option>`).join("")}</select><button title="줄 삭제" onclick="bs116Del('${l.id}')">×</button></span></td></tr>`}).join("")}).join("");
  return`<div class="bs-card"><div class="bs-ch"><h4>원가 구성</h4><span>막대 = 계약금액 대비 · 마우스를 올리면 금액</span></div>${bar(C)}</div>
- <div class="bs-tw"><table class="bs-t"><thead><tr><th>품명</th><th>규격</th><th>단위</th><th>계산 방식</th><th>값</th><th>금액 (원)</th><th>계약 대비</th><th>kWp당 (원)</th><th>비고</th><th></th></tr></thead><tbody>${rows}</tbody>
- <tfoot><tr><td colspan="5">직접비계</td><td class="r">${W(C.dir)}</td><td class="r">${P(C.dir/(C.amt||1))}</td><td class="r">${W(C.perK)}</td><td colspan="2"></td></tr>
- <tr class="${C.pr<0?"neg":""}"><td colspan="5">이윤 (계약금액 − 직접비계)</td><td class="r">${W(C.pr)}</td><td class="r">${P(C.rate)}</td><td class="r">${W(n(s.cap)?C.pr/n(s.cap):0)}</td><td colspan="2"></td></tr>
- <tr><td colspan="5">총계 (계약금액)</td><td class="r">${W(C.amt)}</td><td class="r">100%</td><td class="r">${W(n(s.cap)?C.amt/n(s.cap):0)}</td><td colspan="2"></td></tr></tfoot></table></div>`}
+ ${helpHtml()}
+ <div class="bs-tw"><table class="bs-t bs-pl"><thead><tr><th>품목</th><th>규격</th><th>산출 방법</th><th>산출 내역 (흰 칸만 입력)</th><th>금액 (원)</th><th>계약 대비</th><th>kWp당 (원)</th><th>비고</th><th></th></tr></thead><tbody>${rows}</tbody>
+ <tfoot><tr><td colspan="4">직접비계</td><td class="r">${W(C.dir)}</td><td class="r">${P(C.dir/(C.amt||1))}</td><td class="r">${W(C.perK)}</td><td colspan="2"></td></tr>
+ <tr class="${C.pr<0?"neg":""}"><td colspan="4">이윤 (계약금액 − 직접비계)</td><td class="r">${W(C.pr)}</td><td class="r">${P(C.rate)}</td><td class="r">${W(n(s.cap)?C.pr/n(s.cap):0)}</td><td colspan="2"></td></tr>
+ <tr><td colspan="4">총계 (계약금액)</td><td class="r">${W(C.amt)}</td><td class="r">100%</td><td class="r">${W(n(s.cap)?C.amt/n(s.cap):0)}</td><td colspan="2"></td></tr></tfoot></table></div>`}
 function cmpView(s,C){if(!s.base)return`<div class="bs-empty">비교 기준이 없습니다. 지금 편성을 기준안으로 고정하면 이후 바꾼 내용이 증감으로 나옵니다.<br><button class="btn btn-primary" onclick="bs116Base()">지금 편성을 기준안(${esc(s.rev||"Rev.0")})으로 고정</button></div>`;
  const bs=Object.assign({},s,{amt:s.base.amt,cap:s.base.cap}),B=calc(bs,s.base.lines);const names=[...new Set([...s.base.lines.map(l=>l.cat+"|"+l.name),...s.lines.map(l=>l.cat+"|"+l.name)])];
  const sumBy=(arr,ss,key)=>arr.filter(l=>l.cat+"|"+l.name===key).reduce((a,l)=>a+amtOf(ss,l),0);
@@ -92,7 +121,7 @@ function distView(s,C){const D=DIST||(DIST={rate:s.base?+(calc(Object.assign({},
  <div class="bs-frm"><label>목표 이윤률<span><input class="bs-in r" style="width:80px" value="${D.rate}" onchange="bs116D('rate',this.value)"> %</span></label>
  <label>나누는 방법<span class="bs-seg"><button class="${D.how==="ratio"?"on":""}" onclick="bs116D('how','ratio')">현재 금액 비율</button><button class="${D.how==="even"?"on":""}" onclick="bs116D('how','even')">균등</button></span></label></div>
  <div class="bs-gap"><div><span>목표 이윤</span><b>${M(tPr)}</b></div><div><span>허용 직접비</span><b>${M(allow)}</b></div><div><span>현재 직접비</span><b>${M(C.dir)}</b></div><div class="${gap<0?"bad":"good"}"><span>${gap<0?"줄여야 할 금액":"더 쓸 수 있는 금액"}</span><b>${M(Math.abs(gap))}</b></div></div>
- <div class="bs-note">단위 백만원 · 오른쪽에서 나눌 줄을 고르고 [적용]. 수량×단가 줄은 단가가, 원/Wp·kWp·% 줄은 그 값이 바뀜</div></div>
+ <div class="bs-note">단위 백만원 · 오른쪽에서 나눌 줄을 고르고 [적용]. 수량 × 단가 줄은 단가가, 그 밖의 줄은 단가·요율(%)·금액이 바뀜</div></div>
  <div class="bs-tw"><table class="bs-t"><thead><tr><th>나눔</th><th>분류</th><th>품명</th><th>현재</th><th>조정</th><th>조정 후</th></tr></thead><tbody>${prev.map(x=>`<tr class="${x.on?"":"dim"}"><td class="c"><input type="checkbox" ${x.on?"checked":""} onchange="bs116D('sel','${x.l.id}')"></td><td>${x.l.cat}</td><td>${esc(x.l.name)}</td><td class="r">${W(x.a)}</td><td class="r ${x.adj<0?"dn":x.adj>0?"up":""}">${x.adj?W(x.adj):"-"}</td><td class="r ${x.after<0?"neg":""}"><b>${W(x.after)}</b></td></tr>`).join("")}</tbody>
  <tfoot><tr><td colspan="3">직접비계 → 이윤</td><td class="r">${W(C.dir)}</td><td class="r">${W(sel.length?gap:0)}</td><td class="r"><b>${W(C.dir+(sel.length?gap:0))}</b> → 이윤 ${P(sel.length?D.rate/100:C.rate)}</td></tr></tfoot></table>
  <div class="bs-act">${neg?'<span class="c-r">조정 후 0 미만인 줄이 있어 적용할 수 없습니다 — 나눌 줄을 늘리세요</span>':""}<button class="btn btn-primary" ${!sel.length||neg||Math.abs(gap)<1?"disabled":""} onclick="bs116DApply()">적용</button></div></div></div>`}
@@ -128,7 +157,7 @@ function cashView(s,C){const K=cash(s,C),ms=K.ms,mn=Math.min(0,...K.cum),mi=K.cu
  ${s.lines.map(l=>tr(`<span class="ind">${l.cat} · ${esc(l.name)}</span>`,K.out[l.id].map(v=>v),"",payEd("ln",l.id,l.pay||[],ms))).join("")}
  ${tr("지출 계",K.outT,"tot")}${tr("순현금흐름",K.net,"tot")}${tr("누적 현금흐름",K.cum,"tot",null,1)}</tbody></table></div>
  <div class="bs-note">단위 백만원 (VAT 별도) · 수금 = 계약 기준 비율, 지출 = 각 구매·하도급 지급조건${Math.round(sumIn)!==100?` · <span class="c-r">수금 회차 합계 ${sumIn}%</span>`:""}</div>`}
-function render(){const el=$("tab-bsim");if(!el)return;const S=store();if(CUR&&!sim())CUR=null;if(!CUR&&S.length)CUR=S[0].id;const s=sim();
+function render(){const el=$("tab-bsim");if(!el)return;const S=store();if(CUR&&!sim())CUR=null;if(!CUR&&S.length)CUR=S[0].id;const s=sim();if(s)norm(s);
  const pj=(typeof projects!=="undefined"?projects:[]).filter(p=>p.budget&&p.budget.lines&&Object.keys(p.budget.lines).length&&!(typeof isClosed==="function"&&isClosed(p)));
  const head=`<div class="bs-bar"><div class="bs-sel"><label>시뮬레이션</label><select onchange="bs116Pick(this.value)">${S.length?S.map(x=>`<option value="${x.id}" ${x.id===CUR?"selected":""}>${esc(x.name)} · ${esc(x.rev||"")}</option>`).join(""):"<option>저장된 안 없음</option>"}</select></div>
  <button class="btn" onclick="bs116New()">+ 새 안</button><span class="bs-sel inl"><select onchange="if(this.value)bs116From(this.value)"><option value="">현장 실행예산에서 불러오기…</option>${pj.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></span>
@@ -153,8 +182,8 @@ window.bs116Rm=ok=>{if(ok===undefined){DEL=true;render();return}if(ok){const S=s
 window.bs116S=(k,v)=>{const s=sim();if(!s)return;s[k]=k==="cap"||k==="amt"?n(v):v;touch(s);render()};
 window.bs116L=(id,k,v)=>{const s=sim();if(!s)return;const l=s.lines.find(x=>x.id===id);if(!l)return;
  if(k==="mode"){const a=amtOf(s,l);l.mode=v;setAmt(s,l,a)}else if(["qty","price","wp","w","kw","pct","amt"].includes(k))l[k]=n(v);else l[k]=v;
- if(k==="w"&&l.mode==="wp"&&n(l.w))l.qty=Math.ceil(n(s.cap)*1000/n(l.w));touch(s);render()};
-window.bs116Add=cat=>{const s=sim();if(!s)return;s.lines.push(L(cat,"","","식","qp",{qty:1}));touch(s);render()};
+ if(k==="w"&&l.mode==="mod"&&n(l.w))l.qty=Math.ceil(n(s.cap)*1000/n(l.w));touch(s);render()};
+window.bs116Add=(cat,key)=>{const s=sim();if(!s)return;const p=(PRE[cat]||[]).find(x=>x[0]===key);s.lines.push(p?L(cat,p[0],"",p[2]||"식",p[1],{qty:p[1]==="qp"?1:0}):L(cat,"","","식","qp",{qty:1}));touch(s);render()};
 window.bs116Del=id=>{const s=sim();if(!s)return;s.lines=s.lines.filter(l=>l.id!==id);touch(s);render()};
 window.bs116Base=()=>{const s=sim();if(!s)return;s.base={label:(s.rev||"기준안")+" (고정)",amt:s.amt,cap:s.cap,at:new Date().toISOString(),lines:JSON.parse(JSON.stringify(s.lines))};touch(s);render();toast("지금 편성을 기준안으로 고정")};
 window.bs116D=(k,v)=>{if(!DIST)return;if(k==="sel"){DIST.sel[v]=DIST.sel[v]?0:1}else DIST[k]=k==="rate"?n(v):v;render()};
@@ -203,9 +232,9 @@ window.bs116Xl=async function(){const s=sim();if(!s)return;try{const C=calc(s),c
  // 2. Supply list
  const sl=[[{v:`${s.name} Supply List`,s:"t"}],[{v:`(단위 : 원, VAT 별도) · ${s.rev||""}`,s:"note"}],[],["분류","품명","규격","단위","수량","단가","합계","계산 방식","비고"].map(v=>({v,s:"h"}))];let sr=5;const sSub=[];
  CATS.forEach(cat=>{const ls=s.lines.filter(l=>l.cat===cat);if(!ls.length)return;const f0=sr;ls.forEach(l=>{const a=amtOf(s,l);let q=n(l.qty),pz=n(l.price);
-   if(l.mode==="wp"){q=n(l.w)?Math.ceil(cap*1000/n(l.w)):cap*1000;pz=n(l.w)?n(l.w)*n(l.wp):n(l.wp)}else if(l.mode!=="qp"){q=1;pz=a}
-   const how=l.mode==="wp"?`${n(l.wp)}원/Wp × ${cap}kWp`:l.mode==="kw"?`${W(n(l.kw))}원/kWp`:l.mode==="pct"?`계약 × ${n(l.pct)}%`:l.mode==="amt"?"금액 직접":"수량 × 단가";
-   sl.push([{v:cat,s:"x"},{v:l.name,s:"x"},{v:l.spec,s:"x"},{v:l.unit,s:"xc"},{v:q,s:l.mode==="qp"&&q%1?"n1":"n"},{v:Math.round(pz),s:"n"},l.mode==="qp"||l.mode==="wp"&&n(l.w)?{f:`E${sr}*F${sr}`,v:Math.round(a),s:"n"}:{v:Math.round(a),s:"n"},{v:how,s:"x"},{v:l.memo,s:"x"}]);sr++});
+   const mq=l.mode==="mod"&&n(l.w)>0;if(mq){q=Math.ceil(cap*1000/n(l.w));pz=n(l.w)*n(l.wp)}else if(l.mode!=="qp"){q=1;pz=a}
+   const how=mq?`${n(l.wp)}원/Wp × ${n(l.w)}W × ${W(q)}매`:l.mode==="mod"||l.mode==="wp"?`${n(l.wp)}원/Wp × ${cap}kWp`:l.mode==="kw"?`${W(n(l.kw))}원/kWp`:l.mode==="pct"?`계약 × ${n(l.pct)}%`:l.mode==="amt"?"금액 직접":"수량 × 단가";
+   sl.push([{v:cat,s:"x"},{v:l.name,s:"x"},{v:specOf(l),s:"x"},{v:mq?"매":l.mode==="mod"?"식":unitOf(l),s:"xc"},{v:q,s:l.mode==="qp"&&q%1?"n1":"n"},{v:Math.round(pz),s:"n"},l.mode==="qp"||mq?{f:`E${sr}*F${sr}`,v:Math.round(a),s:"n"}:{v:Math.round(a),s:"n"},{v:how,s:"x"},{v:l.memo,s:"x"}]);sr++});
   sl.push([{v:cat+" Sub.Total",s:"sub"},{v:"",s:"sub"},{v:"",s:"sub"},{v:"",s:"sub"},{v:"",s:"sub"},{v:"",s:"sub"},{f:`SUM(G${f0}:G${sr-1})`,s:"subn"},{v:"",s:"sub"},{v:"",s:"sub"}]);sSub.push(sr);sr++});
  sl.push([{v:"GRAND TOTAL (직접비계)",s:"tot"},{v:"",s:"tot"},{v:"",s:"tot"},{v:"",s:"tot"},{v:"",s:"tot"},{v:"",s:"tot"},{f:sSub.map(x=>"G"+x).join("+")||"0",s:"totn"},{v:"",s:"tot"},{v:"",s:"tot"}]);sr++;
  sl.push([{v:"이윤 (계약금액 − 직접비계)",s:"tot"},{v:"",s:"tot"},{v:"",s:"tot"},{v:"",s:"tot"},{v:"",s:"tot"},{v:"",s:"tot"},{f:`${Math.round(n(s.amt))}-G${sr-1}`,s:"totn"},{f:`IFERROR(G${sr}/${Math.round(n(s.amt))},0)`,s:"totp"},{v:"",s:"tot"}]);
@@ -249,6 +278,11 @@ const st=document.createElement("style");st.id="bsim116-css";st.textContent=`
 .bs-t tfoot td{font-weight:800;background:var(--tbl-head,var(--bg-elev2));padding:10px}.bs-t tfoot tr.neg td,.bs-t td.neg,.bs-t .neg b{color:var(--danger)}
 .bs-t .up{color:var(--danger)}.bs-t .dn{color:var(--success)}.bs-t tr.dim td{opacity:.55}.bs-t tr.sub td{background:var(--bg-elev2);font-weight:700}.bs-t tr.tot td{background:var(--tbl-head,var(--bg-elev2));font-weight:800}.bs-t .ind{padding-left:14px;display:inline-block}
 .bs-x{display:flex;gap:4px;align-items:center}.bs-x button,.bs-pt button{all:unset;cursor:pointer;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--text-faint);font-size:16px}.bs-x button:hover,.bs-pt button:hover{background:var(--danger-dim);color:var(--danger)}
+.bs-mc{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.bs-mc .lb{font-size:12px;font-weight:700;color:var(--text-dim)}.bs-mc .op{font-size:13px;color:var(--text-faint);margin:0 3px}.bs-t .bs-mc .u{margin:0 2px 0 0}.bs-nt{display:block;margin-top:3px;font-size:12px;color:var(--text-faint)}.bs-nt.warn{color:var(--warning)}.bs-pl td{padding-left:6px;padding-right:6px}
+.bs-au{display:inline-flex;align-items:center;height:30px;padding:0 9px;border-radius:7px;background:var(--bg-elev2);border:1px dashed var(--border-strong,var(--border));font-size:13px;font-weight:700;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.bs-addsel{height:28px;font-size:12.5px;font-weight:700;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--border));min-width:250px}
+.bs-help{border:1px solid var(--border-strong,var(--border));border-radius:14px;background:var(--bg-elev);padding:0 18px}.bs-help summary{cursor:pointer;padding:13px 0;display:flex;align-items:baseline;gap:12px;list-style:none}.bs-help summary::-webkit-details-marker{display:none}.bs-help summary:before{content:"▸";color:var(--text-dim);font-size:12px}.bs-help[open] summary:before{content:"▾"}.bs-help summary b{font-size:14.5px;font-weight:800;color:var(--text)}.bs-help summary span{font-size:12.5px;color:var(--text-dim)}
+.bs-hg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:2px 0 16px}.bs-hg>div{border-radius:10px;background:var(--bg-elev2);padding:11px 13px;display:flex;flex-direction:column;gap:5px}.bs-hg b{font-size:13.5px;font-weight:800;color:var(--text)}.bs-hg p{margin:0;font-size:12.5px;line-height:1.55;color:var(--text);flex:1}.bs-hg em{font-style:normal;font-size:12px;line-height:1.5;color:var(--text-dim);border-top:1px solid var(--border);padding-top:6px}
 .bs-add{all:unset;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent);padding:3px 8px;border-radius:6px}.bs-add:hover{background:var(--accent-dim)}
 .bs-two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
 .bs-dr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 80px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.bs-dr.tot{font-weight:800;border-bottom:0}.bs-dr b{text-align:right;font-variant-numeric:tabular-nums}.bs-dr b.up{color:var(--danger)}.bs-dr b.dn{color:var(--success)}
@@ -265,6 +299,7 @@ const st=document.createElement("style");st.id="bsim116-css";st.textContent=`
 .bs-t.cf td.pe{white-space:normal;min-width:260px}.bs-t.cf tr.in td{background:color-mix(in srgb,var(--success) 6%,transparent)}
 .bs-sc{overflow-x:auto}.bs-svg{width:100%;height:auto;display:block}.bs-svg .gl{stroke:var(--text);stroke-opacity:.08}.bs-svg .zl{stroke:var(--text);stroke-opacity:.4}.bs-svg .ax{font-size:11px;fill:var(--text-dim)}.bs-svg .ci{fill:var(--success);fill-opacity:.8}.bs-svg .co{fill:var(--danger);fill-opacity:.7}.bs-svg .cl{fill:none;stroke:var(--accent);stroke-width:2.5}.bs-svg .cd{fill:var(--bg-elev);stroke:var(--accent);stroke-width:2}.bs-svg .cd.low{fill:var(--danger);stroke:var(--danger)}
 .bs-lg2{display:inline-flex;gap:6px;align-items:center}.bs-lg2 i{display:inline-block;width:11px;height:9px;border-radius:2px;margin-left:8px}.bs-lg2 i.ci{background:var(--success)}.bs-lg2 i.co{background:var(--danger)}.bs-lg2 i.cl{height:0;border-top:2.5px solid var(--accent)}
+@media(max-width:1500px){.bs-hg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1300px){.bs-ks{grid-template-columns:repeat(2,minmax(0,1fr))}.bs-two{grid-template-columns:1fr}.bs-gap{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;document.head.appendChild(st);
 })();
