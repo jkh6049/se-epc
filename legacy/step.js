@@ -16,7 +16,7 @@ function info(p){const cur=Math.max(0,pipeIdx48(p.stage)),closed=typeof isClosed
 // ---- 큰 표시 (현장 개요)
 function full(p){const L=info(p),cur=L.find(x=>x.st==="c"),grp=[];L.forEach(x=>{const g=grp[grp.length-1];if(g&&g.t===x.s.team)g.n++;else grp.push({t:x.s.team,n:1})});
  const left=L.filter(x=>x.st==="f").length;
- return`<section class="stp15" aria-label="단계 진행"><div class="stp15-h"><div><span class="stp15-k">진행 단계</span><b>${cur?esc(cur.s.l):"종료"}</b>${cur?`<em>${L.length}단계 중 ${cur.i+1}번째 · 남은 단계 ${left}</em>`:`<em>전체 단계 완료</em>`}</div>
+ return`<section class="stp15" aria-label="단계 진행"><div class="stp15-h"><div><span class="stp15-k">진행 단계</span><b>${cur?esc(cur.s.l):"종료"}</b>${cur?`<em>${L.length}단계 중 ${cur.i+1}번째 · 남은 단계 ${left}</em>`:`<em>전체 단계 완료</em>`}<div class="stp15-why">지금 단계 = 이 현장의 '단계' 값(오른쪽 위) · ✓ = 지난 단계이거나 그 단계 마일스톤 전부 완료 · 단계 아래 숫자 = 마일스톤 완료/전체 <button type="button" class="btn btn-sm btn-secondary" onclick="event.stopPropagation();const s=document.getElementById('dStageSel');if(s){s.scrollIntoView({block:'center'});s.focus();try{s.showPicker()}catch(e){}}">단계 변경</button></div></div>
   ${cur&&cur.next?`<div class="stp15-nx ${cur.late?"late":""}"><span>다음 일정</span><b>${esc(cur.next.name)}</b><em>${md(cur.next.planDate)} · ${esc(dLabel(cur.next.planDate))}</em></div>`:""}</div>
  <div class="stp15-g" style="grid-template-columns:repeat(${L.length},minmax(0,1fr))">${grp.map(g=>`<span style="grid-column:span ${g.n};--c:${TC[g.t]||"var(--text-dim)"}">${TL[g.t]||""}</span>`).join("")}</div>
  <ol class="stp15-l" style="grid-template-columns:repeat(${L.length},minmax(0,1fr))">${L.map(x=>`<li class="${x.st}${x.late?" late":""}" style="--c:${TC[x.s.team]||"var(--accent)"}" onclick="openDetail('${p.id}','ms')" title="${esc(x.s.l)}${x.n?` · 마일스톤 ${x.dn}/${x.n}`:""}${x.s.note?"\n"+esc(x.s.note):""}">
@@ -63,6 +63,7 @@ const st=document.createElement("style");st.id="step15-css";st.textContent=`
 .stp15{border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);padding:14px 18px 14px;margin:0 0 12px}
 .stp15-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:12px}
 .stp15-k{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--text-faint)}.stp15-h b{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-right:8px}.stp15-h em{font-style:normal;font-size:12.5px;color:var(--text-dim)}
+.stp15-why{margin-top:6px;font-size:12px;color:var(--text-dim);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stp15-nx{text-align:right;display:flex;flex-direction:column;gap:1px}.stp15-nx span{font-size:11px;color:var(--text-faint);font-weight:600}.stp15-nx b{font-size:14px;margin:0}.stp15-nx.late em{color:var(--danger)}
 .stp15-g{display:grid;gap:0;margin-bottom:8px}.stp15-g span{font-size:11px;font-weight:700;color:var(--c);border-bottom:2px solid color-mix(in srgb,var(--c) 45%,transparent);padding:0 0 4px 2px;margin-right:6px}
 .stp15-l{list-style:none;margin:0;padding:0;display:grid}
