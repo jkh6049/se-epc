@@ -1290,6 +1290,8 @@ function tagCands(v){const a=v.acc||"",m=v.memo||"";
  return["경비"]}
 const normAcc=a=>s(a).replace(/^\((공|상|판|제)\)/,"").replace(/\s/g,"");
 function pctImplied(v){const m=s(v.memo).match(/\d+(?:\.\d+)?\s*%/g);if(!m)return 0;const p=m.reduce((t,x)=>t+parseFloat(x),0);return p>0&&p<=100?v.amt/(p/100):0}
+/* 12/17: 적요에 %가 여러 개면 첫 %(이번 지급 비율)로 먼저 역산, 그다음 합계 — 반도코리아 "중도금 50.13%_잔금 30%로 협의"가 합계 80.13%로 역산돼 모듈로 잘못 들어가던 것 */
+function pctCands(v){const m=s(v.memo).match(/\d+(?:\.\d+)?\s*%/g);if(!m)return[];const f=parseFloat(m[0]),o=[];if(f>0&&f<=100)o.push(v.amt/(f/100));const a=pctImplied(v);if(a>0&&!o.some(x=>Math.abs(x-a)<1))o.push(a);return o}
 /* 우선순위: ⓪ 사용자 규칙(키워드→공종) ① 적요 % 역산 금액 = 실행예산 행/공종 금액 ② 계정과목 = 실행예산 품명 ③ 규칙 후보 ④ 공사·용역 계정 → 턴키 ⑤ 같은 비목 공종 하나 */
 function autoTagWhy(v,ctx){
  const p=Array.isArray(ctx)?{lines:ctx.map(c=>({cat:c}))}:(ctx||{});
@@ -1297,12 +1299,13 @@ function autoTagWhy(v,ctx){
  const rule=(p.tagRules||[]).find(r=>s(r.kw)&&(!r.biz||r.biz===v.biz)&&(memo.includes(r.kw)||acc.includes(r.kw)));if(rule)return[rule.tag,"규칙"];
  const cats=(p.lines||[]).map(l=>l.cat);if(!cats.length)return[tagCands(v)[0],"기본"];
  const rows=(p.budgetRows||[]).filter(r=>r.cat&&(!r.biz||!v.biz||r.biz===v.biz)),tot={};(p.lines||[]).forEach(l=>tot[l.cat]=num(l.amt));
- const imp=pctImplied(v);
- if(imp>0){const near=x=>x>0&&Math.abs(imp-x)/x<=0.015;const u=[...new Set([...rows.filter(r=>near(r.amt)).map(r=>r.cat),...cats.filter(c=>near(tot[c]))])];if(u.length===1)return[u[0],"%역산"]}
+ for(const imp of pctCands(v)){const near=x=>x>0&&Math.abs(imp-x)/x<=0.015;const u=[...new Set([...rows.filter(r=>near(r.amt)).map(r=>r.cat),...cats.filter(c=>near(tot[c]))])];if(u.length===1)return[u[0],"%역산"]}
  const a=normAcc(acc);
  const am=a?[...new Set(rows.filter(r=>normAcc(r.item)===a).map(r=>r.cat))]:[];
  if(am.length===1)return[am[0],"계정"];
- if(am.length>1){const kw=am.find(c=>memo.includes(c.replace(/\(.*\)/,"").trim()));if(kw)return[kw,"계정+적요"];const tc=tagCands(v).find(c=>am.includes(c));if(tc)return[tc,"계정+적요"];
+ if(am.length>1){const hit=am.filter(c=>memo.includes(c.replace(/\(.*\)/,"").trim()));
+  if(hit.length>1){const sp=hit.map(c=>({tag:c,amt:rows.filter(r=>r.cat===c&&normAcc(r.item)===a).reduce((x,r)=>x+num(r.amt),0)}));if(sp.every(x=>x.amt>0)&&Math.abs(sp.reduce((x,y)=>x+y.amt,0)-v.amt)<=1)return[hit[0],"계정+적요(공종별 나눔)",sp]}
+  const kw=hit[0];if(kw)return[kw,"계정+적요"];const tc=tagCands(v).find(c=>am.includes(c));if(tc)return[tc,"계정+적요"];
   const nt=am.find(c=>rows.some(r=>r.cat===c&&s(r.note).split(/[_,\s/()]+/).some(w=>w.length>=2&&memo.includes(w))));return[nt||am[0],"계정"]}
  const nt=rows.find(r=>s(r.note).split(/[_,\s/()]+/).some(w=>w.length>=3&&memo.includes(w)));if(nt&&cats.includes(nt.cat))return[nt.cat,"비고일치"];
  const tc=tagCands(v).find(c=>cats.includes(c));if(tc)return[tc,"기본"];
@@ -1312,7 +1315,7 @@ function autoTagWhy(v,ctx){
  if(v.biz==="경비"){const ec=cats.find(c=>/경비/.test(c));if(ec)return[ec,"비목"]}
  return[tagCands(v)[0],"기본"]}
 function autoTag(v,ctx){return autoTagWhy(v,ctx)[0]}
-function retagV(v,p){if(v.tagManual)return;const [t,w]=autoTagWhy(v,p);v.tag=t;v.why=w}
+function retagV(v,p){if(v.tagManual)return;const [t,w,sp]=autoTagWhy(v,p);v.tag=t;v.why=w;if(sp){v.splits=sp;v.autoSplit=1}else if(v.autoSplit){v.splits=null;delete v.autoSplit}}
 const GS=["인허가","토목","구조물","전기공사","기자재","기타"];
 function gsOf(acc){const x=s(acc).replace(/ /g,""),i=x.indexOf("외주용역비(");if(i<0)return"";const j=x.indexOf(")",i+6);return j<0?"":x.slice(i+6,j)}
 function gsPick(p,tag,v){const rows=(p.budgetRows||[]).filter(r=>r.biz==="외주비"&&r.cat===tag&&gsOf(r.item));if(!rows.length)return"";
@@ -4367,7 +4370,7 @@ const erpN=v=>Number(v||0);
 const erpCapMW=kw=>String(Math.round(Number(kw)*100)/1e5);
 const erpCapClean=v=>{const t=String(v??"").trim();return /^-?d+.d{6,}$/.test(t)?String(Math.round(Number(t)*1e5)/1e5):v};
 function erpNormCaps(db){let n=0;((db&&db.projects)||[]).forEach(e=>{const c=erpCapClean(e.capacity);if(c!==e.capacity){e.capacity=c;n++}});return n}
-function erpCostsFrom(e){const g={};(e.vouchers||[]).forEach(v=>{if(!v.ym)return;const k=v.ym+"|"+v.tag+"|"+(v.unappr?1:0);(g[k]=g[k]||{ym:v.ym,cat:v.tag||"미분류",un:v.unappr,amt:0,n:0,last:""});g[k].amt+=erpN(v.amt);g[k].n++;if((v.date||"")>g[k].last)g[k].last=v.date||""});
+function erpCostsFrom(e){const g={};(e.vouchers||[]).forEach(v=>{if(!v.ym)return;(v.splits&&v.splits.length?v.splits:[{tag:v.tag,amt:v.amt}]).forEach(a=>{const k=v.ym+"|"+a.tag+"|"+(v.unappr?1:0);(g[k]=g[k]||{ym:v.ym,cat:a.tag||"미분류",un:v.unappr,amt:0,n:0,last:""});g[k].amt+=erpN(a.amt);g[k].n++;if((v.date||"")>g[k].last)g[k].last=v.date||""})});
  return Object.values(g).sort((a,b)=>a.ym.localeCompare(b.ym)||a.cat.localeCompare(b.cat)).map(x=>({date:x.last||x.ym+"-28",cat:x.cat,amount:x.amt,approvalNo:x.un?"ERP 미승인 전표":`ERP 전표 ${x.n}건`,memo:`실적관리 ERP 전표 ${x.ym}${x.un?" · 미승인":""}`,src:"erp"}))}
 function erpPaidDate(e,b){if(erpN(b.collected)<erpN(b.amt))return(e.billMeta||{})[b.key]||"";if(b.inDate)return b.inDate;const c=(e.colls||[]).filter(c=>c.note===b.note).sort((a,z)=>(a.date||"").localeCompare(z.date||""));if(c.length)return c[c.length-1].date;const c2=(e.colls||[]).find(c=>erpN(c.amt)===erpN(b.amt));return c2?c2.date:((e.billMeta||{})[b.key]||b.date)}
 const erpPlaceholder=e=>(e.lines||[]).length===1&&/미확정/.test(e.lines[0].cat);
