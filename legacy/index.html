@@ -4436,7 +4436,7 @@ function erpCreateDash(e){const id="p"+uid();const p={id,code:e.code||"",name:e.
 function erpReconcileColls(e){const nz=s=>String(s||"").replace(/\s/g,"");const used=new Set();let n=0;const bl=(e.bills||[]).filter(b=>!String(b.key||"").startsWith("dash|"));
  bl.forEach(b=>{const cs=(e.colls||[]).map((c,i)=>({c,i})).filter(x=>!used.has(x.i)&&nz(x.c.note)&&nz(x.c.note)===nz(b.note));cs.forEach(x=>used.add(x.i));b._cs=cs});
  bl.forEach(b=>{if(b._cs.length)return;const x=(e.colls||[]).map((c,i)=>({c,i})).find(x=>!used.has(x.i)&&erpN(x.c.amt)===erpN(b.amt)&&(x.c.date||"")>=(b.date||""));if(x){used.add(x.i);b._cs=[x]}});
- bl.forEach(b=>{const sum=b._cs.reduce((s,x)=>s+erpN(x.c.amt),0);delete b._cs;const amt=erpN(b.amt);if(sum>erpN(b.collected)){b.collected=Math.min(amt,sum);b.bal=amt-b.collected;b.collFromColls=true;n++}});return n}
+ bl.forEach(b=>{const sum=b._cs.reduce((s,x)=>s+erpN(x.c.amt),0);delete b._cs;const amt=erpN(b.amt);if(Math.min(amt,sum)>erpN(b.collected)){b.collected=Math.min(amt,sum);b.bal=amt-b.collected;b.collFromColls=true;n++}});return n}
 function erpPullAll(quiet){if(!ERPDB)return[];const log=[];erpSyncing=true;try{erpAutoLink();
  ERPDB.projects.forEach(e=>{const r=erpReconcileColls(e);if(r)log.push(`${e.name}: 수금내역 기준 채권 수금 ${r}건 반영`)});
  ERPDB.projects.forEach(e=>{if(e.dashSkip)return;let p=dashOf(e);if(!p){if(e.dashLinked)return;p=erpCreateDash(e);log.push("새 현장 추가: "+p.name)}erpPull(p,e,log)});
@@ -5831,6 +5831,8 @@ function renderSched20(p){const s=schedOf(p);const e=erpLinkOf(p);const hist=(p.
   <input type="file" id="sch20f" accept=".xlsx,.xls" style="display:none" onchange="schXlsx20('${p.id}',this)"><input type="file" id="sch20p" accept=".pdf,.xlsx,.xls,.jpg,.png" style="display:none" onchange="schFileSet20('${p.id}',this)"></div>`;
  if(!s)return bar+`<div class="empty" style="padding:28px;line-height:1.7">예상공정표 없음<br><span class="hint">· 엑셀 공정표(주차·월별 공정률이 있는 양식)를 올리면 월별 계획 공정률을 자동으로 읽음<br>· PDF만 있으면 '직접 입력'에서 월별 공정률(%)만 넣으면 됨 (PDF는 글자가 그림이라 자동으로 못 읽음)<br>· 공정표가 있으면 자금 운영계획·실적 예상의 남은 달 배분이 균등 대신 공정 비율로 바뀜</span></div>`;
  const ms=Object.keys(s.months).sort();const cum=schedCum20(s);const M=thisYm20();const F=e?fc20(e):null;
+ /* 12/17: ERP 마감 실적이 공정표 기간 밖(착공 전 달 등)에 있으면 그 달도 축에 넣음 → ERP 누적 진행률 선이 끊기지 않게 */
+ if(e){(e.closings||[]).forEach(c=>{if(c.ym&&c.cum&&c.cum.rate!=null&&!ms.includes(c.ym))ms.push(c.ym)});ms.sort();let pv=0;ms.forEach(k=>{if(cum[k]==null)cum[k]=pv;else pv=cum[k]})}
  const act=ym=>{if(!e)return null;const c=(e.closings||[]).find(x=>x.ym===ym);return c&&c.cum?+c.cum.rate:null};
  // 두 차트를 나란히: 왼쪽 누적 S커브(0~100%), 오른쪽 월별 계획(자기 최대값 기준 눈금) — 한 축에 섞으면 월별 막대가 납작해짐
  const S=SC116,L=ms.map(k=>k.slice(2).replace("-",".")),cv=ms.map(k=>cum[k]),av=ms.map(k=>act(k)),pf=v=>v==null?"-":pctS(v),mi=ms.indexOf(M),mv=ms.map(k=>+s.months[k]||0),top=Math.ceil(Math.max(...mv,1)/10)*10||10;
