@@ -36,10 +36,10 @@ function store(){settings.gsim116=settings.gsim116||[];return settings.gsim116}
 let svT=0;const persist=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{save()}catch(e){console.error(e)}},600)};
 const sim=()=>store().find(x=>x.id===CUR)||null;
 function touch(s){s.updated=new Date().toISOString();try{s.by=(typeof myName==="function"&&myName())||s.by||""}catch(e){}persist()}
-function blank(){return{id:uid(),name:"새 발전량 예측",client:"",pid:"",stn:133,src:"kma",manH:3.7,cap:1000,type:"roof",tilt:10,az:0,shade:0,cool:0,
+function blank(){return{id:uid(),name:"새 발전량 예측",client:"",pid:"",stn:133,src:"kma",manH:3.7,cap:"",type:"roof",tilt:10,az:0,shade:0,cool:0,
  loss:Object.fromEntries(LOSS.map(x=>[x[0],x[2]])),deg1:2,degY:0.55,years:20,
- rev:"self",selfR:100,tariff:180,tEsc:1,smp:133,rec:71000,recW:recAuto("roof",1000),recWAuto:1,recY:20,sEsc:0,ppa:150,ppaEsc:0,fix:160,
- capexK:1100000,omK:15000,omEsc:2,ins:0.3,rent:0,invRepY:11,invRepK:50000,disc:5,loan:0,rate:5,term:15,ef:0.4173,tr:"hr",tc:-0.34,noct:45,cal:"med",calV:-13.8,gtV:0,gtP:0,
+ rev:"self",selfR:100,tariff:"",tEsc:0,smp:"",rec:"",recW:recAuto("roof",0),recWAuto:1,recY:20,sEsc:0,ppa:"",ppaEsc:0,fix:"",
+ capexK:"",omK:"",omEsc:2,ins:0.3,rent:0,invRepY:11,invRepK:"",disc:5,loan:0,rate:5,term:15,ef:0.4173,tr:"hr",tc:-0.34,noct:45,cal:"med",calV:-13.8,gtV:0,gtP:0,
  created:new Date().toISOString()}}
 
 // ---------- 기상청 자료 ----------
@@ -88,7 +88,7 @@ function trans(s){if(!hrOk(s.stn))return null;const H=HR[s.stn],st=stnOf(s.stn),
  const b=Math.max(0,Math.min(60,n(s.tilt))),g=Math.max(-180,Math.min(180,n(s.az))),tc=n(gv(s,"tc",-0.34))/100,no=n(gv(s,"noct",45));
  const key=[s.stn,b,g,tc,no,hrCnt(s.stn)].join("|");if(TRM[key])return TRM[key];
  const R=Math.PI/180,sb=Math.sin(b*R),cb=Math.cos(b*R),sg=Math.sin(g*R),cg=Math.cos(g*R),sp=Math.sin(la*R),cp=Math.cos(la*R);
- const G=Array(12).fill(0),P=Array(12).fill(0),PT=Array(12).fill(0),ys=new Set();
+ const G=Array(12).fill(0),P=Array(12).fill(0),PT=Array(12).fill(0),ys=new Set(),HP=Array.from({length:12},()=>Array(24).fill(0));
  HY.forEach(y=>{for(let m=1;m<=12;m++){const d=H.y[y]&&H.y[y][m];if(!d)continue;ys.add(y);
   for(let i=0;i<d.ic.length;i++){const v=d.ic[i];if(v<=0)continue;const day=Math.floor(i/24)+1,hh=i%24;
    const doy=Math.round((Date.UTC(y,m-1,day)-Date.UTC(y,0,0))/864e5),B=2*Math.PI*(doy-1)/365;
@@ -100,9 +100,32 @@ function trans(s){if(!hrOk(s.stn))return null;const H=HR[s.stn],st=stnOf(s.stn),
    let df=kt<=0.22?1-0.09*kt:kt<=0.8?0.9511-0.1604*kt+4.388*kt*kt-16.638*kt**3+12.336*kt**4:0.165;if(cz<0.087)df=1;
    const ct=sd*sp*cb-sd*cp*sb*cg+cd*cp*cb*cw+cd*sp*sb*cg*cw+cd*sb*sg*Math.sin(w),rb=cz>=0.087?Math.max(0,ct)/cz:0;
    const Dh=ghi*df,poa=(ghi-Dh)*Math.min(rb,5)+Dh*(1+cb)/2+ghi*0.2*(1-cb)/2;const ta=d.ta[i]>-999?d.ta[i]/10:15;
-   G[m-1]+=ghi;P[m-1]+=poa;PT[m-1]+=poa*(1+tc*(ta+(no-20)/800*poa-25))}}});
+   const pt=poa*(1+tc*(ta+(no-20)/800*poa-25));G[m-1]+=ghi;P[m-1]+=poa;PT[m-1]+=pt;if(pt>0)HP[m-1][(hh+23)%24]+=pt/* 값 = 직전 1시간 → 시작 시각 */}}});
  if(G.some(v=>!v))return null;const yl=[...ys].sort();
- return TRM[key]={f:P.map((p,i)=>p/G[i]),tl:PT.map((p,i)=>1-p/P[i]),y0:yl[0],y1:yl[yl.length-1]}}
+ return TRM[key]={f:P.map((p,i)=>p/G[i]),tl:PT.map((p,i)=>1-p/P[i]),hp:HP,y0:yl[0],y1:yl[yl.length-1]}}
+// ---------- 전기요금표 (tariff.js · 내부 데이터) → 발전 시간대 가중평균 전력량요금 ----------
+// 달×시각 발전 분포(기상청 시간자료 · 현장 경사·방위)에 계절·시간대 요금을 곱해 평균
+// 요일: 평일 5/7 · 토요일 1/7(최대부하 → 중간부하) · 일요일 1/7(전 시간 경부하) — 요금표의 토요일·공휴일 기준, 일요일 외 공휴일은 반영하지 않음
+const tarOpt=k=>{const T=window.TARIFF16;if(!T||!k)return null;const[gi,oi]=String(k).split(".").map(Number);const g=T.groups[gi],o=g&&g.o[oi];return o?{g,o,nm:g.g+" "+o[0],tou:Array.isArray(o[1][0])}:null};
+function tarCalc(s){const T=window.TARIFF16,x=tarOpt(s.tarK);if(!x)return null;const tr=trans(s);if(!tr||!tr.hp)return{x,wait:1};
+ let sum=0,w=0;const se=[0,0,0],sw=[0,0,0];
+ for(let m=0;m<12;m++){const q=T.season[m];for(let h=0;h<24;h++){const g=tr.hp[m][h];if(!g)continue;let r;
+  if(x.tou){const R=x.o[1][q],b=T.band(q,h);r=(5*R[b]+R[b===2?1:b]+R[0])/7}else r=x.o[1][q];
+  sum+=g*r;w+=g;se[q]+=g*r;sw[q]+=g}}
+ return w?{x,v:Math.round(sum/w*10)/10,se:se.map((v,i)=>sw[i]?Math.round(v/sw[i]*10)/10:0)}:{x,wait:1}}
+function tarUI(s){const T=window.TARIFF16;if(!T)return"";const r=s.tarK?tarCalc(s):null;
+ return`<div class="gs-ref"><label class="gs-f"><span>전기요금표에서 계산 <b class="gs-asof">${T.asOf} 기준</b></span><select class="gs-in" style="width:100%" onchange="gs116Tar(this.value)"><option value="">직접 입력 (요금표 사용 안 함)</option>${T.groups.map((g,gi)=>`<optgroup label="${g.g} · ${g.note}">${g.o.map((o,oi)=>`<option value="${gi}.${oi}" ${s.tarK===gi+"."+oi?"selected":""}>${g.g} ${o[0]}</option>`).join("")}</optgroup>`).join("")}</select></label>
+ ${r?(r.wait?`<div class="gs-ost">기상청 시간자료를 받은 뒤 계산됩니다 (예측 기준 › 시간자료 계산)</div>`:`<div class="gs-ost"><span class="ok">● ${esc(r.x.nm)} · 발전 시간대 가중평균 ${r.v}원/kWh</span> (여름 ${r.se[0]} · 봄·가을 ${r.se[1]} · 겨울 ${r.se[2]})</div>`):""}
+ <div class="gs-ost">출처: ${T.src} <b>${T.asOf}</b> · 이후 요금 개정은 반영되지 않음 · 전력량요금만 (기본요금·기후환경요금·연료비조정요금·부가세·기금 제외) · 토요일은 최대부하를 중간부하로, 일요일은 경부하로 계산</div></div>`}
+window.gs116Tar=k=>{const s=sim();if(!s)return;if(k)s.tarK=k;else delete s.tarK;const r=k?tarCalc(s):null;if(r&&r.v)s.tariff=r.v;touch(s);render()};
+// ---------- SMP 참고값 (서버 /api/smp · 전력거래소) ----------
+let SMPST=null;
+window.gs116Smp=async()=>{const s=sim();if(!s||SMPST==="loading")return;SMPST="loading";render();
+ try{const r=await fetch("/api/smp",{credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===503?"서버에 SMP 인증키가 없음":(j.msg||("HTTP "+r.status)));
+  const jeju=sidoOf(s)==="제주",a=jeju?j.jeju:j.land;if(!a||!a.y||a.y.day==null)throw new Error("받은 자료가 없음");const d=x=>x.slice(2,4)+"."+x.slice(4,6)+"."+x.slice(6,8);
+  const s2=sim();if(!s2)return;s2.smp=Math.round(a.y.day*10)/10;s2.smpRef=`${jeju?"제주":"육지"} ${d(j.from)}~${d(j.to)} · 09~17시 평균 ${a.y.day}원 적용 (전체 시간 ${a.y.avg}원 · 최근 30일 09~17시 ${a.m.day}원)`;SMPST=null;touch(s2)}catch(e){SMPST={err:String(e.message||e)}}render()};
+function smpUI(s){return`<div class="gs-ref"><button class="btn btn-sm" onclick="gs116Smp()" ${SMPST==="loading"?"disabled":""}>${SMPST==="loading"?'<span class="gs-spin"></span>받는 중 (30초쯤)':"SMP 불러오기"}</button><span class="gs-ost" style="margin:0">전력거래소 하루전 SMP · 최근 12개월 발전 시간대(09~17시) 평균 · 참고값이며 장기 전망이 아님</span>
+ ${SMPST&&SMPST.err?`<div class="gs-ost"><span class="bad">SMP를 받지 못함: ${esc(SMPST.err)}</span></div>`:""}${s.smpRef?`<div class="gs-ost"><span class="ok">● ${esc(s.smpRef)}</span></div>`:""}</div>`}
 // 실측 보정: 남동발전 신규 설비 실측 / 이 모델의 이론값 (scratch 역검증 결과 · 준공 5년 이내 6개소 10개 연도)
 const CAL={med:[-13.8,"신규 설비 실측 중앙값"],p25:[-23.5,"신규 설비 실측 하위 25%"],none:[0,"보정 없음"],custom:[null,"직접 입력"]};
 const CALSRC="한국남동발전 시간대별 태양광 발전실적(공공데이터포털) 2022~2024 · 준공 5년 이내 6개 발전소 10개 연도 · 인근 기상청 시간 일사로 계산한 이론값 대비";
@@ -182,7 +205,7 @@ function lFleet(C,s){const S=SCq();if(!S)return"";const sd=sidoOf(s),E=EWP[sd],c
 function lGen(C,s){const S=SCq();if(!S)return"";const R=C.rows;
  return S.card({title:C.N+"년 연차별 발전량",desc:`누적 ${F0(C.gT/1000)} MWh · 열화 2년차 ${s.deg1}%, 이후 연 ${s.degY}% · 단위 MWh`,body:S.bar({labels:R.map(x=>x.y+"년차"),xfmt:l=>l.replace("년차",""),h:260,legend:false,series:[{label:"연간 발전량",color:"var(--scA)",values:R.map(x=>x.g/1000)}],fmt:x=>F1(x)+" MWh"})})}
 function lCash(C){const S=SCq();if(!S)return"";const R=[{y:0,cum:-C.capex},...C.rows];
- return S.card({title:"누적 현금흐름",desc:`단위 억원 · 빨강(0 아래) = 투자 회수 전${C.pb!=null?` · 세로선 = 투자 회수 ${F1(C.pb)}년`:""}`,body:S.bar({labels:R.map(x=>x.y+"년차"),xfmt:l=>l.replace("년차",""),h:260,legend:false,series:[{label:"누적 현금흐름",color:"var(--scA)",negColor:"var(--scNeg)",values:R.map(x=>x.cum/1e8)}],marks:C.pb!=null?[{at:C.pb+.5,label:"투자 회수 "+F1(C.pb)+"년"}]:[],fmt:x=>F2(x)+"억"})})}
+ return S.card({title:"누적 현금흐름",desc:`단위 억원 · 빨강(0 아래) = 투자 회수 전${(C.capex>0&&C.pb!=null)?` · 세로선 = 투자 회수 ${F1(C.pb)}년`:""}`,body:S.bar({labels:R.map(x=>x.y+"년차"),xfmt:l=>l.replace("년차",""),h:260,legend:false,series:[{label:"누적 현금흐름",color:"var(--scA)",negColor:"var(--scNeg)",values:R.map(x=>x.cum/1e8)}],marks:(C.capex>0&&C.pb!=null)?[{at:C.pb+.5,label:"투자 회수 "+F1(C.pb)+"년"}]:[],fmt:x=>F2(x)+"억"})})}
 function fMonth(C,no,src){const W=1200,H=430,pl=70,pr=28,T=88,B=H-64,v=C.Em.map(x=>x/1000),R=C.I.src==="kma"&&!C.I.fb,vx=R?C.EmMax.map(x=>x/1000):v;
  const ts=tickList(0,Math.max(...vx)*1.1,5),top=ts[ts.length-1],y=t=>T+(B-T)*(1-t/top),bw=(W-pl-pr)/12,imx=v.indexOf(Math.max(...v)),imn=v.indexOf(Math.min(...v));let g=yAxis(pl,W-pr,y,ts,F0);
  v.forEach((h,i)=>{const w=Math.min(64,bw*.62),x=pl+bw*i+(bw-w)/2,cx=x+w/2;g+=barV(x,y(0),y(h),w,PAL.s1,`${MN[i]} 예상 발전량\n${F1(h)} MWh · 일 ${F2(C.Em[i]/DAYS[i]/Math.max(1,C.cap))} h${R?`\n${C.I.nY}개년 범위 ${F1(C.EmMin[i]/1000)} ~ ${F1(C.EmMax[i]/1000)} MWh`:""}\n수평면 일사 ${F2(C.I.H[i])} kWh/m²·일`);
@@ -218,7 +241,7 @@ function fGen20(C,s,no,src){const R=C.rows,W=760,H=420,pl=64,pr=28,T=88,B=H-64,v
  return frame({W,H,no,title:`${C.N}년 연차별 발전량`,sub:`누적 ${F0(C.gT/1000)} MWh · 열화 2년차 ${s.deg1}%, 이후 연 ${s.degY}%`,legend:[["bar",PAL.s1,"연간 발전량"]],src,body:g})}
 function fCash(C,s,no,src){const R=[{y:0,cum:-C.capex},...C.rows],W=760,H=420,pl=64,pr=28,T=88,B=H-64,v=R.map(x=>x.cum/1e8),ts=tickList(Math.min(0,...v),Math.max(0,...v),5),lo=ts[0],hi=ts[ts.length-1],y=t=>T+(B-T)*(1-(t-lo)/(hi-lo)),bw=(W-pl-pr)/R.length;let g=yAxis(pl,W-pr,y,ts,t=>F1(t));
  R.forEach((x,i)=>{const w=Math.min(24,bw*.7),bx=pl+bw*i+(bw-w)/2;g+=barV(bx,y(0),y(v[i]),w,v[i]<0?PAL.neg:PAL.s1,`${x.y}년차 누적 현금흐름\n${F2(v[i])}억원`);if(i===0||i===R.length-1)g+=TX(bx+w/2,v[i]<0?y(v[i])+18:y(v[i])-9,F1(v[i]),{s:12,b:1,c:PAL.tx,a:"middle"});if(x.y%5===0)g+=TX(bx+w/2,B+22,String(x.y),{s:12,a:"middle"})});
- if(C.pb!=null){const px=pl+bw*(C.pb+0.5);g+=`<line x1="${px}" x2="${px}" y1="${T-4}" y2="${B}" stroke="${PAL.s2}" stroke-width="2.6" stroke-dasharray="6 4"/>`+TX(px+6,T+10,`투자 회수 ${F1(C.pb)}년`,{s:12.5,b:1,c:PAL.s2})}
+ if((C.capex>0&&C.pb!=null)){const px=pl+bw*(C.pb+0.5);g+=`<line x1="${px}" x2="${px}" y1="${T-4}" y2="${B}" stroke="${PAL.s2}" stroke-width="2.6" stroke-dasharray="6 4"/>`+TX(px+6,T+10,`투자 회수 ${F1(C.pb)}년`,{s:12.5,b:1,c:PAL.s2})}
  g+=TX(pl,T-12,"억원",{s:11.5,c:PAL.tx3});
  return frame({W,H,no,title:"누적 현금흐름",sub:`투자비 ${F1(C.capex/1e8)}억원 · ${C.N}년 누적 ${F1(v[v.length-1])}억원 · 세전`,legend:[["bar",PAL.neg,"회수 전"],["bar",PAL.s1,"회수 후"]],src,body:g})}
 
@@ -229,16 +252,16 @@ function tOverview(s,C,wx){const tn=(TYPES.find(t=>t[0]===s.type)||TYPES[0])[1],
   ["수평면 일사량",`${F0(C.Hy)} kWh/m²·년 (일 ${F2(C.Hy/365.25)})`],["경사면 일사량",C.I.src==="fleet"?"지역 실적 적용":`${F0(C.POAy)} kWh/m²·년 (일 ${F2(C.POAy/365.25)})`],["종합 성능비 (PR)",C.I.src==="fleet"?"지역 실적에 포함":PC(C.prT)],["음영 손실",`${n(s.shade)}%`],["경사면·온도 계산",C.TR?`기상청 시간자료 ${C.TR.y0}~${C.TR.y1} (표준 모델, 온도 손실 ${(C.tlY*100).toFixed(1)}%)`:C.I.src==="fleet"?"지역 실적에 포함":"간이 계수"],["실측 보정",C.CV?`${C.CV>0?"+":""}${C.CV}% (${gv(s,"cal","med")==="custom"?"직접 입력":"남동발전 "+CAL[gv(s,"cal","med")][1]})`:C.I.src==="fleet"?"지역 실적에 포함":"미적용"],
   ["연간 발전량 (1년차)",`${F1(C.E/1000)} MWh`],["P90 발전량",C.sd?`${F1(C.p90/1000)} MWh (연 편차 ±${(C.sd*100).toFixed(1)}%)`:"-"],["일평균 발전시간 / 이용률",`${F2(C.hrs)} h / ${PC(C.cf)}`],[`${C.N}년 누적 발전량`,`${F0(C.gT/1000)} MWh`],
   ["모듈 열화",`2년차 ${s.deg1}%, 이후 연 ${s.degY}%`],["수익 모델",rv],["투자비",`${F1(C.capex/1e8)}억원 (${F0(n(s.capexK))}원/kWp)`],[`${C.N}년 누적 ${s.rev==="self"?"절감·수익":"수익"}`,`${F1(C.revT/1e8)}억원`],
-  ["사업 IRR / NPV",`${isFinite(C.pIrr)?(C.pIrr*100).toFixed(1)+"%":"-"} / ${F1(C.npv/1e8)}억원 (할인율 ${s.disc}%)`],["투자 회수 기간",C.pb!=null?`${F1(C.pb)}년`:"-"],["발전 단가 (LCOE)",`${F0(C.lcoe)}원/kWh`],["온실가스 감축",`연 ${F0(C.co2y)} tCO₂ (${C.N}년 ${F0(C.co2)} tCO₂)`]];
+  ["사업 IRR / NPV",`${(C.capex>0&&isFinite(C.pIrr))?(C.pIrr*100).toFixed(1)+"%":"-"} / ${F1(C.npv/1e8)}억원 (할인율 ${s.disc}%)`],["투자 회수 기간",(C.capex>0&&C.pb!=null)?`${F1(C.pb)}년`:"-"],["발전 단가 (LCOE)",`${F0(C.lcoe)}원/kWh`],["온실가스 감축",`연 ${F0(C.co2y)} tCO₂ (${C.N}년 ${F0(C.co2)} tCO₂)`]];
  let h="<tbody>";for(let i=0;i<P.length;i+=2)h+=`<tr><th>${P[i][0]}</th><td>${esc(P[i][1])}</td><th>${P[i+1]?P[i+1][0]:""}</th><td>${P[i+1]?esc(P[i+1][1]):""}</td></tr>`;return h+"</tbody>"}
 function tMonth(C,s){const tot=C.Em.reduce((a,b)=>a+b,0),cap=Math.max(1,n(s.cap)),E=EWP[sidoOf(s)];const row=(l,a,t,c)=>`<tr${c?` class="${c}"`:""}><td>${l}</td>${a.map(v=>`<td>${v}</td>`).join("")}<td>${t}</td></tr>`;
  return`<thead><tr><th>구분</th>${MN.map(m=>`<th>${m}</th>`).join("")}<th>연간</th></tr></thead><tbody>
  ${row("수평면 일사 (kWh/m²·일)",C.I.H.map(F2),F2(C.Hy/365.25))}${C.I.src!=="fleet"?row("경사면 일사 (kWh/m²·일)",C.poa.map(F2),F2(C.POAy/365.25)):""}
  ${row("발전량 (MWh)",C.Em.map(v=>F1(v/1000)),F1(tot/1000),"tot")}${row("발전시간 (h/일)",C.Em.map((v,i)=>F2(v/DAYS[i]/cap)),F2(C.hrs))}
  ${E&&C.I.src!=="fleet"?row(`${sidoOf(s)} 실적 (h/일)`,E.m.map(F2),F2(E.m.reduce((a,v,i)=>a+v*DAYS[i],0)/365.25),"ref"):""}</tbody>`}
-function tModels(s){const L=REVS.map(([k,l])=>({k,l,c:calc(s,k)})),mx=Math.max(.0001,...L.map(x=>isFinite(x.c.pIrr)?x.c.pIrr:0));
- const as={self:`요금 ${F0(n(s.tariff))}원 · 자가소비 ${n(s.selfR)}%`,ppa:`${F0(n(s.ppa))}원/kWh${n(s.ppaEsc)?` · 연 +${s.ppaEsc}%`:""}`,rps:`SMP ${F0(n(s.smp))}원 + REC ${F0(n(s.rec))}원×${s.recW}`,fix:`${F0(n(s.fix))}원/kWh`};
- return`<thead><tr><th>수익 모델</th><th>단가 가정</th><th>1년차 수익</th><th>${s.years||20}년 누적</th><th>NPV</th><th>사업 IRR</th><th>투자 회수</th></tr></thead><tbody>${L.map(x=>`<tr class="${x.k===s.rev?"sel":""}"><td>${x.l}${x.k===s.rev?" (적용)":""}</td><td class="l">${as[x.k]}</td><td>${BM(x.c.rows[0].rev)}백만원</td><td>${F1(x.c.revT/1e8)}억원</td><td>${F1(x.c.npv/1e8)}억원</td><td class="bar"><span class="gp-mb" style="--w:${isFinite(x.c.pIrr)?Math.max(0,x.c.pIrr/mx*100).toFixed(1):0}%"></span>${isFinite(x.c.pIrr)?(x.c.pIrr*100).toFixed(1)+"%":"-"}</td><td>${x.c.pb!=null?F1(x.c.pb)+"년":"-"}</td></tr>`).join("")}</tbody>`}
+function tModels(s){const L=REVS.map(([k,l])=>({k,l,c:calc(s,k)})),mx=Math.max(.0001,...L.map(x=>(x.c.capex>0&&isFinite(x.c.pIrr))?x.c.pIrr:0));
+ const as={self:`요금 ${F0(n(s.tariff))}원 · 자가소비 ${n(s.selfR)}%${s.tarK&&tarOpt(s.tarK)?` · ${tarOpt(s.tarK).nm} 전력량요금 (한전 요금표 ${window.TARIFF16.asOf})`:""}`,ppa:`${F0(n(s.ppa))}원/kWh${n(s.ppaEsc)?` · 연 +${s.ppaEsc}%`:""}`,rps:`SMP ${F0(n(s.smp))}원 + REC ${F0(n(s.rec))}원×${s.recW}`,fix:`${F0(n(s.fix))}원/kWh`};
+ return`<thead><tr><th>수익 모델</th><th>단가 가정</th><th>1년차 수익</th><th>${s.years||20}년 누적</th><th>NPV</th><th>사업 IRR</th><th>투자 회수</th></tr></thead><tbody>${L.map(x=>`<tr class="${x.k===s.rev?"sel":""}"><td>${x.l}${x.k===s.rev?" (적용)":""}</td><td class="l">${as[x.k]}</td><td>${BM(x.c.rows[0].rev)}백만원</td><td>${F1(x.c.revT/1e8)}억원</td><td>${F1(x.c.npv/1e8)}억원</td><td class="bar"><span class="gp-mb" style="--w:${(x.c.capex>0&&isFinite(x.c.pIrr))?Math.max(0,x.c.pIrr/mx*100).toFixed(1):0}%"></span>${(x.c.capex>0&&isFinite(x.c.pIrr))?(x.c.pIrr*100).toFixed(1)+"%":"-"}</td><td>${x.c.pb!=null?F1(x.c.pb)+"년":"-"}</td></tr>`).join("")}</tbody>`}
 function tLife(C){const S=k=>C.rows.reduce((a,x)=>a+x[k],0);return`<thead><tr><th>연차</th><th>발전량 (MWh)</th><th>수익·절감</th><th>운영비</th><th>보험·임대</th><th>교체비</th><th>순현금</th>${C.loan?"<th>원리금</th>":""}<th>누적</th></tr></thead><tbody>
  <tr class="z"><td>0</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="neg">${BM(-C.capex)}</td>${C.loan?"<td>-</td>":""}<td class="neg">${BM(-C.capex)}</td></tr>
  ${C.rows.map(x=>`<tr><td>${x.y}</td><td>${F1(x.g/1000)}</td><td>${BM(x.rev)}</td><td>${BM(x.om)}</td><td>${BM(x.ins+x.rent)}</td><td>${x.inv?BM(x.inv):"-"}</td><td>${BM(x.net)}</td>${C.loan?`<td>${x.debt?BM(x.debt):"-"}</td>`:""}<td class="${x.cum<0?"neg":""}">${BM(x.cum)}</td></tr>`).join("")}
@@ -255,7 +278,7 @@ function paper(s,C){let fn=0,tn=0,sn=0;const F=()=>++fn,T=()=>++tn,S=()=>++sn;co
  return`<div class="gp" id="gs116paper">
  <div class="gp-head"><div class="gp-kick">태양광 발전량 예측 및 경제성 분석</div><h2>${esc(s.name)}</h2>
   <div class="gp-meta">${[s.client,`${n(s.cap).toLocaleString("ko-KR",{maximumFractionDigits:2})} kWp`,tnm,C.I.src==="kma"&&!C.I.fb?`${nm} 관측소`:`${sd} 지역`,today].filter(Boolean).map(esc).join('<i>·</i>')}</div>
-  <div class="gp-ks">${kp("연간 발전량 (1년차)",F0(C.E/1000),"MWh",C.sd?`P90 ${F0(C.p90/1000)} MWh`:"&nbsp;")}${kp("일평균 발전시간",F2(C.hrs),"h",`이용률 ${PC(C.cf)}`)}${kp(`${C.N}년 누적 ${s.rev==="self"?"절감·수익":"수익"}`,F1(C.revT/1e8),"억원",`${rv} 기준`)}${kp("사업 IRR · 투자 회수",isFinite(C.pIrr)?(C.pIrr*100).toFixed(1)+"%":"-",C.pb!=null?` · ${F1(C.pb)}년`:"",`투자비 ${F1(C.capex/1e8)}억원`)}</div></div>
+  <div class="gp-ks">${kp("연간 발전량 (1년차)",F0(C.E/1000),"MWh",C.sd?`P90 ${F0(C.p90/1000)} MWh`:"&nbsp;")}${kp("일평균 발전시간",F2(C.hrs),"h",`이용률 ${PC(C.cf)}`)}${kp(`${C.N}년 누적 ${s.rev==="self"?"절감·수익":"수익"}`,F1(C.revT/1e8),"억원",`${rv} 기준`)}${kp("사업 IRR · 투자 회수",(C.capex>0&&isFinite(C.pIrr))?(C.pIrr*100).toFixed(1)+"%":"-",(C.capex>0&&C.pb!=null)?` · ${F1(C.pb)}년`:"",`투자비 ${F1(C.capex/1e8)}억원`)}</div></div>
  <section><h3>${S()}. 분석 개요</h3>${tbl("o",T(),"발전량 산출 조건 및 결과 요약","",tOverview(s,C,wx),src.replace(", SE EPC 분석","")+" · "+esrc,"kv")}</section>
  <section><h3>${S()}. 일사 자원 및 예상 발전량</h3>${figW("m",fMonth(C,F(),src),lMonth(C))}${tbl("m",T(),"월별 일사량 및 예상 발전량","",tMonth(C,s),src)}
   <div class="gp-2">${hasY?figW("y",fYears(C,F(),src),lYears(C)):""}${C.I.src!=="fleet"?figW("l",fLoss(C,s,F(),src),lLoss(C)):""}</div></section>
@@ -270,7 +293,8 @@ function mapSvg(s){if(typeof PX68!=="function"||typeof KR68==="undefined")return
  return`<svg viewBox="0 0 470 520" class="gs-map"><g class="gs-land"><polygon points="${pt(KR68)}"/>${(typeof ISL68!=="undefined"?ISL68:[]).map(l=>`<polygon points="${pt(l)}"/>`).join("")}</g>${dots}${site}</svg>`}
 
 // ---------- 화면 ----------
-const fld=(l,k,v,u,w,tt)=>`<label class="gs-f" ${tt?`title="${esc(tt)}"`:""}><span>${l}</span><i><input class="gs-in r" style="width:${w||90}px" value="${esc(v==null?"":(typeof v==="number"?(Math.abs(v)>=1000?F0(v):v):v))}" onfocus="this.value=this.value.replace(/,/g,'')" onchange="gs116S('${k}',this.value)">${u?`<em>${u}</em>`:""}</i></label>`;
+const PH16={cap:"예: 1000",tilt:"예: 15",tariff:"예: 180",smp:"예: 133",rec:"예: 71000",ppa:"예: 150",fix:"예: 160",capexK:"예: 1100000",omK:"예: 15000",invRepK:"예: 50000",gtV:"비우면 P90",gtP:"비우면 평균 단가"};
+const fld=(l,k,v,u,w,tt)=>`<label class="gs-f" ${tt?`title="${esc(tt)}"`:""}><span>${l}</span><i><input class="gs-in r" style="width:${w||90}px" placeholder="${PH16[k]||""}" value="${esc(v==null?"":(typeof v==="number"?(Math.abs(v)>=1000?F0(v):v):v))}" onfocus="this.value=this.value.replace(/,/g,'')" onchange="gs116S('${k}',this.value)">${u?`<em>${u}</em>`:""}</i></label>`;
 const seg=(k,v,opts)=>`<span class="gs-seg">${opts.map(([x,l])=>`<button class="${v===x?"on":""}" onclick="gs116S('${k}','${x}')">${l}</button>`).join("")}</span>`;
 function wxLine(s,C){const st=WS[s.stn]||{},nm=stnOf(s.stn)[1],sd=sidoOf(s),E=EWP[sd];
  if(s.src==="ewp"||s.src==="fleet"){if(!E)return`<div class="gs-wx warn"><b>지역(시도)을 고르세요.</b> 지도 아래에서 시도를 선택하면 동서발전 실측 자료로 계산합니다.</div>`;return`<div class="gs-wx ok"><b>${sd} · 동서발전 실측 ${C.I.y0}~${C.I.y1}년</b> ${s.src==="fleet"?`실제 발전소 평균 발전시간 ${F2(E.m.reduce((a,v,i)=>a+v*DAYS[i],0)/365.25)} h/일 (2024년 설비 약 ${F0(E.cap)} MW) · 손실·경사 보정 없이 그대로 적용`:`수평면 일사 ${F0(C.Hy)} kWh/m²·년 (일 ${F2(C.Hy/365.25)}) → 경사·손실 모델 적용`}</div>`}
@@ -285,9 +309,9 @@ function wxLine(s,C){const st=WS[s.stn]||{},nm=stnOf(s.stn)[1],sd=sidoOf(s),E=EW
  if(st.st==="err")return`<div class="gs-wx warn"><b>자료를 받지 못했습니다</b> ${esc(st.msg||"")}${fbT} <button class="btn btn-sm" onclick="gs116Wx(1)">다시 시도</button></div>`;
  return`<div class="gs-wx">${nm} 관측소 자료가 아직 없습니다.${fbT} <button class="btn btn-primary btn-sm" onclick="gs116Wx()">기상청 ${Y1}~${Y2}년 자료 받기</button></div>`}
 function revFields(s){switch(s.rev){
- case"self":return fld("자가소비 비율","selfR",s.selfR,"%",70,"발전량 중 사업장에서 바로 쓰는 비율 · 나머지는 SMP로 판매")+fld("절감 전기요금","tariff",s.tariff,"원/kWh",80,"사업장 평균 구입단가 (요금제·부하 따라 확인)")+fld("요금 상승률","tEsc",s.tEsc,"%/년",60)+fld("잉여 판매 SMP","smp",s.smp,"원/kWh",70);
+ case"self":return fld("자가소비 비율","selfR",s.selfR,"%",70,"발전량 중 사업장에서 바로 쓰는 비율 · 나머지는 SMP로 판매")+fld("절감 전기요금","tariff",s.tariff,"원/kWh",80,"사업장 평균 구입단가 (요금제·부하 따라 확인)")+fld("요금 상승률","tEsc",s.tEsc,"%/년",60)+fld("잉여 판매 SMP","smp",s.smp,"원/kWh",70)+tarUI(s)+smpUI(s);
  case"ppa":return fld("PPA 단가","ppa",s.ppa,"원/kWh",80,"계약 단가")+fld("단가 상승률","ppaEsc",s.ppaEsc,"%/년",60);
- case"rps":return fld("SMP","smp",s.smp,"원/kWh",70,"육지 SMP · 2026.11 평균 약 133원")+fld("SMP 변동","sEsc",s.sEsc,"%/년",60)+fld("REC 가격","rec",s.rec,"원/REC",90,"육지 REC 현물 · 2026.11 평균 약 71,000원")+`<label class="gs-f"><span>REC 가중치 ${s.recWAuto?'<b class="gs-auto">자동</b>':`<a href="javascript:void 0" onclick="gs116S('recWAuto',1)">자동으로</a>`}</span><i><input class="gs-in r" style="width:64px" value="${s.recW}" onchange="gs116S('recW',this.value)"></i></label>`+fld("REC 발급 기간","recY",s.recY,"년",50);
+ case"rps":return fld("SMP","smp",s.smp,"원/kWh",70,"육지 SMP · 2026.11 평균 약 133원")+fld("SMP 변동","sEsc",s.sEsc,"%/년",60)+fld("REC 가격","rec",s.rec,"원/REC",90,"육지 REC 현물 · 2026.11 평균 약 71,000원")+`<label class="gs-f"><span>REC 가중치 ${s.recWAuto?'<b class="gs-auto">자동</b>':`<a href="javascript:void 0" onclick="gs116S('recWAuto',1)">자동으로</a>`}</span><i><input class="gs-in r" style="width:64px" value="${s.recW}" onchange="gs116S('recW',this.value)"></i></label>`+fld("REC 발급 기간","recY",s.recY,"년",50)+smpUI(s);
  default:return fld("고정 단가","fix",s.fix,"원/kWh",80,"장기 고정가격·우대가격 계약 단가 (SMP+REC 합산)")}}
 function render(){const el=$("tab-gsim");if(!el)return;const S=store();if(CUR&&!sim())CUR=null;if(!CUR&&S.length)CUR=S[0].id;const s=sim();
  const pj=(typeof projects!=="undefined"?projects:[]).filter(p=>n(p.capacity)&&!(typeof isClosed==="function"&&isClosed(p)));
@@ -298,9 +322,11 @@ function render(){const el=$("tab-gsim");if(!el)return;const S=store();if(CUR&&!
  if(s.src==="kma"&&!wxOk(s.stn)&&!WS[s.stn]&&!NOKEY)setTimeout(()=>wxLoad(s.stn),0);
  if(s.src!=="fleet"&&gv(s,"tr","hr")!=="simple"&&!hrOk(s.stn)&&!HS[s.stn])setTimeout(()=>hrLoad(s.stn),0);
  if(!STN.some(x=>x[0]===+s.stn)){const o=s.geo?nearStn(s.geo[0],s.geo[1]):stnOf(133);s.stn=o[0]}
+ if(s.tarK){const r=tarCalc(s);if(r&&r.v&&Math.abs(r.v-n(s.tariff))>0.04)s.tariff=r.v}
  const C=calc(s);C.cap=n(s.cap);const nm=stnOf(s.stn)[1],tn=(TYPES.find(t=>t[0]===s.type)||TYPES[0])[1];
  const k=(l,v,u,sub,cls,tt)=>`<div class="gs-k ${cls||""}" ${tt?`data-tt="${esc(tt)}"`:""}><span>${l}</span><b>${v}<small>${u}</small></b><em>${sub}</em></div>`;
- el.innerHTML=`<div class="gs">${head}
+ const _sd=el.querySelector(".gs-side"),_st=_sd?_sd.scrollTop:0;
+ el.innerHTML=`<div class="gs">${head}<div class="gs-lay"><aside class="gs-side"><div class="gs-side-h"><b>입력</b><span>여기서 바꾸면 왼쪽 결과에 바로 반영</span></div>
  <div class="gs-meta"><label>사업명<input class="gs-in" style="width:340px" value="${esc(s.name)}" onchange="gs116S('name',this.value)"></label><label>발주처·수요처<input class="gs-in" style="width:220px" value="${esc(s.client||"")}" onchange="gs116S('client',this.value)"></label><span class="gs-up">${s.pid?"현장 연결 · ":""}저장 ${esc((s.updated||s.created||"").slice(0,16).replace("T"," "))}${s.by?" · "+esc(s.by):""}</span></div>
  <div class="gs-top"><div class="gs-card gs-mapc"><div class="gs-ch"><h4>입지 · 관측소</h4><span>일사 관측소 ${STN.length}곳 · ● 10년 ○ 최근 자료만</span></div>${mapSvg(s)}
   <select class="gs-in" style="width:100%" onchange="gs116Stn(this.value)">${[...STN].sort((a,b)=>a[1].localeCompare(b[1],"ko")).map(([id,nm2,,,tr])=>`<option value="${id}" ${+s.stn===id?"selected":""}>${nm2} (${id})${tr===2?" · 최근 자료만":""}</option>`).join("")}</select>
@@ -312,7 +338,7 @@ function render(){const el=$("tab-gsim");if(!el)return;const S=store();if(CUR&&!
    <details class="gs-dt"><summary>시스템 손실 세부${C.TR?" · 온도 손실은 시간자료로 계산 중 (아래 고정값 미적용)":""}</summary><div class="gs-fs">${LOSS.map(([k2,l])=>fld(l,"loss."+k2,s.loss[k2],"%",54)).join("")}</div></details></div>
   ${optCard(s,C)}<div class="gs-card"><div class="gs-ch"><h4>수익 모델</h4>${seg("rev",s.rev,REVS)}</div><div class="gs-fs">${revFields(s)}</div>
    <details class="gs-dt"><summary>투자비 · 운영비 · 금융 · 배출계수</summary><div class="gs-fs">${fld("투자비 (CAPEX)","capexK",s.capexK,"원/kWp",100,"EPC 금액 ÷ 용량")}${fld("운영비 (O&M)","omK",s.omK,"원/kWp·년",80)}${fld("운영비 상승률","omEsc",s.omEsc,"%/년",54)}${fld("보험료","ins",s.ins,"% of CAPEX",54)}${fld("임대료","rent",s.rent,"% of 수익",54,"지붕·수상 부지 임대료")}${fld("인버터 교체 연차","invRepY",s.invRepY,"년차",50)}${fld("교체 비용","invRepK",s.invRepK,"원/kWp",80)}${fld("할인율","disc",s.disc,"%",54)}${fld("대출 비율","loan",s.loan,"%",54)}${fld("금리","rate",s.rate,"%",54)}${fld("대출 기간","term",s.term,"년",50)}${fld("전력 배출계수","ef",s.ef,"tCO₂/MWh",70,"2023년 국가 전력배출계수 0.4173 (2025.12 공표)")}</div></details></div></div></div>
- <div class="gs-pw">${paper(s,C)}</div></div>`}
+ </aside><div class="gs-pw">${paper(s,C)}</div></div></div>`;if(_st){const a=el.querySelector(".gs-side");if(a)a.scrollTop=_st}}
 // ---------- 예측 기준 (탭) · 보증 검토 ----------
 let OPT="tr";
 window.gs116Tab=t=>{OPT=t;render()};
@@ -343,7 +369,7 @@ function summary(s,C){const nm=stnOf(s.stn)[1],tn=(TYPES.find(t=>t[0]===s.type)|
  return[`${s.name}${s.client?" ("+s.client+")":""}은 ${F0(n(s.cap))} kWp 규모의 ${tn} 태양광 발전설비로, 경사 ${s.tilt}°·방위 ${s.az}° 조건에서 1년차 연간 발전량은 약 ${MW(C.E)} MWh(일평균 발전시간 ${F2(C.hrs)}시간, 이용률 ${PC(C.cf)})로 예측됨.`,
  C.I.src==="fleet"?`발전량 예측은 한국동서발전 전국 태양광 발전량 데이터의 ${C.I.sido} 지역 실제 발전소 평균 발전시간(${C.I.y0}~${C.I.y1}년)을 적용하였으며, 연도별 편차(±${(C.sd*100).toFixed(1)}%)를 반영한 P90 발전량은 ${MW(C.p90)} MWh임.`:(C.I.src==="ewp"||C.I.fb)?`발전량 예측은 한국동서발전 전국 태양광 발전량 데이터의 ${C.I.sido} 지역 일사량 실측값(${C.I.y0}~${C.I.y1}년)을 기반으로 하였으며, 연도별 편차(±${(C.sd*100).toFixed(1)}%)를 반영한 P90 발전량은 ${MW(C.p90)} MWh임.`:C.I.src==="kma"?`발전량 예측은 기상청 ${nm} 관측소의 ${C.I.y0}~${C.I.y1}년(${C.I.nY}개년) 일사량 실측 자료를 기반으로 하였으며, 연도별 편차(±${(C.sd*100).toFixed(1)}%)를 반영한 P90 발전량은 ${MW(C.p90)} MWh임.`:`발전량 예측은 수평면 일평균 일사량 ${F2(s.manH)} kWh/m²·일을 적용하였음.`,
  `${C.CV?`실제 발전소 운영 손실을 반영하기 위해 ${gv(s,"cal","med")==="custom"?"당사 기준":"한국남동발전 신규 태양광 발전소 실측(2022~2024) "+CAL[gv(s,"cal","med")][1]+"으로"} ${C.CV}% 보정하였고, `:""}${C.I.src==="fleet"?"지역 실제 발전소의 운전 손실이 반영된 값이며,":`시스템 손실(인버터·온도·배선·오염 등)을 반영한 종합 성능비(PR)는 ${PC(C.prT)}이며,`} 모듈 열화(2년차 ${s.deg1}%, 이후 연 ${s.degY}%)를 반영한 ${C.N}년 누적 발전량은 ${F0(C.gT/1000)} MWh임.`,
- `${rv} 모델 기준 ${C.N}년 누적 ${s.rev==="self"?"절감·수익":"수익"}은 약 ${F1(C.revT/1e8)}억원, 사업 IRR ${isFinite(C.pIrr)?(C.pIrr*100).toFixed(1)+"%":"-"}, 투자 회수 기간 ${C.pb!=null?F1(C.pb)+"년":"-"}으로 분석됨 (투자비 ${F1(C.capex/1e8)}억원, 세전 기준).`,
+ `${rv} 모델 기준 ${C.N}년 누적 ${s.rev==="self"?"절감·수익":"수익"}은 약 ${F1(C.revT/1e8)}억원, 사업 IRR ${(C.capex>0&&isFinite(C.pIrr))?(C.pIrr*100).toFixed(1)+"%":"-"}, 투자 회수 기간 ${(C.capex>0&&C.pb!=null)?F1(C.pb)+"년":"-"}으로 분석됨 (투자비 ${F1(C.capex/1e8)}억원, 세전 기준).`,
  `연간 온실가스 감축량은 약 ${F0(C.co2y)} tCO₂(${C.N}년 ${F0(C.co2)} tCO₂)로 추정됨.`]}
 
 // 보고서 지면 스타일 (화면 테마와 무관하게 흰 바탕 — 인쇄 창에서도 같은 스타일 사용)
@@ -388,6 +414,15 @@ const GPCSS=`
 .gp-sum{margin:0;padding-left:20px}.gp-sum li{font-size:14.5px;line-height:1.85;color:#1b2430;margin-bottom:4px}
 .gp-foot{margin-top:34px;padding-top:14px;border-top:1px solid #e3e8ef;font-size:12px;line-height:1.7;color:#8a94a6}
 .gs-pw{overflow-x:auto}
+.gs-ref{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding-top:10px;border-top:1px dashed var(--border)}.gs-ref>.gs-f{flex:1 1 100%}.gs-ref .gs-ost{flex:1 1 100%;margin:0}.gs-asof{font-size:11px;font-weight:700;color:var(--warning,#d97706);margin-left:6px}
+.gs-lay{display:grid;grid-template-columns:minmax(0,1fr) min(520px,38vw);gap:18px;align-items:start}
+.gs-lay>.gs-pw{grid-column:1;grid-row:1;min-width:0}
+.gs-side{grid-column:2;grid-row:1;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;background:var(--bg-elev);border:1px solid var(--border-strong,var(--border));box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.gs-side-h{display:flex;align-items:baseline;gap:10px}.gs-side-h b{font-size:16px;font-weight:800}.gs-side-h span{font-size:12px;color:var(--text-dim)}
+.gs-side .gs-meta{padding:0;border:0;background:none;border-radius:0}.gs-side .gs-meta label{flex:1 1 200px;min-width:0}.gs-side .gs-meta .gs-in{width:100%!important;box-sizing:border-box}
+.gs-side .gs-top{display:flex;flex-direction:column;gap:12px}.gs-side .gs-top>*{width:100%;max-width:none;box-sizing:border-box}.gs-side .gs-map{max-height:230px;width:auto;max-width:100%;margin:0 auto 10px}
+.gs-side .gs-card{box-shadow:none}.gs-side .gs-ch{flex-wrap:wrap;gap:8px}.gs-side .gs-seg{flex-wrap:wrap}.gs-side .gs-ops{grid-template-columns:1fr!important}
+@media(max-width:1100px){.gs-lay{grid-template-columns:1fr}.gs-side{grid-column:1;grid-row:1;position:static;max-height:none}.gs-lay>.gs-pw{grid-row:2}}
 @media(max-width:1300px){.gp-2{grid-template-columns:1fr}.gp-ks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 // 어두운 테마: 화면의 보고서 지면만 어둡게 (PNG·표 복사·인쇄는 원래 흰 바탕 그대로 — CSS가 따라가지 않음)
@@ -431,7 +466,7 @@ function setK(s,k,v){if(k.includes(".")){const[a,b]=k.split(".");s[a][b]=n(v);re
  const txt=["name","client","src","type","rev","sido","tr","cal"];s[k]=txt.includes(k)?v:n(v);
  if(k==="type"){const t=TYPES.find(x=>x[0]===v);if(t){s.tilt=t[2];s.cool=t[3]}}
  if(k==="recW")s.recWAuto=0;if((k==="type"||k==="cap"||k==="recWAuto")&&s.recWAuto)s.recW=recAuto(s.type,n(s.cap))}
-window.gs116S=(k,v)=>{const s=sim();if(!s)return;setK(s,k,v);touch(s);render();if(k==="src"&&v==="kma")wxLoad(s.stn)};
+window.gs116S=(k,v)=>{const s=sim();if(!s)return;if(k==="tariff")delete s.tarK;if(k==="smp")delete s.smpRef;setK(s,k,v);touch(s);render();if(k==="src"&&v==="kma")wxLoad(s.stn)};
 window.gs116Stn=id=>{const s=sim();if(!s)return;s.stn=+id;s.sido="";touch(s);render();if(s.src==="kma")wxLoad(s.stn);if(gv(s,"tr","hr")!=="simple")hrLoad(s.stn)};
 window.gs116Wx=f=>{const s=sim();if(s){NOKEY=false;wxLoad(s.stn,!!f)}};
 window.gs116Pick=id=>{CUR=id;DEL=false;render()};

@@ -77,3 +77,52 @@ ready=load();
 ready.finally(()=>{if(!(window.ACC&&ACC.admin)&&!document.getElementById("lp117")){const st=document.createElement("style");st.id="lp117";st.textContent="#livePill.on{display:none!important}";document.head.appendChild(st)}});
 ready.finally(()=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove("boot117"))),260));
 })();
+
+// ===================== 현장 상세 탭 읽기 전용 (2026-12-16) =====================
+// 건호 12/16: 탭은 모든 팀이 열람 · 수정은 담당 팀만. 담당이 아니면 입력 칸·수정 버튼이 잠기고 위에 안내가 뜸
+//  기준 = 계정의 화면 권한(perm) · 관리자·공용 접속은 제한 없음
+//  건호 12/16(2차): 대표·임원진은 읽기 전용(팀 권한이 같이 있으면 그 팀 기준) · Task·진행사항은 세 팀 모두 · 위쪽 단계 선택·종료 처리도 팀 권한이 없으면 잠금
+//  담당 표를 바꾸려면 아래 RO 만 고침
+(function(){
+"use strict";
+const ALL=["sales","support","pm"];
+const RO={overview:ALL,task:ALL,req:ALL,memo:ALL,deal:["sales","support"],bill:["pm","support"],pay:["pm","support"],cost:["pm","support"],vch:["pm","support"],
+ docs:["support"],sites:["support"],ms:["pm"],sched:["pm"],daily:["pm"],claim:["pm"]};
+const TN={sales:"영업",support:"사업지원",pm:"사업관리",exec:"대표·임원진"};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+window.tabRo118=function(tab){const a=window.ACC,t=RO[tab]||ALL;if(!a||!a.uid||a.admin)return null;const pm=a.perm||[];if(t.some(x=>pm.includes(x)))return null;return t};
+// 위쪽(탭 밖) 단계 선택 · 종료 처리: 세 팀 권한이 하나도 없으면(대표·임원진만) 잠금
+function headLock(){const a=window.ACC,lock=!!(a&&a.uid&&!a.admin&&!ALL.some(x=>(a.perm||[]).includes(x)));["dStageSel","dCloseBtn"].forEach(id=>{const e=document.getElementById(id);if(!e)return;if(lock&&!e.disabled){e.disabled=true;e.dataset.ro="1";e.title="읽기 전용"}else if(!lock&&e.dataset.ro){e.disabled=false;delete e.dataset.ro;e.title=""}})}
+const VIEW=/(filter|flt|search|find|view|sort|tab|page|year|month|range|mode|show|toggle|fold|open|sec|pick|zoom|scale)/i;
+const EDIT=/^\s*[+＋]|추가|삭제|지우|저장|수정|편집|등록|올리기|업로드|요청하기|승인 요청|취소|완료|처리|맞추기|끊기|불러오기|반영|적용|초기화|복원|되돌|변경|발행|생성|만들기|확정|해제|연결|값으로|채우기|입력|비우|×|✕|✎/;
+const KEEP=/보기|받기|열기|내려받기|다운로드|미리|출력|인쇄|닫기|펼치|접기|이력|내역|엑셀 내려|미완료만/;
+// 버튼이 아닌데 누르면 수정 창·파일 선택이 열리는 것 (행 클릭 등)
+const OPENS=/Modal$|^\$$|^edit|^del|^add|^rm|^set/i;
+let busy=false;
+function apply(){const c=document.getElementById("dContent");if(!c)return;let b=document.getElementById("ro118");
+ try{headLock()}catch(e){}
+ const tab=typeof detailTab==="string"?detailTab:"",t=c.offsetParent?tabRo118(tab):null;
+ if(!t){if(b)b.remove();return}
+ const a=window.ACC,mine=(a.perm||[]).map(x=>TN[x]||"").filter(Boolean).join("·")||"없음",txt=`<b>읽기 전용</b><span>수정 담당: ${esc(t.map(x=>TN[x]).join("·"))} · 내 권한: ${esc(mine)} · 내용은 모두 볼 수 있습니다</span>`;
+ busy=true;
+ try{if(!b){b=document.createElement("div");b.id="ro118";b.className="ro118";c.parentNode.insertBefore(b,c)}if(b.dataset.k!==tab+mine){b.innerHTML=txt;b.dataset.k=tab+mine}
+  c.querySelectorAll("input,select,textarea").forEach(e=>{if(e.disabled||e.dataset.ro)return;const h=(e.getAttribute("onchange")||"")+(e.getAttribute("oninput")||"")+(e.getAttribute("onkeyup")||"");
+   if(e.type==="search"||(h&&VIEW.test(h.split("(")[0])))return;e.disabled=true;e.dataset.ro="1"});
+  c.querySelectorAll("button,[contenteditable='true'],[draggable='true']").forEach(e=>{if(e.dataset.ro)return;
+   if(e.tagName!=="BUTTON"){e.dataset.ro="1";e.removeAttribute("contenteditable");e.removeAttribute("draggable");return}
+   if(e.disabled)return;const s=(e.textContent||"")+" "+(e.title||"")+" "+(e.getAttribute("aria-label")||"");if(EDIT.test(s)&&!KEEP.test(s)){e.disabled=true;e.dataset.ro="1";e.title="읽기 전용 — 담당 팀만 수정"}})}
+ finally{setTimeout(()=>{busy=false},0)}}
+let tm=0;const later=()=>{clearTimeout(tm);tm=setTimeout(apply,40)};
+function boot(){const c=document.getElementById("dContent");if(!c)return;new MutationObserver(()=>{if(!busy)later()}).observe(c,{childList:true,subtree:true});
+ c.addEventListener("click",ev=>{if(!tabRo118(typeof detailTab==="string"?detailTab:""))return;const e=ev.target.closest&&ev.target.closest("[onclick]");if(!e||!c.contains(e)||e.tagName==="BUTTON")return;
+  if(OPENS.test((e.getAttribute("onclick")||"").split("(")[0].trim())){ev.stopPropagation();ev.preventDefault();try{toast("읽기 전용 — 이 탭은 담당 팀만 수정합니다")}catch(x){}}},true);
+ ["drop","dragover"].forEach(k=>c.addEventListener(k,ev=>{if(tabRo118(typeof detailTab==="string"?detailTab:"")){ev.stopPropagation();ev.preventDefault()}},true));
+ const tb=document.getElementById("dTabs");if(tb)tb.addEventListener("click",later);later()}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+try{const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{apply()}catch(e){console.error("[ro118]",e)}return r}}catch(e){}
+const st=document.createElement("style");st.id="ro118-css";st.textContent=`
+.ro118{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--warning) 45%,var(--border));background:color-mix(in srgb,var(--warning) 9%,var(--surface));border-radius:10px;font-size:13px}
+.ro118 b{color:var(--warning);font-weight:800}.ro118 span{color:var(--text-dim)}
+#dContent [data-ro]:disabled,#dStageSel[data-ro],#dCloseBtn[data-ro]{cursor:not-allowed;opacity:.72}
+`;document.head.appendChild(st);
+})();

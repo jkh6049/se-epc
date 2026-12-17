@@ -1,3 +1,5 @@
+/* 현장명 줄임: 용량 숫자 중간에서 끊겨 다른 값으로 읽히지 않게 낱말 경계에서 자르고 … 표시 (12/16) */
+window.cut16=window.cut16||function(s,n){s=String(s||"");if(s.length<=n)return s;let c=s.slice(0,n);const i=c.lastIndexOf(" ");if(i>=n*0.55)c=c.slice(0,i);return c.replace(/[\s·(,\-]+$/,"")+"…"};
 // ===================== 팀 홈 (2026-12-11) =====================
 // 건호 12/11: 홈에 사업부 전체가 섞여 있어 파악이 어려움 → 고른 팀의 현장·일정·주의만 요약
 //  사업지원 = 착공 전 현장(인수·인허가·착공 준비) · 사업관리 = 착공 이후 현장(공정·수금) · 영업은 sales.js 영업 파이프라인
@@ -5,20 +7,20 @@
 (function(){
 "use strict";
 // 12/15: 표에서 만·억이 섞이지 않게 1백만 원 이상은 억 단위
-const E=v=>{v=Number(v)||0;const a=Math.abs(v);return a>=1e8?(v/1e8).toFixed(1)+"억":a>=1e6?(v/1e8).toFixed(2)+"억":a>=1e4?Math.round(v/1e4).toLocaleString("ko-KR")+"만":v.toLocaleString("ko-KR")};
+const E=v=>{v=Number(v)||0;const a=Math.abs(v);return a>=1e6?(v/1e8).toFixed(2)+"억":a>=1e4?Math.round(v/1e4).toLocaleString("ko-KR")+"만":v.toLocaleString("ko-KR")};
 const T=()=>todayStr();const dd=d=>Math.round((new Date(d+"T00:00:00")-new Date(T()+"T00:00:00"))/864e5);
-const MD=d=>d?d.slice(5).replace("-","."):"";
+/* 12/17: 올해가 아닌 날짜는 연도까지 (해를 넘기는 인허가 일정이 올해 것으로 읽히지 않게) */const MD=d=>d?(d.slice(0,4)!==String(new Date().getFullYear())?d.slice(2).replace(/-/g,"."):d.slice(5).replace("-",".")):"";
 const mine=k=>projects.filter(p=>!isClosed(p)&&window.team117Of&&team117Of(p)===k);
 function sched(ps){const ids=new Set(ps.map(p=>p.id)),lim=14,out=[];
  milestones.forEach(m=>{if(!ids.has(m.projectId)||!m.planDate||m.status==="완료"||m.status==="해당없음")return;const x=dd(m.planDate);if(x>lim)return;out.push({d:m.planDate,x,t:m.name,p:proj(m.projectId),k:"ms"})});
  payments.forEach(y=>{if(!ids.has(y.projectId)||y.dir!=="수금"||!y.planDate||y.status==="완료"||y.paidDate)return;const x=dd(y.planDate);if(x>lim||x<-60)return;out.push({d:y.planDate,x,t:`수금 ${y.label||""} ${E(y.amount)}`,p:proj(y.projectId),k:"pay"})});
  return out.sort((a,b)=>a.d.localeCompare(b.d))}
-function paid(p){return payments.filter(y=>y.projectId===p.id&&y.dir==="수금"&&(y.status==="완료"||y.paidDate)).reduce((t,y)=>t+(Number(y.amount)||0),0)}
+function paid(p){return recvGot(p)}
 function kpi(l,v,s,cls){return`<div class="sl117-k ${cls||""}"><span>${l}</span><b>${v}</b><em>${s||""}</em></div>`}
 function schedHtml(l){if(!l.length)return`<div class="sl117-empty">2주 안 일정 없음</div>`;const by={};l.forEach(e=>{const key=e.x<0?"지난 일정 (미완료)":e.d;(by[key]=by[key]||[]).push(e)});
- return`<div class="tm117-sc">${Object.keys(by).map(k=>{const x=k.startsWith("지난")?-1:dd(k);return`<div class="tm117-d ${x<0?"late":x===0?"today":""}"><div class="tm117-dh">${k.startsWith("지난")?k:`${MD(k)} <em>${x===0?"오늘":"D-"+x}</em>`}</div>${by[k].map(e=>`<button onclick="openDetail('${e.p.id}','${e.k==="pay"?"bill":"ms"}')"><i class="${e.k}"></i><span>${esc(e.t)}</span><em>${esc((e.p.short||e.p.name||"").slice(0,18))}${e.x<0?` · ${MD(e.d)}`:""}</em></button>`).join("")}</div>`}).join("")}</div>`}
+ return`<div class="tm117-sc">${Object.keys(by).map(k=>{const x=k.startsWith("지난")?-1:dd(k);return`<div class="tm117-d ${x<0?"late":x===0?"today":""}"><div class="tm117-dh">${k.startsWith("지난")?k:`${MD(k)} <em>${x===0?"오늘":"D-"+x}</em>`}</div>${by[k].map(e=>`<button onclick="openDetail('${e.p.id}','${e.k==="pay"?"bill":"ms"}')"><i class="${e.k}"></i><span>${esc(e.t)}</span><em>${esc(cut16(e.p.short||e.p.name||"",20))}${e.x<0?` · ${MD(e.d)}`:""}</em></button>`).join("")}</div>`}).join("")}</div>`}
 function warnHtml(ps){const w=[];ps.forEach(p=>delays(p).forEach(d=>w.push({p,t:d.text||""})));if(!w.length)return`<div class="sl117-empty">지연 없음</div>`;
- return`<div class="tm117-w">${w.slice(0,10).map(x=>`<button onclick="openDetail('${x.p.id}','overview')"><b>${esc((x.p.short||x.p.name).slice(0,16))}</b><span>${esc(x.t)}</span></button>`).join("")}${w.length>10?`<div class="hint">외 ${w.length-10}건</div>`:""}</div>`}
+ return`<div class="tm117-w">${w.slice(0,10).map(x=>`<button onclick="openDetail('${x.p.id}','overview')"><b>${esc(cut16(x.p.short||x.p.name,18))}</b><span>${esc(x.t)}</span></button>`).join("")}${w.length>10?`<div class="hint">외 ${w.length-10}건</div>`:""}</div>`}
 // 12/11 건호 2차: 영업 홈처럼 '단계별 현황 → 현장 표(단계 막대) → 팀 전용 구역' · 오른쪽 2주 일정·지연
 const SST={sup:[["contract","인수"],["design","설계"],["permit","인허가"],["plan","공사계획신고"]],pm:[["start","착공"],["procure","조달"],["build","시공"],["inspect","사용전검사"],["handover","준공·인계"],["om","O&M"]]};
 const F={sup:{st:"",f:"all"},pm:{st:"",f:"all"}};
@@ -44,10 +46,10 @@ function special(k,ps){
   return`<div class="tm117-2"><div class="sl117-sec"><div class="sl117-sh"><b>영업에서 넘어온 현장</b><span class="hint">계약 승인 끝 · 인수 확인 후 설계·인허가 시작</span></div>
   ${nw.length?nw.map(p=>{let ck=[];try{ck=ds117Checks(p)}catch(e){}const ok=ck.filter(x=>x[1]).length;return`<button class="tm117-in" onclick="openDetail('${p.id}','deal')"><b>${esc(p.name)}</b><span>${esc(p.client||"")} · ${E(p.amount)} · 영업 ${esc((p.xl66&&p.xl66.ov&&p.xl66.ov.sales)||"")}</span><em>Deal Sheet 입력 ${ok}/${ck.length}</em></button>`}).join(""):`<div class="sl117-empty">인수 대기 현장 없음</div>`}</div>
   <div class="sl117-sec"><div class="sl117-sh"><b>인허가 진행</b><span class="hint">미완료 인허가·신고 마일스톤 ${pm.length}건</span></div>
-  ${pm.length?`<div class="tm117-pl">${pm.slice(0,8).map(x=>{const d=x.m.planDate?dd(x.m.planDate):null;return`<button onclick="openDetail('${x.p.id}','ms')"><span class="${d!=null&&d<0?"late":""}">${x.m.planDate?MD(x.m.planDate):"미정"}</span><b>${esc(x.m.name)}</b><em>${esc((x.p.short||x.p.name).slice(0,18))}</em></button>`}).join("")}</div>`:`<div class="sl117-empty">진행 중 인허가 없음</div>`}</div></div>`}
+  ${pm.length?`<div class="tm117-pl">${pm.slice(0,8).map(x=>{const d=x.m.planDate?dd(x.m.planDate):null;return`<button onclick="openDetail('${x.p.id}','ms')"><span class="${d!=null&&d<0?"late":""}">${x.m.planDate?MD(x.m.planDate):"미정"}</span><b>${esc(x.m.name)}</b><em>${esc(cut16(x.p.short||x.p.name,20))}</em></button>`}).join("")}</div>`:`<div class="sl117-empty">진행 중 인허가 없음</div>`}</div></div>`}
  const rows=ps.map(p=>{const amt=(Number(p.amount)||0)*1.1,pd=paid(p);const nx=payments.filter(y=>y.projectId===p.id&&y.dir==="수금"&&y.status!=="완료"&&!y.paidDate).sort((a,b)=>String(a.planDate||"9").localeCompare(String(b.planDate||"9")))[0];return{p,amt,pd,nx}}).filter(r=>r.amt).sort((a,b)=>(b.amt-b.pd)-(a.amt-a.pd));
  return`<div class="sl117-sec"><div class="sl117-sh"><b>수금 현황</b><span class="hint">계약(VAT 포함) 대비 · 미수 큰 순</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="switchTab('billing')">기성·수금</button></div>
- ${rows.length?`<div class="tm117-co">${rows.slice(0,8).map(r=>{const pr=Math.min(100,Math.round(r.pd/r.amt*100));return`<button onclick="openDetail('${r.p.id}','bill')"><b>${esc((r.p.short||r.p.name).slice(0,22))}</b><div class="tm117-bar pay"><i style="width:${pr}%"></i></div><span>${E(r.pd)} / ${E(r.amt)} · ${pr}%</span><em>${r.nx?`다음 ${esc(r.nx.label||"")} ${E(r.nx.amount)} ${r.nx.planDate?MD(r.nx.planDate):""}`:"남은 회차 없음"}</em></button>`}).join("")}</div>`:`<div class="sl117-empty">수금 회차 없음</div>`}</div>`}
+ ${rows.length?`<div class="tm117-co">${rows.slice(0,8).map(r=>{const pr=Math.min(100,Math.round(r.pd/r.amt*100));return`<button onclick="openDetail('${r.p.id}','bill')"><b>${esc(cut16(r.p.short||r.p.name,22))}</b><div class="tm117-bar pay"><i style="width:${pr}%"></i></div><span>${E(r.pd)} / ${E(r.amt)} · ${pr}%</span><em>${r.nx?`다음 ${esc(r.nx.label||"")} ${E(r.nx.amount)} ${r.nx.planDate?MD(r.nx.planDate):""}`:"남은 회차 없음"}</em></button>`}).join("")}</div>`:`<div class="sl117-empty">수금 회차 없음</div>`}</div>`}
 function html(k){const ps=mine(k),sc=sched(ps),amt=ps.reduce((t,p)=>t+(Number(p.amount)||0),0),dl=ps.filter(p=>delays(p).length).length,soon=sc.filter(e=>e.x>=0&&e.x<=7).length,late=sc.filter(e=>e.x<0).length;
  const head=k==="sup"?["사업지원","SUPPORT","착공 전 현장 · 인수·인허가·착공 준비"]:["사업관리","PROJECT","착공 이후 현장 · 공정·기성·수금"];
  let K="";
@@ -64,8 +66,8 @@ function html(k){const ps=mine(k),sc=sched(ps),amt=ps.reduce((t,p)=>t+(Number(p.
 window.tm117Html=html;
 function add(){try{const b=document.getElementById("h57"),t=$("tab-home"),tm=window.mgrTeamNow&&mgrTeamNow();if(!b||!t)return;b.querySelectorAll(":scope>#tm117").forEach(x=>x.remove());
  const k=tm==="support"?"sup":tm==="pm"?"pm":null;if(!k)return;t.classList.add("mgr59");[...b.children].forEach((c,i)=>{if(i>0&&c.id!=="tm117")c.style.display="none"});
- b.insertAdjacentHTML("beforeend",html(k));const tc=k==="sup"?"#0891b2":"#16a34a";b.querySelector("#tm117").style.setProperty("--tc",tc)}catch(e){console.error("[team117]",e)}}
-function hook(){if(renderHome.__t117)return;const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);setTimeout(add,0);setTimeout(add,160);return r};renderHome.__t117=1}
+ b.insertAdjacentHTML("beforeend",html(k));const tc=k==="sup"?"#7c3aed":"#2f6fed";b.querySelector("#tm117").style.setProperty("--tc",tc)}catch(e){console.error("[team117]",e)}}
+function hook(){if(renderHome.__t117)return;const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);/* 12/16: 그리기 전에 먼저 붙임 (잠깐 다른 화면이 보이던 것) */queueMicrotask(()=>queueMicrotask(add));setTimeout(add,0);setTimeout(add,160);return r};renderHome.__t117=1}
 try{hook()}catch(e){}window.addEventListener("load",()=>setTimeout(()=>{try{hook();if(curTab==="home")renderHome()}catch(e){}},0));
 
 const st=document.createElement("style");st.textContent=`

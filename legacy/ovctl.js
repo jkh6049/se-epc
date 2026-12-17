@@ -140,7 +140,8 @@
   function c04(p) {
     const s = schedOf(p), cum = s ? schedCum20(s) : {}, now = ym(todayStr());
     const ms = msOf(p.id).filter((m) => m.status !== "해당없음");
-    const pays = payments.filter((y) => y.projectId === p.id);
+    /* 12/17: ERP 엑셀에만 있는 수금(화면 수금 회차로 안 넘어온 기성 계산서)도 자금 흐름에 넣음 — 월계 기성 3.64억이 빠져 수금 실적이 선급금만 잡히던 문제 */
+    const pays = payments.filter((y) => y.projectId === p.id).concat(typeof window.recvExtra16 === "function" ? window.recvExtra16(p) : []);
     const M = {};
     const add = (k) => { if (k && /^\d{4}-\d{2}$/.test(k)) M[k] = M[k] || { ms: [], in: 0, pin: 0, out: 0, pout: 0 }; return M[k]; };
     ms.forEach((m) => { const r = add(ym(m.doneDate || m.planDate)); if (r) r.ms.push(m); });

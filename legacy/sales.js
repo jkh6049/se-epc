@@ -13,7 +13,7 @@ try{const _c=SYNC.cols;SYNC.cols=function(){const C=_c.apply(this,arguments);C.o
 try{const _s=save;save=function(){const r=_s.apply(this,arguments);try{localStorage.setItem(LS,JSON.stringify(opps))}catch(e){}return r}}catch(e){}
 try{const _d=dashExtra;dashExtra=function(){return Object.assign(_d.apply(this,arguments),{opps})};const _a=applyImported;applyImported=function(data){if(data&&Array.isArray(data.opps)){opps.length=0;data.opps.forEach(o=>opps.push(o))}return _a.apply(this,arguments)}}catch(e){}
 
-const E=v=>{v=Number(v)||0;const a=Math.abs(v);return a>=1e8?(v/1e8).toFixed(a>=1e10?0:1)+"억":a>=1e4?Math.round(v/1e4).toLocaleString("ko-KR")+"만":v.toLocaleString("ko-KR")};
+const E=v=>{v=Number(v)||0;const a=Math.abs(v);return a>=1e8?(v/1e8).toFixed(2)+"억":a>=1e4?Math.round(v/1e4).toLocaleString("ko-KR")+"만":v.toLocaleString("ko-KR")};
 const today=()=>todayStr();const dd=d=>{if(!d)return null;return Math.round((new Date(d+"T00:00:00")-new Date(today()+"T00:00:00"))/864e5)};
 const live=()=>opps.filter(o=>(o.status||"진행")==="진행");
 const stName=o=>(SK[o.kind]||SK.입찰)[o.st||0]||"";
@@ -28,7 +28,9 @@ try{const T=TM73;if(!T.some(x=>x[0]==="sales"))T.splice(1,0,["sales","영업"])}
 
 // ---- 기회 저장
 function touch(o){o.updatedAt=new Date().toISOString();save();rerender()}
-function rerender(){try{if(curTab==="home")renderHome();if(curTab==="projects")renderProjects()}catch(e){}}
+// 12/16 버그: 영업 홈에서 필터(진행 중 / 수주·실주)·단계를 누를 때마다 홈 전체를 다시 그려, 잠깐(0.05~0.2초) 다른 팀용 홈 화면이 뒤에 보이고 스크롤이 튀었음
+//  → 영업 홈은 영업 구역(#sl117)만 그 자리에서 바꿈. 구역이 없을 때만 예전처럼 홈 전체를 다시 그림
+function rerender(){try{if(curTab==="home"){const e=document.getElementById("sl117"),tm=window.mgrTeamNow&&mgrTeamNow();if(e&&tm==="sales"&&e.parentElement&&e.parentElement.id==="h57"){const y=window.scrollY;e.outerHTML=salesHtml();if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y)}else renderHome()}if(curTab==="projects")renderProjects()}catch(e){console.error("[sales117] rerender",e)}}
 function log(o,t){(o.hist=o.hist||[]).unshift({at:new Date().toISOString(),who:meName()||"이름 미설정",t});o.hist=o.hist.slice(0,40)}
 window.sl117St=function(id,i){const o=opps.find(x=>x.id===id);if(!o)return;i=Math.max(0,Math.min(2,i));if((o.st||0)===i)return;log(o,`단계: ${stName(o)} → ${(SK[o.kind]||SK.입찰)[i]}`);o.st=i;touch(o)};
 window.sl117Lost=function(id){const o=opps.find(x=>x.id===id);if(!o)return;const why=prompt("실주·보류 사유 (예: 가격 경쟁 · 사업주 보류)",o.lostWhy||"");if(why===null)return;o.status="실주";o.lostWhy=why;o.closedAt=today();log(o,"실주 처리 · "+why);touch(o)};
@@ -92,9 +94,9 @@ function salesHtml(){const L1=live(),yr=today().slice(0,4);
  const rows=opps.filter(o=>(F.done?o.status!=="진행":o.status==="진행"||!o.status)&&(F.kind==="all"||o.kind===F.kind)).sort((a,b)=>(b.st||0)-(a.st||0)||String(a.due||"9").localeCompare(String(b.due||"9")));
  const step=o=>`<div class="sl117-st">${(SK[o.kind]||SK.입찰).map((s,i)=>`<button class="${i<(o.st||0)?"d":i===(o.st||0)?"c":""}" title="${s}" ${o.status&&o.status!=="진행"?"disabled":`onclick="event.stopPropagation();sl117St('${o.id}',${i})"`}><i></i><span>${s}</span></button>`).join("")}</div>`;
  const due=o=>{const x=dd(o.due);return o.due?`<span class="${x!=null&&x<0?"late":x!=null&&x<=7?"soon":""}">${esc(o.due.slice(5).replace("-","."))}${x!=null?` · ${x<0?Math.abs(x)+"일 지남":x===0?"오늘":"D-"+x}`:""}</span>`:'<span class="hint">—</span>'};
- const tr=o=>`<tr onclick="sl117Edit('${o.id}')"><td><b>${esc(o.name)}</b><div class="hint">${esc(o.client||"고객 미입력")}${o.capacity?" · "+esc(o.capacity)+"kWp":""}</div></td><td><span class="sl117-kd ${o.kind==="민간"?"p":"b"}">${esc(o.kind||"입찰")}</span></td><td>${step(o)}</td>
-  <td class="num">${o.amount?E(o.amount):"—"}</td><td class="num">${o.prob?o.prob+"%":"—"}</td><td>${due(o)}</td><td class="sl117-nx">${esc(o.next||"")}</td><td>${esc(o.owner||"")}</td>
-  <td onclick="event.stopPropagation()">${o.status==="수주"?`<button class="btn btn-secondary btn-sm" onclick="sl117Win('${o.id}')">현장 열기</button>`:o.status==="실주"?`<span class="hint" title="${esc(o.lostWhy||"")}">실주</span> <button class="btn btn-secondary btn-sm" onclick="sl117Re('${o.id}')">다시 진행</button>`:`<button class="btn btn-sm" onclick="sl117Win('${o.id}')">수주</button> <button class="btn btn-secondary btn-sm" onclick="sl117Lost('${o.id}')">실주</button>`}</td></tr>`;
+ const tr=o=>`<tr onclick="sl117Edit('${o.id}')"><td><b>${esc(o.name)}</b><div class="hint">${esc(o.client||"고객 미입력")}${o.capacity?" · "+esc(isFinite(+o.capacity)?(+o.capacity).toLocaleString("ko-KR"):o.capacity)+"kWp":""}</div></td><td><span class="sl117-kd ${o.kind==="민간"?"p":"b"}">${esc(o.kind||"입찰")}</span></td><td>${step(o)}</td>
+  <td class="num">${o.amount?E(o.amount):"—"}${o.bs118&&o.bs118.sim?`<div class="hint" title="실행예산 시뮬레이션: ${esc(o.bs118.name||"")}">이윤 ${Number(o.bs118.rate).toFixed(1)}%</div>`:""}</td><td class="num">${o.prob?o.prob+"%":"—"}</td><td>${due(o)}</td><td class="sl117-nx">${esc(o.next||"")}</td><td>${esc(o.owner||"")}</td>
+  <td onclick="event.stopPropagation()">${o.status==="수주"?`<button class="btn btn-secondary btn-sm" onclick="sl117Win('${o.id}')">현장 열기</button>`:o.status==="실주"?`<span class="hint" title="${esc(o.lostWhy||"")}">실주</span> <button class="btn btn-secondary btn-sm" onclick="sl117Re('${o.id}')">다시 진행</button>`:`<button class="btn btn-secondary btn-sm win16" onclick="sl117Win('${o.id}')">수주</button> <button class="btn btn-secondary btn-sm" onclick="sl117Lost('${o.id}')">실주</button>`}</td></tr>`;
  const seg=(k,v,l)=>`<button class="${F[k]===v?"active":""}" onclick="sl117F('${k}',${typeof v==="string"?`'${v}'`:v})">${l}</button>`;
  const appr=projects.filter(p=>!isClosed(p)&&team117Of(p)==="sales");
  return`<div id="sl117" class="sl117">
@@ -118,7 +120,7 @@ function homeAdd(){try{const b=document.getElementById("h57"),t=$("tab-home"),tm
   if(old){old.insertAdjacentHTML("afterend",h);old.remove()}else{const f=b.firstElementChild;if(f)f.insertAdjacentHTML("afterend",h);else b.insertAdjacentHTML("afterbegin",h)}if(ap)b.insertAdjacentHTML("afterbegin",ap)}
 }catch(e){console.error("[sales117]",e)}}
 // 홈 내용은 다른 스크립트가 나중에(마이크로태스크·타이머) 다시 그리므로 그 뒤에 붙임
-function hookHome(){if(renderHome.__s117)return;const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);setTimeout(homeAdd,0);setTimeout(homeAdd,150);return r};renderHome.__s117=1}
+function hookHome(){if(renderHome.__s117)return;const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);/* 12/16: 타이머만 쓰면 화면이 한 번 그려진 뒤에 붙어 다른 팀용 홈이 잠깐 보였음 → 그리기 전에(마이크로태스크) 먼저 붙임 */queueMicrotask(()=>queueMicrotask(homeAdd));setTimeout(homeAdd,0);setTimeout(homeAdd,150);return r};renderHome.__s117=1}
 try{hookHome()}catch(e){}window.addEventListener("load",()=>setTimeout(()=>{try{hookHome();if(curTab==="home")renderHome()}catch(e){}},0));
 
 // ---- 현장 목록: 팀 현장만 · [전체 현장]이면 위에 흐름 막대
@@ -132,7 +134,7 @@ try{hookProj()}catch(e){}window.addEventListener("load",()=>setTimeout(()=>{try{
 
 // ---- 스타일
 const st=document.createElement("style");st.id="sales117-css";st.textContent=`
-.sl117{--sA:var(--accent,#2563eb);--sS:#7c3aed;--sU:#0891b2;--sM:#16a34a;--sW:#d97706}
+.sl117{--sA:var(--accent,#2563eb);--sS:#b26a00;--sU:#7c3aed;--sM:#2f6fed;--sW:#d97706}
 #tab-home .sl117{margin:0 0 16px}
 .sl117-hd{display:flex;align-items:flex-end;justify-content:space-between;margin:6px 0 14px}.sl117-hd h2{margin:2px 0 0;font-size:22px;font-weight:800;letter-spacing:-.03em}
 .sl117-e{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--sS)}
@@ -160,6 +162,12 @@ const st=document.createElement("style");st.id="sales117-css";st.textContent=`
 .sl117-st{display:flex;gap:3px;min-width:250px}.sl117-st button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}.sl117-st button[disabled]{cursor:default}
 .sl117-st i{height:5px;border-radius:99px;background:var(--bg-elev2)}.sl117-st .d i{background:color-mix(in srgb,var(--sS) 50%,transparent)}.sl117-st .c i{background:var(--sS)}
 .sl117-st span{font-size:11px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sl117-st .c span{color:var(--text);font-weight:700}
+/* 12/16 건호: 단계가 눈에 잘 안 들어옴 → 끝난 단계는 진한 막대 + ✓, 지금 단계는 색 채운 이름표, 남은 단계는 흐리게 */
+.sl117-st{gap:4px;align-items:flex-start}.sl117-st i{height:7px;background:color-mix(in srgb,var(--text-dim) 22%,transparent)}
+.sl117-st .d i{background:color-mix(in srgb,var(--sS) 78%,transparent)}.sl117-st .d span{color:color-mix(in srgb,var(--sS) 70%,var(--text));font-weight:600}.sl117-st .d span:before{content:"✓ ";font-weight:800}
+.sl117-st button.c{flex:1.9}.sl117-st .c i{height:7px;box-shadow:0 0 0 3px color-mix(in srgb,var(--sS) 24%,transparent)}
+.sl117-st .c span{align-self:flex-start;max-width:100%;box-sizing:border-box;padding:2px 9px;border-radius:99px;background:var(--sS);color:#fff;font-size:11.5px;font-weight:800;letter-spacing:-.01em}
+.sl117-st button:not(.d):not(.c) span{opacity:.62}
 .sl117-t .late{color:var(--danger);font-weight:700}.sl117-t .soon{color:var(--sW);font-weight:700}.sl117-nx{max-width:220px;color:var(--text-dim)}
 .sl117-empty{padding:28px;text-align:center;color:var(--text-dim);font-size:13.5px}
 .sl117-m{position:fixed;inset:0;z-index:1000;background:rgba(10,15,25,.35);display:flex;justify-content:flex-end}

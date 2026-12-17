@@ -71,32 +71,32 @@ function scOp(B,h){const S=window.SC116,T=B.T.op.map(E),A=B.A.op.map(E);
   fmt:v=>f2(v)+"억",tipTitle:i=>(i+1)+"월 영업이익",tipExtra:i=>A[i]==null?"결산 전":null})}
 function cum(B,k){const m=B.nClosed-1;return m<0?null:{a:sum(B.A[k],0,m),t:sum(B.T[k],0,m),p:sum(B.P[k],0,m)}}
 function footOf(B,k,l){const c=cum(B,k);if(!c||c.a==null)return null;const h=ach(k,c.a,c.t),ch=c.p?(c.a-c.p)/Math.abs(c.p):null;
- return{text:`${l} 누적 ${E(c.a).toFixed(1)}억${c.t?" · "+(h.r==null?h.txt:"목표 대비 "+h.txt):""}`,dir:ch==null?0:ch>=0?1:-1,sub:`1~${B.nClosed}월 결산 기준${ch==null?"":" · 전년 동기 대비 "+(ch>=0?"+":"")+(ch*100).toFixed(1)+"%"}`}}
+ return{text:`${l} 누적 ${E(c.a).toFixed(2)}억${c.t?" · "+(h.r==null?h.txt:"목표 대비 "+h.txt):""}`,dir:ch==null?0:ch>=0?1:-1,sub:`1~${B.nClosed}월 결산 기준${ch==null?"":" · 전년 동기 대비 "+(ch>=0?"+":"")+(ch*100).toFixed(1)+"%"}`}}
 // 홈(대표·임원진) 손익 추이 카드 (12/10 shadcn 'Area Chart - Interactive' 참고) — 오른쪽 지표 칸을 누르면 항목 바뀜 · 누적/월별
 let TK="rev",TM="cum";const KL={rev:"매출액",gp:"매출총이익",op:"영업이익"};
 function trendCard(){const{gy}=closedInfo(),Yr=String(gy||new Date().getFullYear()),B=build(Yr);if(!B.nClosed&&!B.hasPlan)return"";const S=window.SC116,n=B.nClosed;
  const run=a=>{let s=0,seen=false;return a.map(v=>{if(v==null)return null;seen=true;s+=v;return s})},cv=a=>TM==="cum"?run(a):a.slice();
  const A=cv(B.A[TK]).map(E),T=cv(B.T[TK]).map(E),P=cv(B.P[TK]).map(E),hasP=P.some(v=>v!=null);
  // 12/11 QA: 금액은 위 핵심 숫자와 겹침 → 칸에는 목표 대비 달성률(누르면 그 항목 추이) · 금액은 작은 글씨로
- const tiles=["rev","gp","op"].map(k=>{const c=cum(B,k),v=c&&c.a!=null?E(c.a):null,h=c?ach(k,c.a,c.t):null,amt=v==null?"-":v.toFixed(1)+"억";return{label:KL[k]+" 목표 대비",value:h&&c&&c.t?String(h.txt).replace(/^목표 대비 /,""):amt,neg:h?h.lv==="r":v<0,sub:"누적 "+amt+(c&&c.t?" · 목표 "+E(c.t).toFixed(1)+"억":""),on:k===TK,onclick:`pnl116Tr('${k}')`}});
+ const tiles=["rev","gp","op"].map(k=>{const c=cum(B,k),v=c&&c.a!=null?E(c.a):null,h=c?ach(k,c.a,c.t):null,amt=v==null?"-":v.toFixed(2)+"억";return{label:KL[k]+" 목표 대비",value:h&&c&&c.t?String(h.txt).replace(/^목표 대비 /,""):amt,neg:h?h.lv==="r":v<0,sub:"누적 "+amt+(c&&c.t?" · 목표 "+E(c.t).toFixed(2)+"억":""),on:k===TK,onclick:`pnl116Tr('${k}')`}});
  // 12/15 건호: 위 요약 카드와 같은 숫자가 칸으로 또 나오던 것 정리 → 칸은 없애고 항목 전환 버튼만 · 고른 항목의 달성률은 설명 줄에 한 번
  const cur=tiles.find(t=>t.on)||tiles[0];
  const seg=`<div class="sc-seg" style="margin-right:8px">${["rev","gp","op"].map(k=>`<button class="${k===TK?"on":""}" onclick="pnl116Tr('${k}')">${KL[k]}</button>`).join("")}</div><div class="sc-seg"><button class="${TM==="cum"?"on":""}" onclick="pnl116Tr(null,'cum')">누적</button><button class="${TM==="mon"?"on":""}" onclick="pnl116Tr(null,'mon')">월별</button></div>`;
  return S.card({id:"tr116",title:`${KL[TK]} 추이`,desc:`${Yr}년 ${TM==="cum"?"1월부터 누적":"월별"} · 단위 억원 · 실적은 ERP 결산 ${n}월까지 · ${cur.sub}${/[%억]/.test(cur.value)&&cur.value!=="-"?" · 목표 대비 "+cur.value:""}`,
-  body:`<div style="display:flex;flex-wrap:wrap;gap:6px 0;margin:0 0 6px">${seg}</div>`+S.area({labels:MLB,h:290,noY:1,series:[{label:"목표",color:"var(--scT)",fo:.16,sw:2.4,values:T},{label:"실적",color:"var(--scA)",fo:.5,values:A,sw:3.2}],lines:hasP?[{label:"전년",color:"var(--text-dim)",values:P}]:[],
-   fmt:v=>(+v).toFixed(1)+"억",tipTitle:i=>`${i+1}월${TM==="cum"?" 누적":""} ${KL[TK]}`,tipExtra:i=>{const a=A[i],t=T[i];if(a==null)return"결산 전";if(!t)return null;const d=a-t;return`목표 대비 ${d>=0?"+":""}${d.toFixed(1)}억${t>0&&a>=0?` (${(a/t*100).toFixed(1)}%)`:""}`}})})}
+  body:`<div style="display:flex;flex-wrap:wrap;gap:6px 0;margin:0 0 6px">${seg}</div>`+S.area({labels:MLB,h:290,series:[{label:"목표",color:"var(--scT)",fo:.06,sw:2.4,values:T},{label:"실적",color:"var(--scA)",fo:.5,values:A,sw:3.2}],lines:hasP?[{label:"전년",color:"var(--text-dim)",values:P}]:[],
+   fmt:v=>(+v).toFixed(2)+"억",tipTitle:i=>`${i+1}월${TM==="cum"?" 누적":""} ${KL[TK]}`,tipExtra:i=>{const a=A[i],t=T[i];if(a==null)return"결산 전";if(!t)return null;const d=a-t;return`목표 대비 ${d>=0?"+":""}${d.toFixed(2)}억${t>0&&a>=0?` (${(a/t*100).toFixed(1)}%)`:""}`}})})}
 // 홈 일별 자금 카드 (12/10) — ERP 원가 전표(외주비·경비)와 수금 내역을 날짜별로 · 기간 30/90/180일 · 일별/누적
 let CK="out",CD=90,CM="wk";
 function cashCard(){if(typeof ERPDB==="undefined"||!ERPDB||!ERPDB.projects)return"";const P=ERPDB.projects,V=P.flatMap(e=>e.vouchers||[]).filter(v=>v.date),C=P.flatMap(e=>e.colls||[]).filter(c=>c.date);if(!V.length&&!C.length)return"";
  const S=window.SC116,last=[...V.map(v=>v.date),...C.map(c=>c.date)].sort().pop(),end=new Date(last+"T00:00:00"),days=Array.from({length:CD},(_,i)=>{const d=new Date(end);d.setDate(d.getDate()-(CD-1-i));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}),ix=new Map(days.map((d,i)=>[d,i]));
  const sum=(rows,f)=>{const a=Array(CD).fill(0);rows.forEach(r=>{const i=ix.get(r.date);if(i!=null&&f(r))a[i]+=Number(r.amt)||0});return a},acc=a=>{let s=0;return a.map(v=>s+=v)},roll=a=>a.map((_,i)=>a.slice(Math.max(0,i-6),i+1).reduce((s,v)=>s+v,0)),cv=a=>(CM==="cum"?acc(a):CM==="wk"?roll(a):a).map(v=>v/1e6);
  const os=sum(V,v=>v.biz==="외주비"),ex=sum(V,v=>v.biz!=="외주비"),ci=sum(C,()=>1),tot=a=>a.reduce((s,v)=>s+v,0);
- const tiles=[{k:"out",label:"원가 집행",value:(tot(os)+tot(ex))/1e8},{k:"in",label:"수금 (ERP 입금 전표)",value:tot(ci)/1e8}].map(t=>({label:t.label,value:t.value.toFixed(1)+"억",sub:`최근 ${CD}일 · ~${last.slice(5).replace("-","/")}`,on:t.k===CK,onclick:`pnl116Cash('${t.k}')`}));
+ const tiles=[{k:"out",label:"원가 집행",value:(tot(os)+tot(ex))/1e8},{k:"in",label:"수금 (ERP 입금 전표)",value:tot(ci)/1e8}].map(t=>({label:t.label,value:t.value.toFixed(2)+"억",sub:`최근 ${CD}일 · ~${last.slice(5).replace("-",".")}`,on:t.k===CK,onclick:`pnl116Cash('${t.k}')`}));
  const seg=(L,cur,fn)=>`<div class="sc-seg">${L.map(([v,l])=>`<button class="${v===cur?"on":""}" onclick="pnl116Cash(${fn(v)})">${l}</button>`).join("")}</div>`;
  const series=CK==="out"?[{label:"경비",color:"var(--sc4)",fo:.45,values:cv(ex)},{label:"외주비",color:"var(--scA)",values:cv(os)}]:[{label:"수금",color:"var(--sc2)",values:cv(ci)}];
- const lab=days.map(d=>+d.slice(5,7)+"/"+ +d.slice(8));
+ const lab=days.map(d=>d.slice(5,7)+"."+d.slice(8,10));
  return S.card({id:"cs116",title:CK==="out"?"원가 집행 흐름":"수금 흐름",desc:(CK==="out"?"ERP 원가 전표 (외주비 · 경비) · 전표일 기준":"ERP 수금 내역 · 입금일 기준")+(CM==="wk"?" · 날마다 최근 7일 합계":"")+" · 단위 백만원",tiles,
-  body:`<div style="display:flex;gap:8px;margin:0 0 6px">${seg([[30,"30일"],[90,"3개월"],[180,"6개월"]],CD,v=>`null,${v}`)}${seg([["wk","7일 합계"],["day","일별"],["cum","누적"]],CM,v=>`null,null,'${v}'`)}</div>`.replace(/class="sc-seg"/g,'class="sc-seg" style="margin:0"')+S.area({labels:lab,h:280,noY:1,stack:CK==="out"&&CM==="day"?0:0,series,fmt:v=>(+v).toLocaleString("ko-KR",{maximumFractionDigits:1})+"백만",tipTitle:i=>days[i].replace(/-/g,".")+(CM==="cum"?" 누적":CM==="wk"?" · 최근 7일 합계":"")})})}
+  body:`<div style="display:flex;gap:8px;margin:0 0 6px">${seg([[30,"30일"],[90,"3개월"],[180,"6개월"]],CD,v=>`null,${v}`)}${seg([["wk","7일 합계"],["day","일별"],["cum","누적"]],CM,v=>`null,null,'${v}'`)}</div>`.replace(/class="sc-seg"/g,'class="sc-seg" style="margin:0"')+S.area({labels:lab,h:280,stack:CK==="out"&&CM==="day"?0:0,series,fmt:v=>(+v).toLocaleString("ko-KR",{maximumFractionDigits:1})+"백만",tipTitle:i=>days[i].replace(/-/g,".")+(CM==="cum"?" 누적":CM==="wk"?" · 최근 7일 합계":"")})})}
 window.pnl116CashCard=function(){try{return window.SC116?cashCard():""}catch(e){console.error(e);return""}};
 window.pnl116Cash=function(k,d,m){if(k)CK=k;if(d)CD=d;if(m)CM=m;const el=document.getElementById("cs116");if(!el)return;const x=document.createElement("div");x.innerHTML=cashCard();if(x.firstElementChild)el.replaceWith(x.firstElementChild)};
 window.pnl116Trend=function(){try{return window.SC116?trendCard():""}catch(e){console.error(e);return""}};

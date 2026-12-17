@@ -59,19 +59,19 @@ function alloc(p){const l=sitesOf(p.id),main=ds117Pl(p),allSubs=_subs(p.id),inR=
  const rows=l.map(s=>{const c=sPl(s),[st,stt]=apState(s),nIn=inR.filter(y=>y.siteId===s.id).length;
   return`<tr><td><button class="dss-a" onclick="dsSite('${p.id}','${s.id}')">${esc(s.name)}</button></td><td class="n">${s.capacity?N(s.capacity):"—"}</td>
    <td class="n"><input class="ms-in num" value="${c.sell?N(c.sell):""}" placeholder="매출 배분" onchange="dsSet('${s.id}','amount',this.value)"></td>
-   <td class="n">${c.buy?N(c.buy):"—"}</td><td class="n"><input class="ms-in num" value="${c.dc?N(c.dc):""}" placeholder="0" onchange="dsSet('${s.id}','dcAmt63',this.value)"></td>
+   <td class="n" ${c.est?'title="실행예산 시뮬레이션 기준 (기자재 + 외주비) · 업체를 배정하면 그 합계로 바뀜"':""}>${c.buy?N(c.buy)+(c.est?' <span class="dss-sm">시뮬</span>':""):"—"}</td><td class="n"><input class="ms-in num" value="${c.dc?N(c.dc):""}" placeholder="0" onchange="dsSet('${s.id}','dcAmt63',this.value)"></td>
    <td class="n ${c.pf<0?"neg":""}">${c.sell?N(c.pf):"—"}</td><td class="n ${c.pf<0?"neg":""}">${c.sell?c.rate.toFixed(1)+"%":"—"}</td><td class="n">${nIn||"—"}</td>
-   <td><span class="dss-st ${st}">${stt}</span></td></tr>`}).join("");
+   <td><span class="dss-st ${st}">${stt}</span></td><td>${s.bs118&&s.bs118.sim?`<button class="dss-a" title="${esc(s.bs118.name||"")} · 시뮬레이터에서 열기" onclick="bs116Open('${esc(s.bs118.sim)}')">반영 중 · 이윤 ${Number(s.bs118.rate).toFixed(1)}%</button>`:`<button class="btn btn-secondary btn-sm" onclick="dsLoad('${s.id}')">불러오기</button>`}</td></tr>`}).join("");
  const S=l.reduce((a,s)=>{const c=sPl(s);a.sell+=c.sell;a.buy+=c.buy;a.dc+=c.dc;return a},{sell:0,buy:0,dc:0});
  const unSell=main.sell-S.sell,unBuy=allSubs.filter(x=>!x.siteId).reduce((a,x)=>a+(Number(x.amount)||0),0),unIn=inR.filter(y=>!y.siteId).length;
  const ok=Math.abs(unSell)<1;
  const opt=v=>`<option value="">공통 · 미배정</option>${l.map(s=>`<option value="${s.id}" ${v===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}`;
- return`<section class="dss-box"><div class="dss-h"><div><b>사이트별 배분</b><span class="hint">매출·기타 직접비는 여기서 입력 · 매입은 아래 업체 배정 합계 · 승인은 사이트 Deal Sheet마다 따로</span></div>
+ return`<section class="dss-box"><div class="dss-h"><div><b>사이트별 배분</b><span class="hint">매출·기타 직접비는 여기서 입력 · 매입은 아래 업체 배정 합계 · 승인은 사이트 Deal Sheet마다 따로 · [불러오기] = 그 사이트의 실행예산 시뮬레이션 값을 자동으로 채움</span></div>
    <span class="dss-chk ${ok?"y":"n"}">${main.sell?(ok?"사이트 매출 합계 = 계약금액":`계약금액 대비 ${unSell>0?"미배분 ":"초과 "}${N(Math.abs(unSell))}원`):"메인 계약금액 미입력"}</span></div>
-  <div class="dss-tw"><table class="dss-t m59-t"><thead><tr><th>사이트</th><th class="n">용량 kW</th><th class="n">매출 (배분)</th><th class="n">매입 (배정 업체)</th><th class="n">기타 직접비</th><th class="n">예상 이익</th><th class="n">이익률</th><th class="n">수금 회차</th><th>승인</th></tr></thead>
-  <tbody>${rows}<tr class="un"><td>공통 · 미배정</td><td></td><td class="n">${main.sell?N(unSell):"—"}</td><td class="n">${unBuy?N(unBuy):"—"}</td><td></td><td></td><td></td><td class="n">${unIn||"—"}</td><td></td></tr></tbody>
-  <tfoot><tr><td>합계</td><td class="n">${N(l.reduce((a,s)=>a+(Number(s.capacity)||0),0))}</td><td class="n">${N(S.sell)}</td><td class="n">${N(S.buy)}</td><td class="n">${N(S.dc)}</td><td class="n">${S.sell?N(S.sell-S.buy-S.dc):"—"}</td><td class="n">${S.sell?((S.sell-S.buy-S.dc)/S.sell*100).toFixed(1)+"%":"—"}</td><td></td><td></td></tr>
-  <tr class="ref"><td>메인 계약금액</td><td></td><td class="n">${N(main.sell)}</td><td class="n">${N(main.buy)}</td><td class="n">${N(main.dc)}</td><td class="n">${N(main.pf)}</td><td class="n">${main.sell?main.rate.toFixed(1)+"%":"—"}</td><td></td><td></td></tr></tfoot></table></div>
+  <div class="dss-tw"><table class="dss-t m59-t"><thead><tr><th>사이트</th><th class="n">용량 kW</th><th class="n">매출 (배분)</th><th class="n">매입 (배정 업체)</th><th class="n">기타 직접비</th><th class="n">예상 이익</th><th class="n">이익률</th><th class="n">수금 회차</th><th>승인</th><th>실행예산 시뮬레이션</th></tr></thead>
+  <tbody>${rows}<tr class="un"><td>공통 · 미배정</td><td></td><td class="n">${main.sell?N(unSell):"—"}</td><td class="n">${unBuy?N(unBuy):"—"}</td><td></td><td></td><td></td><td class="n">${unIn||"—"}</td><td></td><td></td></tr></tbody>
+  <tfoot><tr><td>합계</td><td class="n">${N(l.reduce((a,s)=>a+(Number(s.capacity)||0),0))}</td><td class="n">${N(S.sell)}</td><td class="n">${N(S.buy)}</td><td class="n">${N(S.dc)}</td><td class="n">${S.sell?N(S.sell-S.buy-S.dc):"—"}</td><td class="n">${S.sell?((S.sell-S.buy-S.dc)/S.sell*100).toFixed(1)+"%":"—"}</td><td></td><td></td><td></td></tr>
+  <tr class="ref"><td>메인 계약금액</td><td></td><td class="n">${N(main.sell)}</td><td class="n">${N(main.buy)}</td><td class="n">${N(main.dc)}</td><td class="n">${N(main.pf)}</td><td class="n">${main.sell?main.rate.toFixed(1)+"%":"—"}</td><td></td><td></td><td></td></tr></tfoot></table></div>
   <div class="dss-two">
    <div><div class="dss-sub">매입 계약 → 사이트 <span class="hint">${allSubs.length}건 · 공통은 미배정으로 둠</span></div>
     <div class="dss-tw"><table class="dss-t m59-t"><thead><tr><th>분야</th><th>업체</th><th class="n">금액</th><th style="width:150px">사이트</th></tr></thead><tbody>
@@ -80,6 +80,8 @@ function alloc(p){const l=sitesOf(p.id),main=ds117Pl(p),allSubs=_subs(p.id),inR=
     <div class="dss-tw"><table class="dss-t m59-t"><thead><tr><th>회차</th><th>예정일</th><th class="n">금액</th><th style="width:150px">사이트</th></tr></thead><tbody>
     ${inR.map(y=>`<tr><td>${esc(y.label||"")}</td><td>${esc(y.paidDate||y.planDate||"")}</td><td class="n">${Number(y.amount)?N(y.amount):"—"}</td><td><select class="ms-in" onchange="dsAsg('pay','${y.id}',this.value)">${opt(y.siteId||"")}</select></td></tr>`).join("")||`<tr><td colspan="4" class="em">수금 회차 없음</td></tr>`}</tbody></table></div></div>
   </div></section>`}
+// 12/16 건호: 사이트마다 실행예산 시뮬레이션 안을 따로 연결 · 안이 없으면 물어보고 시뮬레이터로 넘어가 그 사이트용 새 안을 만듦
+window.dsLoad=function(sid){if(typeof ds118Load==="function")ds118Load(sid)};
 window.dsSet=function(sid,k,v){const s=sites.find(x=>x.id===sid);if(!s)return;s[k]=typeof num64==="function"?num64(v):Number(String(v).replace(/[^\d.-]/g,""))||0;s.updatedAt=new Date().toISOString();save();renderDetail()};
 window.dsAsg=function(kind,id,sid){const L=kind==="sub"?subs:payments,x=L.find(y=>y.id===id);if(!x)return;if(sid)x.siteId=sid;else delete x.siteId;x.updatedAt=new Date().toISOString();save();renderDetail()};
 
@@ -130,5 +132,6 @@ const st=document.createElement("style");st.id="dsite-css";st.textContent=`
 .dss-lock :is(input,select,textarea){opacity:.7;cursor:not-allowed}.dss-in{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:99px;background:var(--bg-elev2);color:var(--text-faint)}
 .dss-of{font-size:12px;font-weight:600;color:var(--text-faint);margin-left:6px}
 @media(max-width:1100px){.dss-two{grid-template-columns:1fr}}
+.dss-sm{font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:99px;color:var(--accent,#2563eb);background:color-mix(in srgb,var(--accent,#2563eb) 12%,transparent)}
 `;document.head.appendChild(st);
 })();

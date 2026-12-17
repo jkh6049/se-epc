@@ -35,6 +35,27 @@ window.__g={
  texts:()=>{const H=innerHeight,s=new Set();for(const x of document.querySelectorAll('h1,h2,h3,h4,b,th,button,.l,.k')){if(!x.offsetParent)continue;const r=x.getBoundingClientRect();if(r.bottom<0||r.top>H||r.width<4)continue;const t=(x.textContent||'').replace(/\\s+/g,' ').trim();if(t&&t.length<34)s.add(t)}return[...s].slice(0,90)}
 };`;
 
+// ── 한 사업으로 이어 찍기 (2026-12-16 건호): 영업·사업지원 장은 '[예시] 진주혁신도시 공공청사' 한 사업을
+//    기회 등록 → 실행예산(견적) → 수주 → Deal Sheet → 승인 요청 순서로 진행한 그 시점 화면. 화면 안에서만 바꾸고 서버로는 보내지 않음(SYNC.tick 끔)
+const K0 = "SYNC.tick=function(){};window.confirm=()=>true;const PJ=__g.p(/진주/);const OP={id:'opJJ',name:PJ.name,kind:'입찰',st:2,status:'진행',prob:70,amount:Number(PJ.amount)||1250000000,capacity:String(PJ.capacity||980),client:PJ.client||'',contact:'',address:PJ.address||'',owner:'영업 실무자',next:'계약 조건 협의',due:todayStr().slice(0,8)+'28',type:PJ.type,hist:[],createdAt:new Date().toISOString()};";
+// 견적(실행예산) 안: 기본 줄 + 구조물·전기공사·보험료
+const KSIM = L => "await __g.tab('bsim');bs116New();bs116Link(" + L + ");bs116Add('기자재','구조물');bs116Add('외주비','전기공사');bs116Add('경비','보험료');await __g.sleep(200);{const T=t=>[...document.querySelectorAll('.bs-pl tbody tr:not(.bs-cat)')].find(r=>r.querySelector('input').value===t),S=(t,v)=>{const a=T(t).querySelectorAll('.bs-mc input.r'),e=a[a.length-1];e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};S('구조물','100');S('전기공사','280000');S('보험료','0.3');S('설치공사','335000000')}await __g.sleep(400);";
+// A0 = 등록 전 (현장은 아직 없음) · A1 = 기회 등록됨 · A3 = 견적을 짜서 기회에 연결
+const KA0 = K0 + "projects.splice(projects.indexOf(PJ),1);renderAll();await __g.sleep(500);";
+const KA1 = KA0 + "opps117.push(OP);renderAll();await __g.sleep(500);";
+const KA3 = KA1 + KSIM("'o:opJJ'") + "save();await __g.sleep(500);";
+// B1 = 수주 직후 (업체 계약 입력 전 → 수익 구조는 견적 값) · B2 = 업체 계약까지 입력 · B3 = 승인 요청 뒤 결재 의견
+const KB = keep => K0 + "OP.status='수주';OP.pid=PJ.id;opps117.push(OP);PJ.dcAmt63=0;PJ.dcNote63='';if(PJ.xl66&&PJ.xl66.terms)PJ.xl66.terms={};delete PJ.bs118;delete PJ.ap117;" + (keep ? "" : "for(let i=subs.length-1;i>=0;i--)if(subs[i].projectId===PJ.id)subs.splice(i,1);") + KSIM("'p:'+PJ.id") + "if(!PJ.bs118)bs116Ds(true);save();await __g.sleep(600);";
+const KB1 = KB(false), KB2 = KB(true);
+const KB3 = KB2 + "ap117Req(PJ.id);await __g.sleep(500);ap117Send(PJ.id);await __g.sleep(500);{const a=PJ.ap117,at=(a.msgs&&a.msgs[0]||{}).at;a.reqBy='영업 실무자 대리';(a.msgs||[]).forEach(m=>{m.who='영업 실무자 대리'});a.msgs.push({at,who:'임원(시험) 전무',uid:'x1',k:'msg',t:'지체상금 조건이 협력업체 계약에도 같은 비율로 들어갔는지 확인 바랍니다.'},{at,who:'영업 실무자 대리',uid:'x2',k:'msg',t:'전기공사 · 구조물 계약 모두 원청과 같은 0.1%/일로 반영했습니다. 특별조건·리스크 3번 항목에 적어 두었습니다.'})}try{ap117Close()}catch(e){}";
+// 계약 승인까지 실제 절차대로 (요청 → 승인 → Rev.1 저장) · 이름만 예시 이름으로
+const KAP = "window.confirm=()=>true;delete PJ.ap117;ap117Req(PJ.id);await __g.sleep(500);ap117Send(PJ.id);await __g.sleep(500);{const o=ACC.ap;ACC.ap=true;ap117Do(PJ.id,'승인');ACC.ap=o}await __g.sleep(400);{const a=PJ.ap117;a.reqBy='영업 실무자 대리';a.by='임원(시험) 전무';(a.msgs||[]).forEach((m,i)=>{m.who=i?'임원(시험) 전무':'영업 실무자 대리'});if(PJ.rev117&&PJ.rev117[0])PJ.rev117[0].who='임원(시험) 전무'}try{ap117Close()}catch(e){}";
+// C = 승인 · 인수 뒤 시공 단계 (사업관리 장): 자재 반입까지 마일스톤 완료 · 착수금 입금 · 실행예산 등록
+const KC = "SYNC.tick=function(){};const PJ=__g.p(/진주/);PJ.stage='build';PJ.xl66=PJ.xl66||{};(PJ.xl66.ov=PJ.xl66.ov||{}).hoBy='사업관리 실무자 대리';PJ.xl66.ov.hoDate='2027-02-10';" + KAP + "milestones.filter(m=>m.projectId===PJ.id).forEach(m=>{if(m.order<=14){m.status='완료';m.doneDate=m.planDate}});{const P=payments.filter(m=>m.projectId===PJ.id&&m.dir==='수금'),D=[['2026-12-20','2026-12-21','2026-12-24','완료'],['2027-03-31','','','예정'],['2027-05-20','','','예정']];P.forEach((m,i)=>{const d=D[i];if(d){m.planDate=d[0];m.reqDate=d[1];m.paidDate=d[2];m.status=d[3]}})}PJ.budget={status:'승인',approvedAt:'2026-12-11',lines:{'모듈':380000000,'인버터':90000000,'구조물':180000000,'전기공사':260000000,'설계·인허가':30000000,'보증·보험':8750000},memo:{},changes:[]};renderAll();await __g.sleep(600);";
+// H = 착공 직전, 사업지원이 사업관리로 인계 (공사계획신고·하도급 계약까지 완료 · 인수인계 자료 확인 · 인수 담당 지정)
+const KH = "SYNC.tick=function(){};const PJ=__g.p(/진주/);PJ.stage='start';" + KAP + "{const M=milestones.filter(m=>m.projectId===PJ.id),s=M.find(m=>/착공/.test(m.name||m.title||'')),lim=s?s.order:9;M.forEach(m=>{if(m.order<=lim){m.status='완료';m.doneDate=m.planDate}})}{const X=PJ.xl66=PJ.xl66||{};X.ov=X.ov||{};X.ov.hoBy='사업관리 실무자 대리';X.ov.hoDate='2027-02-10';const L=['계약\\\\진주_사업구조요약.xlsx','계약\\\\원청_도급계약서.pdf','계약\\\\전기공사_하도급계약서.pdf','','계약\\\\모듈·인버터·구조물_공급계약서.pdf','계약\\\\인허가_용역계약서.pdf',''],O=['확인','확인','확인','해당 없음','확인','확인','해당 없음'],N=['','','','지붕형 — 토목 없음','','',''];X.ho=['프로젝트 사업구조 요약 (본 시트)','원청 계약서','전기공사 계약서','토목 계약서','기자재 계약서 (모듈·인버터·구조물·수배전반)','용역 계약서 (인허가 등)','기타 계약서'].map((d,i)=>({doc:d,loc:L[i],ok:O[i],note:N[i]}))}renderAll();await __g.sleep(600);";
+const OPENDS = s => "await __g.tab('projects');openDetail(PJ.id,'deal');await __g.sleep(900);" + (s ? "ds117Sec(PJ.id,'" + s + "');await __g.sleep(500);" : "") + "window.scrollTo(0,0)";
+
 // 캡처 목록: f = 파일 이름 · who = 계정 · card = 들어갈 카드 · go = 화면에서 할 일 · url = 그 주소로 바로
 const SHOTS = [
   // ── 시작하기
@@ -49,14 +70,14 @@ const SHOTS = [
   { f: "ui_3", who: "user3", card: "pm", go: `await __g.click('업로드')` },
   { f: "ui_4", who: "user3", card: "pm", go: `const i=document.getElementById('gSearch');i.focus();i.value='세종';globalSearch('세종');await __g.sleep(700)` },
   // ── 영업
-  { f: "sales_1", who: "user1", card: "sales" },
-  { f: "sales_2", who: "user1", card: "sales", go: `await __g.sec('진행 중 기회')` },
-  { f: "sales_3", who: "user1", card: "sales", go: `await __g.click('영업 기회 등록')` },
-  { f: "sales_4", who: "user1", card: "sales", go: `await __g.tab('projects')` },
-  { f: "sales_5", who: "user1", card: "sales", go: `openDetail(__g.p(/진주/).id,'deal');await __g.sleep(900);window.scrollTo(0,0)` },
-  { f: "sales_6", who: "user1", card: "sales", go: `window.open=()=>{const f=document.createElement("iframe");f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:999999;background:#fff";document.body.appendChild(f);return f.contentWindow};ov117Open(__g.p(/진주/).id);await __g.sleep(1200)` },
-  { f: "sales_7", who: "user1", card: "sales", go: `ap117Req(__g.p(/진주/).id);await __g.sleep(600)` },
-  { f: "sales_8", who: "user1", card: "sales", go: `ap117Open(__g.p(/통영/).id);await __g.sleep(600)` },
+  { f: "sales_1", who: "user1", card: "sales", go: KA1 + `await __g.tab('home')` },
+  { f: "sales_2", who: "user1", card: "sales", go: KA1 + `await __g.tab('home');await __g.sec('진행 중 기회')` },
+  { f: "sales_3", who: "user1", card: "sales", go: KA0 + `await __g.tab('home');await __g.click('영업 기회 등록');{const v=(k,x)=>{const e=document.getElementById('sl117-'+k);if(e){e.value=x;e.dispatchEvent(new Event('change',{bubbles:true}))}};v('name',OP.name);v('kind','입찰');v('client',OP.client);v('amount','12.5억');v('prob','70');v('capacity',OP.capacity);v('address',OP.address);v('next',OP.next);v('owner',OP.owner)}await __g.sleep(300)` },
+  { f: "sales_4", who: "user1", card: "sales", go: KB1 + `await __g.tab('projects')` },
+  { f: "sales_5", who: "user1", card: "sales", go: KB1 + OPENDS('') },
+  { f: "sales_6", who: "user1", card: "sales", go: KB2 + `window.open=()=>{const f=document.createElement("iframe");f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:999999;background:#fff";document.body.appendChild(f);return f.contentWindow};ov117Open(PJ.id);await __g.sleep(1200)` },
+  { f: "sales_7", who: "user1", card: "sales", go: KB2 + OPENDS('') + `;ap117Req(PJ.id);await __g.sleep(600)` },
+  { f: "sales_8", who: "user1", card: "sales", go: KB3 + OPENDS('') + `;ap117Open(PJ.id);await __g.sleep(700)` },
   // ── 사업지원
   { f: "sup_1", who: "user2", card: "support" },
   { f: "sup_2", who: "user2", card: "support", go: `await __g.sec('착공 전 현장')` },
@@ -69,13 +90,14 @@ const SHOTS = [
   { f: "pm_2", who: "user3", card: "pm", go: `await __g.sec('착공 이후 현장')` },
   { f: "pm_3", who: "user3", card: "pm", go: `await __g.sec('수금 현황')` },
   { f: "pm_4", who: "user3", card: "pm", go: `await __g.tab('projects')` },
-  { f: "pm_5", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(1100);window.scrollTo(0,0)` },
-  { f: "pm_11", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(1100);await __g.to(__g.find('01기본정보',0,1),-96)` },
-  { f: "pm_12", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(1100);await __g.to(__g.find('04공정',0,1),-96)` },
-  { f: "pm_13", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id);await __g.sleep(1100);await __g.to(__g.find('05원가 구성',0,1),-96)` },
-  { f: "pm_15", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id,'pay');await __g.sleep(1100);window.scrollTo(0,0)` },
+  { f: "pm_5", who: "user3", card: "pm", go: KC + `openDetail(PJ.id);await __g.sleep(1100);window.scrollTo(0,0)` },
+  { f: "pm_11", who: "user3", card: "pm", go: KC + `openDetail(PJ.id);await __g.sleep(1100);await __g.to(__g.find('01기본정보',0,1),-96)` },
+  { f: "pm_12", who: "user3", card: "pm", go: KC + `openDetail(PJ.id);await __g.sleep(1100);await __g.to(__g.find('04공정',0,1),-96)` },
+  { f: "pm_13", who: "user3", card: "pm", go: KC + `openDetail(PJ.id);await __g.sleep(1100);await __g.to(__g.find('05원가 구성',0,1),-96)` },
+  { f: "pm_15", who: "user3", card: "pm", go: KC + `openDetail(PJ.id,'pay');await __g.sleep(1100);window.scrollTo(0,0)` },
+  // 원가는 ERP 결산·전표가 있어야 막대가 나와서 예시 현장(ERP 자료 없음) 대신 기존 현장 화면 유지
   { f: "pm_16", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id,'cost');await __g.sleep(1100);window.scrollTo(0,0)` },
-  { f: "pm_17", who: "user3", card: "pm", go: `openDetail(__g.p(/월계/).id,'ms');await __g.sleep(1100);window.scrollTo(0,0)` },
+  { f: "pm_17", who: "user3", card: "pm", go: KC + `openDetail(PJ.id,'ms');await __g.sleep(1100);window.scrollTo(0,0)` },
   { f: "pm_18", who: "user3", card: "pm", go: `openDetail(__g.p(/세종/).id,'deal');await __g.sleep(1300);await __g.to('.dss-bar',-150)` },
   { f: "pm_19", who: "user3", card: "pm", go: `const p=__g.p(/세종/);openDetail(p.id,'deal');await __g.sleep(1000);dsSite(p.id,sitesOf(p.id)[0].id);await __g.sleep(900);await __g.to('.dss-bar',-150)` },
   { f: "pm_20", who: "user3", card: "pm", go: `openDetail(__g.p(/세종/).id,'sites');await __g.sleep(1100);window.scrollTo(0,0)` },
@@ -93,31 +115,35 @@ const SHOTS = [
   { f: "work_5", who: "user3", card: "pm", go: `await __g.tab('ap117');await __g.sec('결재 이력');document.querySelector('#tab-ap117 .ah tbody tr')?.click();await __g.sleep(600)` },
   // ── 시뮬레이터 (영업·사업지원) · 화면에서 바꾼 값은 저장하지 않음 (save 를 비움)
   { f: "sim_1", who: "user1", card: "sales", go: `await __g.tab('gsim')` },
-  { f: "gs_2", who: "user1", card: "sales", go: `await __g.tab('gsim');await __g.to('.gs-in-w .gs-card:nth-child(2)',-90)` },
-  { f: "gs_3", who: "user1", card: "sales", go: `await __g.tab('gsim');await __g.to('.gs-in-w .gs-card:nth-child(3)',-90)` },
-  { f: "gs_4", who: "user1", card: "sales", go: `await __g.tab('gsim');const d=document.querySelector('.gs-in-w .gs-card:nth-child(4) details');if(d)d.open=true;await __g.to('.gs-in-w .gs-card:nth-child(4)',-90)` },
+  { f: "gs_2", who: "user1", card: "sales", go: `await __g.tab('gsim');const __a=document.querySelector('.gs-side'),__c=document.querySelector('.gs-in-w .gs-card:nth-child(2)');window.scrollTo(0,__a.parentElement.getBoundingClientRect().top+scrollY-84);await __g.sleep(250);for(let __i=0;__i<3;__i++){const __a2=document.querySelector('.gs-side'),__c2=document.querySelector(__c.matches('.gs-card:nth-child(2)')?'.gs-in-w .gs-card:nth-child(2)':__c.matches('.gs-card:nth-child(3)')?'.gs-in-w .gs-card:nth-child(3)':'.gs-in-w .gs-card:nth-child(4)');__a2.scrollTop+=__c2.getBoundingClientRect().top-__a2.getBoundingClientRect().top-10;await __g.sleep(600)}` },
+  { f: "gs_3", who: "user1", card: "sales", go: `await __g.tab('gsim');const __a=document.querySelector('.gs-side'),__c=document.querySelector('.gs-in-w .gs-card:nth-child(3)');window.scrollTo(0,__a.parentElement.getBoundingClientRect().top+scrollY-84);await __g.sleep(250);for(let __i=0;__i<3;__i++){const __a2=document.querySelector('.gs-side'),__c2=document.querySelector(__c.matches('.gs-card:nth-child(2)')?'.gs-in-w .gs-card:nth-child(2)':__c.matches('.gs-card:nth-child(3)')?'.gs-in-w .gs-card:nth-child(3)':'.gs-in-w .gs-card:nth-child(4)');__a2.scrollTop+=__c2.getBoundingClientRect().top-__a2.getBoundingClientRect().top-10;await __g.sleep(600)}` },
+  { f: "gs_4", who: "user1", card: "sales", go: `await __g.tab('gsim');const d=document.querySelector('.gs-in-w .gs-card:nth-child(4) details');if(d)d.open=true;const __a=document.querySelector('.gs-side'),__c=document.querySelector('.gs-in-w .gs-card:nth-child(4)');window.scrollTo(0,__a.parentElement.getBoundingClientRect().top+scrollY-84);await __g.sleep(250);for(let __i=0;__i<3;__i++){const __a2=document.querySelector('.gs-side'),__c2=document.querySelector(__c.matches('.gs-card:nth-child(2)')?'.gs-in-w .gs-card:nth-child(2)':__c.matches('.gs-card:nth-child(3)')?'.gs-in-w .gs-card:nth-child(3)':'.gs-in-w .gs-card:nth-child(4)');__a2.scrollTop+=__c2.getBoundingClientRect().top-__a2.getBoundingClientRect().top-10;await __g.sleep(600)}` },
   { f: "gs_5", who: "user1", card: "sales", go: `await __g.tab('gsim');await __g.sleep(1500);await __g.to('#gs116paper',-80)` },
   { f: "gs_6", who: "user1", card: "sales", go: `await __g.tab('gsim');await __g.sleep(1500);await __g.to('#gsf-m',-90)` },
   { f: "gs_7", who: "user1", card: "sales", go: `await __g.tab('gsim');await __g.sleep(1500);await __g.to('#gst-r',-90)` },
-  { f: "gs_8", who: "user2", card: "support", go: `save=()=>{};await __g.tab('gsim');gs116Tab('gt');await __g.sleep(600);await __g.to('.gs-in-w .gs-card:nth-child(3)',-90)` },
-  { f: "sim_2", who: "user1", card: "sales", go: `await __g.tab('bsim')` },
-  { f: "bs_2", who: "user1", card: "sales", go: `save=()=>{};await __g.tab('bsim');bs116New();bs116Add('기자재','구조물');bs116Add('외주비','전기공사');bs116Add('경비','보험료');await __g.sleep(200);{const T=t=>[...document.querySelectorAll('.bs-pl tbody tr:not(.bs-cat)')].find(r=>r.querySelector('input').value===t),S=(t,i,v)=>{const e=T(t).querySelectorAll('.bs-mc input.r')[i];e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};S('구조물',0,'80');S('전기공사',0,'45000');S('보험료',0,'0.3')}await __g.sleep(300);await __g.to('.bs-help',-84)` },
-  { f: "bs_3", who: "user1", card: "sales", go: `save=()=>{};await __g.tab('bsim');bs116New();bs116Add('기자재','구조물');bs116Add('외주비','전기공사');bs116Add('경비','보험료');await __g.sleep(200);{const T=t=>[...document.querySelectorAll('.bs-pl tbody tr:not(.bs-cat)')].find(r=>r.querySelector('input').value===t),S=(t,i,v)=>{const e=T(t).querySelectorAll('.bs-mc input.r')[i];e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};S('구조물',0,'80');S('전기공사',0,'45000');S('보험료',0,'0.3')}await __g.sleep(300);await __g.to('.bs-pl',-84)` },
-  { f: "bs_4", who: "user1", card: "sales", go: `save=()=>{};await __g.tab('bsim');bs116New();bs116Add('기자재','구조물');bs116Add('외주비','전기공사');bs116Add('경비','보험료');await __g.sleep(200);{const T=t=>[...document.querySelectorAll('.bs-pl tbody tr:not(.bs-cat)')].find(r=>r.querySelector('input').value===t),S=(t,i,v)=>{const e=T(t).querySelectorAll('.bs-mc input.r')[i];e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};S('구조물',0,'80');S('전기공사',0,'45000');S('보험료',0,'0.3')}await __g.sleep(300);bs116V('dist');await __g.sleep(400);await __g.to('.bs-tabs',-84)` },
-  { f: "bs_5", who: "user1", card: "sales", go: `save=()=>{};await __g.tab('bsim');bs116New();bs116Add('기자재','구조물');bs116Add('외주비','전기공사');bs116Add('경비','보험료');await __g.sleep(200);{const T=t=>[...document.querySelectorAll('.bs-pl tbody tr:not(.bs-cat)')].find(r=>r.querySelector('input').value===t),S=(t,i,v)=>{const e=T(t).querySelectorAll('.bs-mc input.r')[i];e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};S('구조물',0,'80');S('전기공사',0,'45000');S('보험료',0,'0.3')}await __g.sleep(300);bs116V('sens');await __g.sleep(400);await __g.to('.bs-tabs',-84)` },
-  { f: "bs_6", who: "user1", card: "sales", go: `save=()=>{};await __g.tab('bsim');bs116New();bs116Add('기자재','구조물');bs116Add('외주비','전기공사');bs116Add('경비','보험료');await __g.sleep(200);{const T=t=>[...document.querySelectorAll('.bs-pl tbody tr:not(.bs-cat)')].find(r=>r.querySelector('input').value===t),S=(t,i,v)=>{const e=T(t).querySelectorAll('.bs-mc input.r')[i];e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};S('구조물',0,'80');S('전기공사',0,'45000');S('보험료',0,'0.3')}await __g.sleep(300);bs116V('cash');await __g.sleep(900);await __g.to('.bs-tabs',-84)` },
-  { f: "bsf_1", who: "user2", card: "support", go: `save=()=>{};await __g.tab('bsim');const o=document.querySelector('.bs-sel.inl select');if(o&&o.options.length>1)bs116From(o.options[1].value);else bs116New();await __g.sleep(4200);window.scrollTo(0,0)` },
-  { f: "bsf_2", who: "user2", card: "support", go: `save=()=>{};await __g.tab('bsim');const o=document.querySelector('.bs-sel.inl select');if(o&&o.options.length>1)bs116From(o.options[1].value);else{bs116New();bs116Base()}await __g.sleep(300);const k=document.querySelector('.bs-pl tbody tr:not(.bs-cat) input').getAttribute('onchange').match(/'(\\w+)'/)[1];bs116S('amt',String(Math.round(Number(document.querySelectorAll('.bs-meta input')[2].value.replace(/,/g,''))*1.02)));const q=document.querySelector('.bs-pl tbody tr:not(.bs-cat) td.r input');if(q){q.value=String(Math.round(Number(q.value.replace(/,/g,''))*1.06));q.dispatchEvent(new Event('change',{bubbles:true}))}bs116V('cmp');await __g.sleep(4200);await __g.to('.bs-tabs',-84)` },
+  { f: "gs_8", who: "user2", card: "support", go: `save=()=>{};await __g.tab('gsim');gs116Tab('gt');await __g.sleep(600);const __a=document.querySelector('.gs-side'),__c=document.querySelector('.gs-in-w .gs-card:nth-child(3)');window.scrollTo(0,__a.parentElement.getBoundingClientRect().top+scrollY-84);await __g.sleep(250);for(let __i=0;__i<3;__i++){const __a2=document.querySelector('.gs-side'),__c2=document.querySelector(__c.matches('.gs-card:nth-child(2)')?'.gs-in-w .gs-card:nth-child(2)':__c.matches('.gs-card:nth-child(3)')?'.gs-in-w .gs-card:nth-child(3)':'.gs-in-w .gs-card:nth-child(4)');__a2.scrollTop+=__c2.getBoundingClientRect().top-__a2.getBoundingClientRect().top-10;await __g.sleep(600)}` },
+  { f: "sim_2", who: "user1", card: "sales", go: KA3 + `window.scrollTo(0,0)` },
+  { f: "bs_7", who: "user1", card: "sales", go: KA3 + `await __g.to('.bs-meta',-84)` },
+  { f: "bs_2", who: "user1", card: "sales", go: KA3 + `await __g.to('.bs-help',-84)` },
+  { f: "bs_3", who: "user1", card: "sales", go: KA3 + `await __g.to('.bs-pl',-84)` },
+  { f: "bs_4", who: "user1", card: "sales", go: KA3 + `bs116V('dist');await __g.sleep(400);await __g.to('.bs-tabs',-84)` },
+  { f: "bs_5", who: "user1", card: "sales", go: KA3 + `bs116V('sens');await __g.sleep(400);await __g.to('.bs-tabs',-84)` },
+  { f: "bs_6", who: "user1", card: "sales", go: KA3 + `bs116V('cash');await __g.sleep(900);await __g.to('.bs-tabs',-84)` },
+  { f: "bsf_1", who: "user2", card: "support", go: `save=()=>{};await __g.tab('bsim');{const p=__g.p(/진주/);if(!Object.keys((p.budget||{}).lines||{}).length)p.budget=Object.assign(p.budget||{},{status:'승인',approvedAt:'2026-12-10',lines:{'모듈':196000000,'인버터':42000000,'구조물':98000000,'전기공사':560000000,'토목':60000000,'설계·인허가':45000000,'보증·보험':25000000},memo:{'모듈':'650W'}});bs116From(p.id)};await __g.sleep(4200);window.scrollTo(0,0)` },
+  { f: "bsf_2", who: "user2", card: "support", go: `save=()=>{};await __g.tab('bsim');{const p=__g.p(/진주/);if(!Object.keys((p.budget||{}).lines||{}).length)p.budget=Object.assign(p.budget||{},{status:'승인',approvedAt:'2026-12-10',lines:{'모듈':196000000,'인버터':42000000,'구조물':98000000,'전기공사':560000000,'토목':60000000,'설계·인허가':45000000,'보증·보험':25000000},memo:{'모듈':'650W'}});bs116From(p.id)};await __g.sleep(300);{const T=t=>[...document.querySelectorAll('.bs-pl tbody tr:not(.bs-cat)')].find(r=>r.querySelector('input').value===t),S=(t,v)=>{const a=T(t).querySelectorAll('.bs-mc input.r'),e=a[a.length-1];e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};S('전기공사','590000000');S('구조물','92000000')}bs116V('cmp');await __g.sleep(4200);await __g.to('.bs-tabs',-84)` },
   // ── Deal Sheet 구역별 · 현장 인수
-  { f: "ds_2", who: "user1", card: "sales", go: `const p=__g.p(/진주/);openDetail(p.id,'deal');await __g.sleep(900);ds117Sec(p.id,'ct');await __g.sleep(500);window.scrollTo(0,0)` },
-  { f: "ds_3", who: "user1", card: "sales", go: `const p=__g.p(/진주/);openDetail(p.id,'deal');await __g.sleep(900);ds117Sec(p.id,'pl');await __g.sleep(500);window.scrollTo(0,0)` },
-  { f: "ds_4", who: "user1", card: "sales", go: `const p=__g.p(/진주/);openDetail(p.id,'deal');await __g.sleep(900);ds117Sec(p.id,'eq');await __g.sleep(500);window.scrollTo(0,0)` },
-  { f: "ds_5", who: "user1", card: "sales", go: `const p=__g.p(/진주/);openDetail(p.id,'deal');await __g.sleep(900);ds117Sec(p.id,'rk');await __g.sleep(500);window.scrollTo(0,0)` },
-  { f: "ds_6", who: "user1", card: "sales", go: `const p=__g.p(/진주/);openDetail(p.id,'deal');await __g.sleep(900);ds117Sec(p.id,'ho');await __g.sleep(500);window.scrollTo(0,0)` },
-  { f: "ds_7", who: "user1", card: "sales", go: `openDetail(__g.p(/진주/).id,'deal');await __g.sleep(900);await __g.to('.ds117-side .ds117-card:nth-child(2)',-72)` },
-  { f: "sd_1", who: "user2", card: "support", go: `const r=[...document.querySelectorAll('[onclick*="openDetail("]')].find(x=>x.offsetParent);const id=r?r.getAttribute('onclick').match(/openDetail\\('([^']+)'/)[1]:__g.p(/통영/).id;openDetail(id);await __g.sleep(1100);window.scrollTo(0,0)` },
-  { f: "sd_2", who: "user2", card: "support", go: `const r=[...document.querySelectorAll('[onclick*="openDetail("]')].find(x=>x.offsetParent);const id=r?r.getAttribute('onclick').match(/openDetail\\('([^']+)'/)[1]:__g.p(/통영/).id;openDetail(id,'deal');await __g.sleep(900);ds117Sec(id,'ct');await __g.sleep(500);window.scrollTo(0,0)` },
-  { f: "sd_3", who: "user2", card: "support", go: `const r=[...document.querySelectorAll('[onclick*="openDetail("]')].find(x=>x.offsetParent);const id=r?r.getAttribute('onclick').match(/openDetail\\('([^']+)'/)[1]:__g.p(/통영/).id;openDetail(id,'deal');await __g.sleep(900);ds117Sec(id,'ho');await __g.sleep(500);window.scrollTo(0,0)` },
+  { f: "ds_2", who: "user1", card: "sales", go: KB2 + OPENDS('ct') },
+  { f: "ds_3", who: "user1", card: "sales", go: KB2 + OPENDS('pl') },
+  { f: "ds_8", who: "user1", card: "sales", go: KB1 + OPENDS('pl') },
+  { f: "ds_4", who: "user1", card: "sales", go: KB2 + OPENDS('eq') },
+  { f: "ds_5", who: "user1", card: "sales", go: KB2 + OPENDS('rk') },
+  { f: "ds_6", who: "user1", card: "sales", go: KB2 + OPENDS('ho') },
+  { f: "ds_7", who: "user1", card: "sales", go: KB2 + `await __g.tab('projects');openDetail(PJ.id,'deal');await __g.sleep(900);await __g.to('.ds117-side .ds117-card:nth-child(2)',-72)` },
+  { f: "sd_1", who: "user2", card: "support", go: `const id=__g.p(/진주/).id;openDetail(id);await __g.sleep(1100);window.scrollTo(0,0)` },
+  { f: "sd_2", who: "user2", card: "support", go: `const id=__g.p(/진주/).id;openDetail(id,'deal');await __g.sleep(900);ds117Sec(id,'ct');await __g.sleep(500);window.scrollTo(0,0)` },
+  { f: "sd_3", who: "user2", card: "support", go: `const id=__g.p(/진주/).id;openDetail(id,'deal');await __g.sleep(900);ds117Sec(id,'ho');await __g.sleep(500);window.scrollTo(0,0)` },
+  { f: "sd_4", who: "user2", card: "support", go: KH + `await __g.tab('projects');openDetail(PJ.id,'deal');await __g.sleep(900);ds117Sec(PJ.id,'ho');await __g.sleep(500);window.scrollTo(0,0)` },
+  { f: "sd_5", who: "user2", card: "support", go: KH + `await __g.tab('projects');openDetail(PJ.id,'deal');await __g.sleep(900);ds117Sec(PJ.id,'ov');await __g.sleep(500);await __g.to(__g.find('사업관리팀 인수 담당',1,1),-260)` },
   // ── 대표·임원진
   { f: "ex_1", who: "admin2", card: "exec" },
   { f: "ex_2", who: "admin2", card: "exec", go: `await __g.to('#ex117')` },
@@ -134,11 +160,11 @@ const M = {
   start_1: [["대표 · 임원진", "대표·임원진 — 사업부 숫자와 승인", 1], ["실무자", "실무자 — 내 팀을 골라 들어감", 1], ["사용자 가이드", "지금 보고 있는 가이드", 1]],
   start_5: [["비밀번호 변경", "첫 화면 · 비밀번호 변경 · 로그아웃", 1]],
   ui_1: [["+ 만들기", "새로 만들기"], ["⇧ 업로드", "엑셀 올리기"], ["? 도움말", "이 화면 설명"], ["단계별 현장", "단계별 현장 수 — 누르면 아래 표가 걸러짐", 2]],
-  sales_1: [["+ 영업 기회 등록", "새 영업 기회 등록"], ["계약 승인 대기", "수주 후 승인을 기다리는 현장", 2], ["진행 중 기회", "진행 중 기회 표"]],
+  sales_1: [["+ 영업 기회 등록", "새 영업 기회 등록"], ["진행 중 기회", "진행 중 기회 표"]],
   sales_2: [[".sl117-st", "단계 막대 — 눌러서 단계 이동"], ["다음 마감", "마감이 지나면 빨간색"]],
   sales_5: [["프로젝트 개요", "왼쪽 6개 구역을 차례로", 2], ["손익 요약", "입력하는 대로 계산되는 손익", 2], ["입력 체크", "필수 칸 중 빠진 칸", 1]],
   sales_7: [["결재 라인", "결재 라인 (기안 → 승인)", 2], ["승인 요청 올리기", "올리면 결재자 화면에 표시"]],
-  sales_8: [["개요서 보기·출력", "그 시점 개요서 확인"], ["새 승인 요청", "고친 뒤 다시 요청"]],
+  sales_8: [["개요서 보기·출력", "그 시점 개요서 확인"], ["의견 남기기", "결재 의견 주고받기"]],
   sup_1: [["단계별 현장", "인수 → 설계 → 인허가 → 공사계획신고", 2], ["착공 전 현장", "착공 전 현장 표"]],
   sup_2: [["마일스톤 (완료/전체)", "완료한 마일스톤 수"], ["Deal Sheet", "Deal Sheet 완성도"]],
   sup_3: [["영업에서 넘어온 현장", "인수할 현장", 2], ["인허가 진행", "다가오는 인허가 일정", 2]],
@@ -162,23 +188,27 @@ const M = {
   work_6: [[".tt14-seg", "구분: 시공 · A/S · O&M"], ["엑셀 다운로드", "표 그대로 엑셀로"]],
   work_2: [["전체 흐름", "날짜별 전체 흐름"], ["최근 순", "정렬 · 카드/표 전환", 1]],
   work_4: [["결재 의견 · 반려 사유", "의견 · 반려 사유"], ["내 요청만", "내가 올린 것만", 1]],
-  sim_1: [["+ 새 안", "새 안 · 현장에서 불러오기"], [".gs-mapc", "입지 — 가까운 관측소 고르기"], [".gs-in-w .gs-card .gs-seg", "일사 자료 고르기"], ["보고서 (인쇄·PDF)", "제안서용 보고서"]],
+  sim_1: [["+ 새 안", "새 안 · 현장에서 불러오기"], [".gs-side", "입력 — 오른쪽 창 한 곳에서"], [".gs-pw", "결과 — 입력하면 바로 다시 계산"], ["보고서 (인쇄·PDF)", "제안서용 보고서"]],
   gs_2: [[".gs-in-w .gs-card:nth-child(2) .gs-seg", "설치 유형"], [".gs-in-w .gs-card:nth-child(2) .gs-fs", "용량 · 경사각 · 방위각 · 음영 · 열화"]],
   gs_3: [[".gs-tabs", "일사·경사면 / 실측 보정 / 보증 검토"]],
-  gs_4: [[".gs-in-w .gs-card:nth-child(4) .gs-seg", "수익 모델 고르기"], [".gs-in-w .gs-card:nth-child(4) .gs-fs", "모델별 단가 칸"]],
+  gs_4: [[".gs-in-w .gs-card:nth-child(4) .gs-seg", "수익 모델 고르기"], [".gs-in-w .gs-card:nth-child(4) .gs-fs", "모델별 단가 칸"], [".gs-ref select", "전기요금표에서 계산"], ["SMP 불러오기", "전력거래소 SMP 참고값"]],
   gs_5: [[".gp-ks", "핵심 숫자 4칸"]],
   gs_7: [["#gst-r .gp-btn", "표 복사"]],
   gs_8: [[".gs-gtk", "미달 확률 · 예상 보전액"]],
   sim_2: [["+ 새 안", "새 안 · 현장 실행예산에서 불러오기"], [".bs-meta", "용량 · 계약금액 = 모든 줄의 계산 기준"], [".bs-ks", "이윤 = 계약금액 − 직접비계"], ["엑셀 내려받기", "갑지 · Supply list · 자금수지 엑셀"]],
-  bs_2: [[".bs-help", "산출 방법별 넣는 값과 예"]],
-  bs_3: [[".bs-addsel", "품목 추가 — 산출 방법이 정해져 들어옴"], [".bs-pl tbody tr:not(.bs-cat) td:nth-child(2)", "모듈은 규격에 1매 출력(W)"], [".bs-pl tbody tr:not(.bs-cat) td:nth-child(4)", "흰 칸만 입력 · 점선 칸은 자동"]],
+  bs_2: [[".bs-help", "수량 기준별 넣는 값과 예"]],
+  bs_7: [[".bs-lk", "연결할 영업 기회 · 현장과 자동 반영 상태"]],
+  bs_3: [[".bs-addsel", "품목 추가 — 수량 기준이 정해져 들어옴"], [".bs-pl tbody tr:not(.bs-cat) td:nth-child(2)", "규격 = 모델명 · 사양"], [".bs-pl tbody tr:not(.bs-cat) td:nth-child(4)", "수량 × 단가 — 흰 칸만 입력 · 점선 칸은 자동"]],
+  ds_8: [[".ds118", "연결된 시뮬레이션의 원가 구성"], [".ds117-prs", "매입 · 기타 직접비 옆에 시뮬레이션 값"]],
   bs_4: [[".bs-gap", "허용 직접비와 지금 직접비의 차이"], [".bs-act", "체크한 줄에 나눠 적용"]],
   bs_6: [[".bs-pay", "지급조건: 비율 · 월"]],
   bsf_1: [[".bs-sel.inl", "현장 승인 실행예산 불러오기"]],
   bsf_2: [[".bs-two .bs-card", "이윤 증감 원인 (큰 순)"]],
-  ds_3: [[".ds117-prs", "매출 − 매입 − 기타 직접비 = 예상 이익"]],
+  ds_3: [[".ds117-prs", "매출 − 매입 − 기타 직접비 = 예상 이익"], [".ds118-sd", "실행예산 불러오기 — 어느 구역에서든 보임"]],
   ds_6: [[".ds117-ok", "받는 쪽에서 '확인'으로"]],
   ds_7: [[".ds117-side .ds117-card:nth-child(2)", "빠진 칸 — 누르면 그 칸으로"], [".ds117-xb", "엑셀 받기 · 올리기"]],
+  sd_4: [["인수 확인", "모두 '확인'(또는 해당 없음)이면 인계 완료"], ["인수인계 요약", "넘길 내용을 한 장으로 출력"]],
+  sd_5: [["사업관리팀 인수 담당", "인수 담당과 인수인계일", 1]],
   sd_1: [[".stp15", "진행 단계"], ['#dTabs .subtab[data-d="deal"]', "Deal Sheet 탭"]],
   ex_1: [[".m59-ks", "핵심 숫자 6칸"], ["#tr116 .sc-seg", "항목 전환 · 누적/월별", 1], ["주간보고", "주간보고 바로가기"]],
   ex_7: [["원가 집행 흐름", "원가 전표 · 수금 전표 흐름", 1], ["3개월", "기간 · 묶음 단위", 2]],
@@ -255,6 +285,7 @@ async function login(who, card) {
   fs.writeFileSync(MF, JSON.stringify(MARKS));
   if (process.env.GUIDE_TEXTS) fs.writeFileSync(process.env.GUIDE_TEXTS, JSON.stringify(TEXTS, null, 0));
   console.log(`찍음 ${done.length}장`);
+  { const gf = "legacy/guide.js", gs = fs.readFileSync(gf, "utf8"), v = new Date().toISOString().replace(/\D/g, "").slice(2, 12); fs.writeFileSync(gf, gs.replace(/const GV="[^"]*"/, 'const GV="' + v + '"')); }
   if (missed.length) console.log("표시 자리 못 찾음\n" + missed.join("\n"));
   if (bad.length) console.log("실패\n" + bad.join("\n"));
   ws.close(); ch.kill();

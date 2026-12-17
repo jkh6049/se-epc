@@ -15,6 +15,7 @@ export interface Env {
   ADMIN_PASSWORD?: string;
   TEMP_PASSWORD?: string; // 12/11 건호: 임시 비밀번호 통일 (wrangler secret · 없으면 무작위)
   KMA_KEY?: string; // 공공데이터포털 기상청 ASOS 일자료 인증키 (Decoding) · wrangler secret put KMA_KEY
+  SMP_KEY?: string; // 공공데이터포털 전력거래소 계통한계가격 및 수요예측(하루전 발전계획용) 인증키 · wrangler secret put SMP_KEY
 }
 
 type Att = { cid: string; name: string; color: string; page: string; uid?: string; sh?: number };
@@ -96,6 +97,45 @@ const kstDay = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOStrin
 
 // ---------- 기상청 ASOS 일자료 (발전량 예측 시뮬레이터) ----------
 // /api/kma/asos?stn=133&y=2020 → 그 해 월별 일사량 합(MJ/m²)·관측일수 · 지난 해는 바뀌지 않으므로 30일 캐시
+// /api/smp → 전력거래소 SMP 최근 12개월·30일 평균 (육지·제주 · 전체 시간/09~17시) · 하루 1번 갱신 자료라 12시간 캐시
+// 발전량 시뮬레이터의 [SMP 불러오기]가 씀 · 참고값이며 장기 전망이 아님
+async function smpAvg(env: Env): Promise<Response> {
+  if (!env.SMP_KEY) return json({ error: "no-key", msg: "서버에 SMP_KEY 가 설정되지 않음" }, 503);
+  const kst = new Date(Date.now() + 9 * 3600e3), today = kst.toISOString().slice(0, 10).replace(/-/g, "");
+  const cache = (caches as any).default as Cache, ck = new Request("https://smp.cache/avg2/" + today + (kst.getUTCHours() < 12 ? "a" : "p"));
+  const hit = await cache.match(ck).catch(() => null);
+  if (hit) return hit;
+  const one = async (p: number): Promise<any[]> => {
+    const r = await fetch("https://apis.data.go.kr/B552115/SmpWithForecastDemand/getSmpWithForecastDemand?serviceKey=" + encodeURIComponent(env.SMP_KEY!) + "&pageNo=" + p + "&numOfRows=9000&dataType=json");
+    const t = await r.text(); let j: any;
+    try { j = JSON.parse(t); } catch { throw new Error(t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) || "HTTP " + r.status); }
+    const hd = j?.response?.header;
+    if (!hd) throw new Error("응답 형식이 예상과 다름");
+    if (hd.resultCode !== "00") throw new Error(hd.resultMsg || "오류 " + hd.resultCode);
+    const it = j.response.body?.items?.item; return Array.isArray(it) ? it : it ? [it] : [];
+  };
+  let rows: any[];
+  try { rows = (await Promise.all([one(1), one(2)])).flat(); } catch (e: any) { return json({ error: "smp", msg: String(e?.message || e) }, 502); }
+  const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
+  const c12 = ymd(new Date(kst.getTime() - 365 * 864e5)), c30 = ymd(new Date(kst.getTime() - 30 * 864e5));
+  const mk = () => ({ s: 0, n: 0, ds: 0, dn: 0 });
+  const A: any = { 육지: { y: mk(), m: mk() }, 제주: { y: mk(), m: mk() } };
+  let d0 = "", d1 = "";
+  const seen = new Set<string>(); // 같은 날짜·시각·지역이 두 번 오는 행 제외
+  for (const r of rows) {
+    const a = A[r.areaName], d = String(r.date), v = +r.smp, h = +r.hour;
+    if (!a || !isFinite(v) || d <= c12) continue;
+    const key = r.areaName + d + "-" + h; if (seen.has(key)) continue; seen.add(key);
+    if (!d0 || d < d0) d0 = d; if (!d1 || d > d1) d1 = d;
+    for (const b of d > c30 ? [a.y, a.m] : [a.y]) { b.s += v; b.n++; if (h >= 10 && h <= 17) { b.ds += v; b.dn++; } }
+  }
+  const f = (b: any) => ({ avg: b.n ? Math.round(b.s / b.n * 100) / 100 : null, day: b.dn ? Math.round(b.ds / b.dn * 100) / 100 : null, n: b.n });
+  const res = { from: d0, to: d1, land: { y: f(A.육지.y), m: f(A.육지.m) }, jeju: { y: f(A.제주.y), m: f(A.제주.m) }, src: "한국전력거래소 계통한계가격 및 수요예측(하루전 발전계획용)" };
+  const out = new Response(JSON.stringify(res), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=43200" } });
+  if (A.육지.y.n) await cache.put(ck, out.clone()).catch(() => {});
+  return out;
+}
+
 async function kmaAsos(url: URL, env: Env): Promise<Response> {
   const stn = (url.searchParams.get("stn") || "").replace(/\D/g, ""), y = +(url.searchParams.get("y") || 0);
   const nowY = new Date(Date.now() + 9 * 3600e3).getUTCFullYear();
@@ -193,6 +233,7 @@ export default {
     if (url.pathname === "/admin" || url.pathname === "/admin/") return adminPage();
     if (url.pathname === "/api/kma/asos") return kmaAsos(url, env);
     if (url.pathname === "/api/kma/asosh") return kmaAsosH(url, env);
+    if (url.pathname === "/api/smp") return smpAvg(env);
     if (url.pathname === "/account") return accountPage(url.searchParams.get("first") === "1", (() => { const n = url.searchParams.get("next") || "/"; return n.startsWith("/") && !n.startsWith("//") ? n : "/"; })());
     if (url.pathname.startsWith("/api/")) {
       const h = new Headers(req.headers);

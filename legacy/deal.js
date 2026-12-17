@@ -34,7 +34,7 @@ function cnt(p,s){const sl=subsOf(p.id),X=RX(p);
  if(s==="pl"){const T=X.terms||{},a=[Number(p.amount)>0,filled(T.in)||rounds64(p.id,"수금").length>0,filled(T.out)||sl.some(x=>rounds64(p.id,"지급",x.id).length),filled(T.burden)];return[a.filter(Boolean).length,a.length]}
  if(s==="eq"){const l=eqOf(p);return[l.filter(x=>filled(x.maker)||filled(x.model)||filled(x.sup)).length,l.length]}
  if(s==="rk"){const l=p.risk63||[];return[l.filter(r=>r.st==="해소").length,l.length]}
- if(s==="ho"){const l=hoOf(p);return[l.filter(x=>/^확인/.test(x.ok||"")).length,l.length]}
+ if(s==="ho"){const l=hoOf(p);return[l.filter(x=>/^(확인|해당 없음)/.test(x.ok||"")).length,l.length]}/* 12/16: '해당 없음'도 끝난 것으로 셈 (없는 자료 때문에 인수인계가 끝나지 않던 것) */
  return[0,1]}
 function eqOf(p){const X=RX(p);if(X.eq&&X.eq.length)return X.eq;
  const r=(nm,rows)=>rows&&rows.length?rows.map(x=>({item:nm,maker:x.maker||"",model:x.model||"",spec:"",sup:"",own:"",note:""})):[{item:nm,maker:"",model:"",spec:"",sup:"",own:"",note:""}];
@@ -43,7 +43,8 @@ const HO_DEF=["프로젝트 사업구조 요약 (본 시트)","원청 계약서"
 function hoOf(p){const X=RX(p);return X.ho&&X.ho.length?X.ho:HO_DEF.map(d=>({doc:d,loc:"",ok:"",note:""}))}
 
 // ---- 손익
-function pl(p){const sl=subsOf(p.id),sell=Number(p.amount)||0,buy=sl.reduce((a,s)=>a+(Number(s.amount)||0),0),dc=Number(p.dcAmt63)||0,pf=sell-buy-dc;return{sell,buy,dc,pf,rate:sell?pf/sell*100:0,sl}}
+// 12/16: 실행예산 시뮬레이션이 연결돼 있고(p.bs118 · bsim.js) 업체 계약 금액이 아직 하나도 없으면 매입 = 시뮬레이션의 기자재 + 외주비 (est) · 업체 금액을 넣으면 그 합계가 우선
+function pl(p){const sl=subsOf(p.id),sell=Number(p.amount)||0,buyC=sl.reduce((a,s)=>a+(Number(s.amount)||0),0),dc=Number(p.dcAmt63)||0,S=p.bs118&&p.bs118.sim?p.bs118:null,est=!!(S&&!buyC&&Number(S.buy)>0),buy=est?Number(S.buy):buyC,pf=sell-buy-dc;return{sell,buy,dc,pf,rate:sell?pf/sell*100:0,sl,sim:S,est,buyC}}
 // ---- 입력 체크 (막는 기능 아님 · 개요서의 '검증' 근거)
 function checks(p){const c=pl(p),X=RX(p),T=X.terms||{},rk=p.risk63||[];
  const nr=rounds64(p.id,"수금").length,open=rk.filter(r=>r.st!=="해소");
@@ -96,11 +97,11 @@ function body(p,s){const c=pl(p),X=RX(p),T=X.terms||{};
   <div class="ds117-sub" style="margin-top:18px">운영 정보 <span class="hint" style="font-weight:400">완성도 계산 제외</span></div><div class="ds117-g">${OV2.filter(f=>ptn||(f[0]!=="vendor"&&f[0]!=="motherRate")).map(f=>fld(p,f)).join("")}</div>`}
  if(s==="ct"){const tmp=document.createElement("div");tmp.innerHTML=dealTab64(p);const ct=tmp.querySelector(".dl64-sec");const ph=phase64(p);
   return`${ph?`<div class="ds117-sub">사업지원 진행</div>${ph}`:""}${ct?ct.outerHTML:""}`}
- if(s==="pl"){const row=(n,l,v,x,cls)=>`<div class="ds117-pr ${cls||""}"><span class="n">${n}</span><span class="l">${l}</span><b>${v}</b><span class="x">${x||""}</span></div>`;
-  const ta=(k,l,ph,btn)=>`<div class="ds117-f w"><label>${l}${btn?` <button class="btn btn-secondary btn-sm" onclick="ds117Terms('${p.id}','${btn}')">회차 내용으로 채우기</button>`:""}</label><textarea class="ms-in ta64" rows="2" data-f63="ds:tm.${k}" placeholder="${esc(ph)}" onchange="ds117('${p.id}','tm.${k}',this.value)">${esc(T[k]||"")}</textarea></div>`;
+ if(s==="pl"){const S=c.sim,tg=k=>S&&filled(S[k])&&String(T[k==="tin"?"in":k==="tout"?"out":"burden"]||"").trim()===String(S[k]).trim();const row=(n,l,v,x,cls)=>`<div class="ds117-pr ${cls||""}"><span class="n">${n}</span><span class="l">${l}</span><b>${v}</b><span class="x">${x||""}</span></div>`;
+  const ta=(k,l,ph,btn)=>`<div class="ds117-f w"><label>${l}${(sk=>S&&filled(S[sk])?(tg(sk)?' <span class="ds118-tg">시뮬레이션 자동 입력</span>':filled(T[k])?` <button class="btn btn-secondary btn-sm" title="${esc(S[sk])}" onclick="ds118Use('${p.id}','${k}')">시뮬레이션 값으로</button>`:""):"")(k==="in"?"tin":k==="out"?"tout":"burden")}${btn?` <button class="btn btn-secondary btn-sm" onclick="ds117Terms('${p.id}','${btn}')">회차 내용으로 채우기</button>`:""}</label><textarea class="ms-in ta64" rows="2" data-f63="ds:tm.${k}" placeholder="${esc(ph)}" onchange="ds117('${p.id}','tm.${k}',this.value)">${esc(T[k]||"")}</textarea></div>`;
   const rin=termsTxt64(rounds64(p.id,"수금"));
-  return`<div class="ds117-prs">${row("1","원청 계약금액 (매출)",n64(c.sell),"계약 구도에서 입력")}${row("2","매입 합계 (협력업체·기자재·용역)",n64(c.buy),c.sell?(c.buy/c.sell*100).toFixed(1)+"%":"")}
-   <div class="ds117-pr"><span class="n">3</span><span class="l">기타 직접비 <span class="hint">보험·금융비용·예비비 등</span></span><b><input class="ms-in num" data-f63="ds:dcAmt63" value="${n64(c.dc)}" onchange="ds117('${p.id}','dcAmt63',this.value)"></b><span class="x"><input class="ms-in" data-f63="ds:dcNote63" value="${esc(p.dcNote63||"")}" placeholder="내역" onchange="ds117('${p.id}','dcNote63',this.value)"></span></div>
+  return`${simCard(p,c)}<div class="ds117-prs">${row("1","원청 계약금액 (매출)",n64(c.sell),"계약 구도에서 입력")}${row("2","매입 합계 (협력업체·기자재·용역)"+(c.est?' <span class="ds118-tg">시뮬레이션</span>':""),n64(c.buy),(c.sell?(c.buy/c.sell*100).toFixed(1)+"%":"")+(c.est?" · 업체 계약 금액을 넣으면 그 합계로 바뀜":S&&Number(S.buy)?" · 시뮬레이션 "+E(S.buy):""))}
+   <div class="ds117-pr"><span class="n">3</span><span class="l">기타 직접비 <span class="hint">보험·금융비용·예비비 등</span>${S&&Number(S.dc)&&Number(S.dc)===c.dc?' <span class="ds118-tg">시뮬레이션 자동 입력</span>':S&&Number(S.dc)?` <span class="hint">시뮬레이션 ${E(S.dc)}</span>`:""}</span><b><input class="ms-in num" data-f63="ds:dcAmt63" value="${n64(c.dc)}" onchange="ds117('${p.id}','dcAmt63',this.value)"></b><span class="x"><input class="ms-in" data-f63="ds:dcNote63" value="${esc(p.dcNote63||"")}" placeholder="내역" onchange="ds117('${p.id}','dcNote63',this.value)"></span></div>
    ${row("4","예상 이익 (1 − 2 − 3)",n64(c.pf),c.sell?c.rate.toFixed(1)+"%":"","tot "+(c.pf<0?"neg":""))}</div>
    <div class="ds117-g" style="margin-top:16px">${ta("in","수금 조건 (착수·기성·준공 비율과 시기)",rin||"예: 착수 30% · 기성 60% · 준공 10%","in")}${ta("out","지급 조건 (업체별 시기, 선급금 여부)","예: 전기 하도급 기성 80% · 준공 20%","out")}${ta("burden","수금·지급 시기 차이로 인한 자금 부담","예: 모듈 대금 선지급 → 2개월 자금 부담 약 3억")}</div>
    ${rin&&T.in&&rin!==T.in?`<div class="hint" style="margin-top:6px">회차 기준 수금 조건: ${esc(rin)}</div>`:""}
@@ -111,18 +112,40 @@ function body(p,s){const c=pl(p),X=RX(p),T=X.terms||{};
    <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="ds117Eq('${p.id}',0,'add')">+ 품목 추가</button>`}
  if(s==="rk")return riskHtml64(p)+`<div class="ds117-g" style="margin-top:16px">${fld(p,["note","특이사항 (현장 메모)","ta",0,1,"","기타 참고 사항"])}</div>`;
  if(s==="ho"){const l=hoOf(p),OK=["","확인","미확인","해당 없음"];
-  return`<div class="hint" style="margin-bottom:8px">사업관리팀으로 넘기는 자료 묶음 · 인수 확인이 모두 '확인'이면 인수인계 완료</div><div class="ds117-tw"><table class="ds117-t"><thead><tr><th>자료</th><th>파일명 / 보관 위치</th><th style="width:120px">인수 확인</th><th>비고</th><th style="width:34px"></th></tr></thead><tbody>
+  return`<div class="hint" style="margin-bottom:8px">사업관리팀으로 넘기는 자료 묶음 · 인수 확인이 모두 '확인'(없는 자료는 '해당 없음')이면 인수인계 완료</div><div class="ds117-tw"><table class="ds117-t"><thead><tr><th>자료</th><th>파일명 / 보관 위치</th><th style="width:120px">인수 확인</th><th>비고</th><th style="width:34px"></th></tr></thead><tbody>
    ${l.map((r,i)=>`<tr><td><input class="ms-in" data-f63="ds:ho:${i}:doc" value="${esc(r.doc||"")}" onchange="ds117Ho('${p.id}',${i},'doc',this.value)"></td><td><input class="ms-in" data-f63="ds:ho:${i}:loc" value="${esc(r.loc||"")}" placeholder="파일명 또는 위치" onchange="ds117Ho('${p.id}',${i},'loc',this.value)"></td>
     <td><select class="ms-in ds117-ok ${/^확인/.test(r.ok||"")?"y":/미확인/.test(r.ok||"")?"n":""}" data-f63="ds:ho:${i}:ok" onchange="ds117Ho('${p.id}',${i},'ok',this.value)">${(OK.includes(r.ok||"")?OK:OK.concat([r.ok])).map(o=>`<option ${o===(r.ok||"")?"selected":""} value="${esc(o)}">${o||"—"}</option>`).join("")}</select></td>
     <td><input class="ms-in" data-f63="ds:ho:${i}:note" value="${esc(r.note||"")}" onchange="ds117Ho('${p.id}',${i},'note',this.value)"></td><td><button class="btn-icon ms63-x" title="줄 삭제" onclick="ds117Ho('${p.id}',${i},'del')">×</button></td></tr>`).join("")}</tbody></table></div>
    <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="ds117Ho('${p.id}',0,'add')">+ 자료 추가</button>`}
  return""}
 
+// ---- 수익 구조 위: 연결된 실행예산 시뮬레이션 요약 (12/16)
+const SCC={기자재:"#2f6fed",외주비:"#7c3aed",영업비:"#d97706",경비:"#0f8a7e",이윤:"#16a34a"};
+function simCard(p,c){const S=c.sim;if(!S){let h0="";try{h0=window.bs116Hold?bs116Hold(p):""}catch(e){}return`<div class="ds118 no"><span>${h0?"실행예산 시뮬레이션 자동 반영 대상이 아닙니다 — "+esc(h0):"실행예산 시뮬레이션을 불러오면 원가·이윤·수금/지급 조건이 여기에 자동으로 들어옵니다. 없으면 새로 만들지 묻습니다."}</span><button class="btn btn-sm" onclick="ds118Load('${p.id}')">${h0?"시뮬레이터 열기":"실행예산 불러오기"}</button></div>`}
+ const amt=Number(S.amount)||0,seg=["기자재","외주비","영업비","경비"].map(k=>[k,Number((S.cats||{})[k])||0]).concat([["이윤",Math.max(0,Number(S.pr)||0)]]),tot=Math.max(amt,Number(S.dir)||0)||1;
+ let h="";try{h=window.bs116Hold?bs116Hold(p):""}catch(e){}
+ return`<div class="ds118"><div class="ds118-h"><div><b>실행예산 시뮬레이션 반영</b><span>${esc(S.name||"")}${S.rev?" · "+esc(S.rev):""} · ${esc(String(S.at||"").slice(5,16).replace("T"," "))}${S.by?" · "+esc(S.by):""}</span></div>
+  <span class="ds118-b"><button class="btn btn-secondary btn-sm" onclick="bs116Open('${esc(S.sim)}')">시뮬레이터에서 열기</button><button class="btn btn-secondary btn-sm" title="지금 들어와 있는 값은 그대로 두고 자동 반영만 끊음" onclick="bs116Unlink('${p.id}');renderDetail()">반영 끊기</button></span></div>
+  <div class="ds118-bar">${seg.filter(x=>x[1]>0).map(([k,v])=>`<i style="width:${v/tot*100}%;background:${SCC[k]}" title="${k} ${n64(v)}원"></i>`).join("")}</div>
+  <div class="ds118-lg">${seg.map(([k,v])=>`<span><i style="background:${SCC[k]}"></i>${k} <b>${E(k==="이윤"?Number(S.pr)||0:v)}</b>${amt?" · "+((k==="이윤"?Number(S.pr)||0:v)/amt*100).toFixed(1)+"%":""}</span>`).join("")}</div>
+  <div class="hint">${h?`<b style="color:var(--warning,#d97706)">자동 반영 멈춤 — ${esc(h)}</b> · 아래 값은 멈추기 전 마지막 반영`:"시뮬레이터에서 고치면 자동으로 바뀜 · 여기서 직접 고친 칸은 그 값 유지"}${amt&&amt!==c.sell?` · <b style="color:var(--warning,#d97706)">시뮬레이션 계약금액 ${E(amt)} ≠ 지금 ${E(c.sell)}</b>`:""}</div></div>`}
+// 12/16 건호: Deal Sheet 안에서 바로 불러오기 — 이 현장(사이트)에 연결된 안이 있으면 그 안을 열어 반영을 켜고, 없으면 물어본 뒤 시뮬레이터로 넘어가 새 안을 만듦
+window.ds118Load=function(pid){const p=proj(pid);if(!p||typeof bs116Of!=="function")return;const l=bs116Of(pid);let h="";try{h=bs116Hold(p)}catch(e){}
+ if(l.length){bs116Open(l[0].id);try{if(!l[0].ds&&!h){bs116Ds(true);toast("'"+l[0].name+"' 안을 Deal Sheet에 반영 — 시뮬레이터에서 고치면 자동으로 바뀜")}}catch(e){}return}
+ if(h){bs116Open();try{toast("자동 반영 대상 아님 ("+h+") — 검토만 하려면 [현장 실행예산에서 불러오기]")}catch(e){}return}
+ if(!confirm("'"+(p.name||"")+"'의 실행예산이 없습니다. 등록하시겠습니까?\n\n실행예산 시뮬레이터로 넘어가 새 안을 만듭니다. 거기서 넣은 금액이 Deal Sheet 수익 구조(매입·기타 직접비·수금/지급 조건)에 자동으로 들어옵니다."))return;
+ bs116NewFor(pid)};
+// 오른쪽 맨 위: 어느 구역에서든 보이는 실행예산 시뮬레이션 상태
+function simSide(p){const S=p.bs118&&p.bs118.sim?p.bs118:null;let h="";try{h=window.bs116Hold?bs116Hold(p):""}catch(e){}
+ return`<div class="ds117-card ds118-sd ${S?"on":""}"><div class="ds117-ch"><b>실행예산 시뮬레이션</b>${S?`<span class="ds118-tg">${h?"반영 멈춤":"반영 중"}</span>`:""}</div>
+  ${S?`<div class="ds117-xl"><b>${esc(S.name||"")}</b>${S.rev?" · "+esc(S.rev):""}<br>이윤 ${Number(S.rate).toFixed(1)}% · 직접비 ${E(S.dir)}${h?"<br>"+esc(h):""}</div><div class="ds117-xb"><button class="btn btn-sm" onclick="bs116Open('${esc(S.sim)}')">시뮬레이터에서 열기</button><button class="btn btn-secondary btn-sm" onclick="ds117Sec('${p.id}','pl')">수익 구조 보기</button></div>`
+  :`<div class="ds117-xl">${h?"자동 반영 대상 아님 — "+esc(h):"연결된 안 없음 · 불러오면 수익 구조가 자동으로 채워짐"}</div><div class="ds117-xb"><button class="btn btn-sm" onclick="ds118Load('${p.id}')">${h?"시뮬레이터 열기":"실행예산 불러오기"}</button></div>`}</div>`}
+window.ds118Use=function(pid,k){const p=proj(pid);if(!p||!p.bs118)return;const v=p.bs118[k==="in"?"tin":k==="out"?"tout":"burden"];if(!filled(v))return;WX(p).terms[k]=v;touch64(pid);dlR64()};
 // ---- 오른쪽: 손익 요약 · 입력 체크 · 엑셀
 function side(p){const c=pl(p),ck=checks(p),ok=ck.filter(x=>x[1]).length,X=RX(p),on=xlOn66(p);
  const g=Math.max(0,Math.min(100,c.rate*5));
- return`<div class="ds117-card"><div class="ds117-ch"><b>손익 요약</b><span class="hint">원 · VAT 별도</span></div>
-  <div class="ds117-pl"><span>원청 매출</span><b>${n64(c.sell)}</b></div><div class="ds117-pl"><span>매입 합계</span><b>${n64(c.buy)}</b></div><div class="ds117-pl"><span>기타 직접비</span><b>${n64(c.dc)}</b></div>
+ return`${simSide(p)}<div class="ds117-card"><div class="ds117-ch"><b>손익 요약</b><span class="hint">원 · VAT 별도</span></div>
+  <div class="ds117-pl"><span>원청 매출</span><b>${n64(c.sell)}</b></div><div class="ds117-pl"><span>매입 합계${c.est?" (시뮬레이션)":""}</span><b>${n64(c.buy)}</b></div><div class="ds117-pl"><span>기타 직접비</span><b>${n64(c.dc)}</b></div>
   <div class="ds117-pl tot"><span>예상 이익</span><b class="${c.pf<0?"neg":""}">${n64(c.pf)}</b></div>
   <div class="ds117-gauge ${c.pf<0?"neg":""}"><i style="width:${g}%"></i></div><div class="ds117-pl"><span>이익률</span><b class="${c.pf<0?"neg":""}">${c.sell?c.rate.toFixed(2)+"%":"—"}</b></div></div>
  <div class="ds117-card"><div class="ds117-ch"><b>입력 체크</b><span class="ds117-n">${ok}/${ck.length}</span></div>
@@ -151,6 +174,7 @@ const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);t
 // 12/15: 개요 위 이익률 = 실행예산이 있으면 계약 − 실행예산 (01 칸·대표 홈 계획 마진과 같은 값) · 없으면 Deal Sheet 매입 합계가 다 채워졌을 때만
 function mg117(p,c0){let B=0;try{B=typeof budgetTotal==="function"?budgetTotal(p):0}catch(e){}const C=Number(p.amount)||0;
  if(B&&C){const r=(C-B)/C*100;return`<div class="ov117-i" title="계약 − 실행예산 · 01 칸·대표 홈 계획 마진과 같은 값"><span>계획 마진</span><b class="${r<0?"neg":""}">${r.toFixed(1)}%</b></div>`}
+ if(c0.est&&c0.sell)return`<div class="ov117-i" title="실행예산 시뮬레이션 기준 (매입 = 기자재 + 외주비) · 업체 계약 금액을 넣으면 그 합계로 바뀜"><span>예상 이익률 (시뮬레이션)</span><b class="${c0.pf<0?"neg":""}">${c0.rate.toFixed(1)}%</b></div>`;
  const full=c0.sl.length&&c0.sl.every(x=>Number(x.amount)>0);
  return`<div class="ov117-i" title="${full?"Deal Sheet 원청 − 매입 − 기타 직접비":"실행예산 없음 · Deal Sheet 매입 금액이 다 입력되면 표시"}"><span>예상 이익률</span><b class="${full&&c0.pf<0?"neg":""}">${full&&c0.sell?c0.rate.toFixed(1)+"%":"—"}</b></div>`}
 // ---- 개요 탭 정리 (12/11): 한눈 요약 줄 → KPI → 현황 한 줄 → 경고(2건 + 접기) → Task(3건 + 접기) → 상세 정보
@@ -228,6 +252,13 @@ const st=document.createElement("style");st.id="deal117-css";st.textContent=`
 .ds117-ck.y{color:var(--text)}.ds117-ck.y i{background:var(--success,#16a34a);border-color:var(--success,#16a34a)}
 .ds117-ck em{display:block;font-style:normal;font-size:11.5px;color:var(--text-faint,var(--text-dim))}
 .ds117-xl{font-size:12.5px;color:var(--text-dim);line-height:1.6}.ds117-xb{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ds118{border:1px solid color-mix(in srgb,var(--dsA) 28%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--dsA) 5%,var(--bg-elev));padding:12px 14px;margin-bottom:12px;display:grid;gap:9px}
+.ds118.no{display:flex;align-items:center;justify-content:space-between;gap:12px;border-style:dashed;background:transparent;font-size:12.5px;color:var(--text-dim)}
+.ds118-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.ds118-h b{font-size:14px;font-weight:800}.ds118-h div>span{margin-left:10px;font-size:12px;color:var(--text-dim)}.ds118-b{display:flex;gap:6px}
+.ds118-bar{display:flex;height:14px;border-radius:5px;overflow:hidden;background:var(--bg-elev2)}.ds118-bar i{display:block;height:100%}.ds118-bar i+i{box-shadow:inset 2px 0 0 var(--bg-elev)}
+.ds118-lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--text-dim)}.ds118-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}.ds118-lg b{color:var(--text);font-variant-numeric:tabular-nums}
+.ds118-sd.on{border-color:color-mix(in srgb,var(--dsA) 35%,var(--border));background:color-mix(in srgb,var(--dsA) 5%,var(--bg-elev))}.ds118-sd .ds117-xl b{color:var(--text)}
+.ds118-tg{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;color:var(--dsA);background:color-mix(in srgb,var(--dsA) 12%,transparent);vertical-align:middle}
 .ov117{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 230px;gap:0;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);margin:0 0 12px;overflow:hidden}
 .ov117-i{padding:12px 16px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:4px;min-width:0}.ov117-i span{font-size:11.5px;color:var(--text-dim);font-weight:600}.ov117-i b{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.ov117-i b.neg{color:var(--danger)}
 .ov117-ds{all:unset;box-sizing:border-box;cursor:pointer;padding:10px 16px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 10px;background:color-mix(in srgb,var(--accent,#2563eb) 7%,transparent);transition:background .12s}.ov117-ds:hover{background:color-mix(in srgb,var(--accent,#2563eb) 13%,transparent)}

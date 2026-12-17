@@ -171,7 +171,8 @@ ${a.body&&(a.st==="요청"||a.st==="승인"||a.st==="반려")?`<h2>요청 내용
 <tr class="sum"><td>원청 (매출)</td><td>${esc(p.client||"")}</td><td>EPC 도급</td><td${H("amount","r")}>${N(c.sell)}</td><td class="r">100%</td><td>${esc(p.cst64||(p.contractDate?"계약완료":"계약 전"))}</td></tr>
 ${show.map(s=>`<tr><td>${esc(s.xcat66||s.field||"")}</td><td>${esc(subName(s))}</td><td>${esc(s.scope||"")}</td><td${H("s:"+subName(s),"r")}>${N(s.amount)}</td><td class="r">${c.sell?(s.amount/c.sell*100).toFixed(1)+"%":""}</td><td>${esc(s.cst||(s.cdate?"계약완료":"계약 전"))}</td></tr>`).join("")}
 ${more.length?`<tr><td colspan="3" class="mut">외 ${more.length}건</td><td class="r">${N(more.reduce((t,s)=>t+(Number(s.amount)||0),0))}</td><td></td><td></td></tr>`:""}
-<tr class="sum"><td colspan="3">매입 합계</td><td${H("buy","r")}>${N(c.buy)}</td><td class="r">${c.sell?(c.buy/c.sell*100).toFixed(1)+"%":""}</td><td></td></tr>
+${c.est?["기자재","외주비"].filter(k=>Number((c.sim.cats||{})[k])>0).map(k=>`<tr><td>${k}</td><td class="mut">업체 계약 전</td><td class="mut">실행예산 시뮬레이션 (${esc(c.sim.name||"")}${c.sim.rev?" "+esc(c.sim.rev):""})</td><td class="r">${N(c.sim.cats[k])}</td><td class="r">${c.sell?(c.sim.cats[k]/c.sell*100).toFixed(1)+"%":""}</td><td>견적</td></tr>`).join(""):""}
+<tr class="sum"><td colspan="3">매입 합계${c.est?' <span class="mut" style="font-weight:400">(실행예산 시뮬레이션 기준)</span>':""}</td><td${H("buy","r")}>${N(c.buy)}</td><td class="r">${c.sell?(c.buy/c.sell*100).toFixed(1)+"%":""}</td><td></td></tr>
 <tr><td colspan="3">기타 직접비 ${p.dcNote63?`<span class="mut">(${esc(p.dcNote63)})</span>`:""}</td><td${H("dc","r")}>${N(c.dc)}</td><td class="r">${c.sell&&c.dc?(c.dc/c.sell*100).toFixed(1)+"%":""}</td><td></td></tr>
 <tr class="pf"><td colspan="3">예상 이익 (매출 − 매입 − 기타 직접비)</td><td${H("pf","r")}>${N(c.pf)}</td><td${H("rate","r")}>${c.sell?rate.toFixed(1)+"%":""}</td><td class="${ok?"ok":"ng"}">${c.sell?(ok?`기준 ${min}% 이상`:`기준 ${min}% 미달`):""}</td></tr></table>
 

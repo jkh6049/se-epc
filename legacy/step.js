@@ -92,8 +92,10 @@ const st=document.createElement("style");st.id="step15-css";st.textContent=`
 .stp15m .lb{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px}.stp15m .lb b{font-weight:700;white-space:nowrap}.stp15m .lb span{font-size:11px;color:var(--text-faint);font-variant-numeric:tabular-nums}
 /* 12/15 건호: 팀 홈 표·영업 기회 표의 단계 막대도 현재 단계가 깜박이게 (대표 홈 단계 점과 같은 방식) */
 .sl117-st .c i{position:relative;overflow:visible}
-.sl117-st .c i::after{content:"";position:absolute;right:-1px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:inherit;box-shadow:0 0 0 2px var(--bg-elev)}
-.sl117-st .c i::before{content:"";position:absolute;right:-1px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:inherit;animation:stp15r 1.6s ease-out infinite}
+.sl117-st .c i{background:linear-gradient(90deg,color-mix(in srgb,var(--sS) 45%,transparent),var(--sS) 70%)!important}
+.sl117-st .c i::after{content:"";position:absolute;right:-3px;top:50%;width:16px;height:16px;margin-top:-8px;box-sizing:border-box;border-radius:50%;background:#fff;border:4.5px solid var(--sS);box-shadow:0 0 0 2px var(--bg-elev),0 0 10px 1px color-mix(in srgb,var(--sS) 70%,transparent);z-index:1}
+.sl117-st .c i::before{content:"";position:absolute;right:-3px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:var(--sS);animation:stp15k 1.5s ease-out infinite}
+@keyframes stp15k{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--sS) 75%,transparent),0 0 0 0 color-mix(in srgb,var(--sS) 45%,transparent);opacity:1}70%{box-shadow:0 0 0 7px color-mix(in srgb,var(--sS) 0%,transparent),0 0 0 13px color-mix(in srgb,var(--sS) 0%,transparent);opacity:1}100%{box-shadow:0 0 0 7px transparent,0 0 0 13px transparent;opacity:1}}
 @keyframes stp15r{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
 .sl117-st .c span{font-weight:800}
 .gap15{border:1px solid color-mix(in srgb,var(--warning) 40%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--warning) 6%,var(--bg-elev));padding:10px 14px;margin:0 0 12px}
