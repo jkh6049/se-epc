@@ -16,7 +16,7 @@ function info(p){const cur=Math.max(0,pipeIdx48(p.stage)),closed=typeof isClosed
 // ---- 큰 표시 (현장 개요)
 function full(p){const L=info(p),cur=L.find(x=>x.st==="c"),grp=[];L.forEach(x=>{const g=grp[grp.length-1];if(g&&g.t===x.s.team)g.n++;else grp.push({t:x.s.team,n:1})});
  const left=L.filter(x=>x.st==="f").length;
- return`<section class="stp15" aria-label="단계 진행"><div class="stp15-h"><div><span class="stp15-k">진행 단계</span><b>${cur?esc(cur.s.l):"종료"}</b>${cur?`<em>${L.length}단계 중 ${cur.i+1}번째 · 남은 단계 ${left}</em>`:`<em>전체 단계 완료</em>`}<div class="stp15-why">지금 단계 = 이 현장의 '단계' 값(오른쪽 위) · ✓ = 지난 단계이거나 그 단계 마일스톤 전부 완료 · 단계 아래 숫자 = 마일스톤 완료/전체 <button type="button" class="btn btn-sm btn-secondary" onclick="event.stopPropagation();const s=document.getElementById('dStageSel');if(s){s.scrollIntoView({block:'center'});s.focus();try{s.showPicker()}catch(e){}}">단계 변경</button></div></div>
+ return`<section class="stp15" aria-label="단계 진행"><div class="stp15-h"><div><span class="stp15-k">진행 단계</span><b>${cur?esc(cur.s.l):"종료"}</b>${cur?`<em>${L.length}단계 중 ${cur.i+1}번째 · 남은 단계 ${left}</em>`:`<em>전체 단계 완료</em>`}<div class="stp15-why"><b class="stp15-md ${p.stageManual?"man":""}">${p.stageManual?"수동":"자동"}</b>${p.stageManual?"직접 정한 단계 유지 · 오른쪽 위 [자동]을 누르면 마일스톤 기준으로 이동":esc(stgNext(p).why)} · ✓ = 지난 단계이거나 그 단계 마일스톤 전부 완료 <button type="button" class="btn btn-sm btn-secondary" onclick="event.stopPropagation();const s=document.getElementById('dStageSel');if(s){s.scrollIntoView({block:'center'});s.focus();try{s.showPicker()}catch(e){}}">단계 변경</button></div></div>
   ${cur&&cur.next?`<div class="stp15-nx ${cur.late?"late":""}"><span>다음 일정</span><b>${esc(cur.next.name)}</b><em>${md(cur.next.planDate)} · ${esc(dLabel(cur.next.planDate))}</em></div>`:""}</div>
  <div class="stp15-g" style="grid-template-columns:repeat(${L.length},minmax(0,1fr))">${grp.map(g=>`<span style="grid-column:span ${g.n};--c:${TC[g.t]||"var(--text-dim)"}">${TL[g.t]||""}</span>`).join("")}</div>
  <ol class="stp15-l" style="grid-template-columns:repeat(${L.length},minmax(0,1fr))">${L.map(x=>`<li class="${x.st}${x.late?" late":""}" style="--c:${TC[x.s.team]||"var(--accent)"}" onclick="openDetail('${p.id}','ms')" title="${esc(x.s.l)}${x.n?` · 마일스톤 ${x.dn}/${x.n}`:""}${x.s.note?"\n"+esc(x.s.note):""}">
@@ -26,6 +26,33 @@ function mini(p){const L=info(p),cur=L.find(x=>x.st==="c");
  return`<div class="stp15m" title="${L.map(x=>(x.st==="d"?"✓ ":x.st==="c"?"▶ ":"· ")+x.s.l).join("\n")}"><div class="ln">${L.map(x=>`<i class="${x.st}" style="--c:${TC[x.s.team]||"var(--accent)"}"></i>`).join("")}</div><div class="lb"><b style="color:${cur?TC[cur.s.team]:"var(--text-dim)"}">${cur?esc(cur.s.l):"종료"}</b><span>${cur?`${cur.i+1}/${L.length}`:""}</span></div></div>`}
 window.stp15={full,mini,info};
 
+
+// ===================== 단계 자동 이동 (2026-12-17 건호) =====================
+// 기본 = 자동: 지금 단계 마일스톤이 전부 완료면 다음 단계로. 수동 = 사람이 정한 단계 그대로 (p.stageManual)
+//  · 앞으로만 이동 · 영업 단계(발굴·입찰)와 '착공'(사업지원→사업관리 인계)·'O&M'(이관) 진입은 자동으로 넘기지 않음 — 사람이 하는 결정
+//  · 단계 칸·칸반 등에서 사람이 단계를 바꾸면 그 현장은 수동으로 전환 (p.stageSeen = 마지막으로 본 단계 값과 비교)
+const RO=()=>{const a=window.ACC;return !!(a&&a.uid&&!a.admin&&!['sales','support','pm'].some(x=>(a.perm||[]).includes(x)))};
+function stgNext(p){let i=pipeIdx48(p.stage);if(i<0)return{i,why:''};const ms=milestones.filter(m=>m.projectId===p.id&&live(m));let why='';
+ for(;;){const s=PIPE48[i],n=PIPE48[i+1];if(s.future){why='영업 단계는 직접 변경';break}if(!n){why='마지막 단계';break}
+  const l=ms.filter(m=>m.stage===s.k),dn=l.filter(m=>m.status==='완료').length;
+  const later=!l.length&&PIPE48.slice(i+1).some(x=>ms.some(m=>m.stage===x.k&&m.status==='완료'));
+  if(!(l.length&&dn===l.length)&&!later){why=l.length?s.l+' 마일스톤 '+dn+'/'+l.length+' · 전부 완료하면 다음 단계':s.l+' 단계에 마일스톤 없음 · 직접 변경';break}
+  if(n.k===PIPE_HANDOVER48){why='다음 단계(착공)는 사업관리 인계라 직접 변경';break}if(n.k==='om'){why='다음 단계(O&M)는 이관이라 직접 변경';break}i++}
+ return{i,why}}
+let BUSY=false;
+function stgAuto(){if(BUSY||RO()||typeof projects==='undefined')return;BUSY=true;const mv=[];let ch=false;try{projects.forEach(p=>{if(pipeIdx48(p.stage)<0||(typeof isClosed==='function'&&isClosed(p)))return;
+  if(p.stageManual){if(p.stageSeen!==p.stage){p.stageSeen=p.stage;ch=true}return}
+  if(p.stageSeen!=null&&p.stageSeen!==p.stage){p.stageManual=1;p.stageSeen=p.stage;ch=true;return}
+  const r=stgNext(p),k=PIPE48[r.i].k;if(k!==p.stage){mv.push(p.name+': '+PIPE48[pipeIdx48(p.stage)].l+' → '+PIPE48[r.i].l);p.stage=k;p.updatedAt=new Date().toISOString();ch=true}
+  if(p.stageSeen!==p.stage){p.stageSeen=p.stage;ch=true}});
+  if(ch)try{save()}catch(e){}if(mv.length&&typeof toast==='function')toast('단계 자동 이동 '+mv.length+'건 · '+mv[0]+(mv.length>1?' 외':''))}catch(e){console.error('[stgAuto]',e)}finally{BUSY=false}}
+window.stg15={next:stgNext,auto:stgAuto};
+window.stgMode15=function(pid,m){const p=proj(pid);if(!p||RO())return;if(m==='manual')p.stageManual=1;else delete p.stageManual;p.stageSeen=p.stage;p.updatedAt=new Date().toISOString();try{save()}catch(e){}try{renderAll()}catch(e){}try{renderDetail()}catch(e){}if(typeof toast==='function')toast(m==='manual'?'단계 수동 · 직접 정한 단계 유지':'단계 자동 · 마일스톤 전부 완료 시 다음 단계')};
+// 현장 상세 머리: 단계 칸을 눈에 띄게 + 자동/수동 전환
+function stgHead(){const s=document.getElementById('dStageSel');if(!s)return;const p=typeof detailId!=='undefined'&&detailId&&proj(detailId);if(!p)return;const lab=s.previousElementSibling;if(lab&&lab.classList.contains('hint')&&lab.textContent!=='현재 단계'){lab.textContent='현재 단계';lab.classList.add('stg15-l')}
+ if(s.value!==p.stage&&[...s.options].some(o=>o.value===p.stage))s.value=p.stage;
+ let g=document.getElementById('stgMode15');if(!g){s.insertAdjacentHTML('afterend','<span class="stg15-m" id="stgMode15"></span>');g=document.getElementById('stgMode15')}{const at=lab&&lab.classList.contains('hint')?lab:s;if(g.nextElementSibling!==at)at.before(g)}
+ const man=!!p.stageManual,key=p.id+'|'+man+'|'+s.disabled;if(g.dataset.k!==key){g.dataset.k=key;g.innerHTML=['auto','manual'].map(k=>'<button type="button" class="'+((k==='manual')===man?'on':'')+'" '+(s.disabled?'disabled ':'')+'title="'+(k==='auto'?'지금 단계 마일스톤을 전부 완료하면 다음 단계로 자동 이동':'직접 정한 단계를 그대로 유지')+'" onclick="stgMode15(\''+p.id+'\',\''+k+'\')">'+(k==='auto'?'자동':'수동')+'</button>').join('')}}
 // ---- 미작성 항목
 function gaps(p){const G=[],add=(t,tab,why)=>G.push({t,tab,why});try{
  const idx=pipeIdx48(p.stage),C=Number(p.amount)||0,sl=subsOf(p.id),rin=payments.filter(y=>y.projectId===p.id&&y.dir==="수금");
@@ -47,7 +74,8 @@ function gapHtml(p){const G=gaps(p);if(!G.length)return"";const op=!!OPEN[p.id],
 window.gap15T=function(pid){OPEN[pid]=!OPEN[pid];renderDetail()};
 
 // ---- 현장 개요에 넣기
-const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);
+["renderAll","renderHome"].forEach(k=>{const f=window[k];if(typeof f==="function")window[k]=function(){stgAuto();return f.apply(this,arguments)}});
+const _r=renderDetail;renderDetail=function(){stgAuto();const r=_r.apply(this,arguments);try{stgHead()}catch(e){console.error("[stgHead]",e)}
  try{const p=projects.find(x=>x.id===detailId),c=$("dContent");if(p&&c&&detailTab==="overview"&&!c.querySelector(".stp15")){
   const at=c.querySelector(".ov117")||c.firstElementChild;const h=full(p)+gapHtml(p);if(at)at.insertAdjacentHTML("beforebegin",h);else c.insertAdjacentHTML("afterbegin",h)}}catch(e){console.error("[step15]",e)}return r};
 
@@ -63,6 +91,10 @@ const st=document.createElement("style");st.id="step15-css";st.textContent=`
 .stp15{border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);padding:14px 18px 14px;margin:0 0 12px}
 .stp15-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:12px}
 .stp15-k{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--text-faint)}.stp15-h b{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-right:8px}.stp15-h em{font-style:normal;font-size:12.5px;color:var(--text-dim)}
+.stp15-h .stp15-md{font-size:11px;margin-right:0;font-weight:800;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}.stp15-md.man{background:color-mix(in srgb,#d97706 20%,transparent);color:#d97706}
+.stg15-l{font-weight:800;color:var(--accent)!important;font-size:12.5px;margin-left:6px}
+#dStageSel{font-size:14.5px;font-weight:800;color:var(--text);padding:7px 30px 7px 12px;border-radius:9px;border:2px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent);background:var(--bg-elev) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237a8699' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center}
+.stg15-m{display:inline-flex;border:1px solid var(--border-strong);border-radius:9px;overflow:hidden}.stg15-m button{border:0;background:transparent;color:var(--text-dim);font:inherit;font-size:12.5px;font-weight:700;padding:7px 11px;cursor:pointer}.stg15-m button.on{background:var(--accent);color:#fff}.stg15-m button:disabled{cursor:not-allowed;opacity:.6}
 .stp15-why{margin-top:6px;font-size:12px;color:var(--text-dim);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stp15-nx{text-align:right;display:flex;flex-direction:column;gap:1px}.stp15-nx span{font-size:11px;color:var(--text-faint);font-weight:600}.stp15-nx b{font-size:14px;margin:0}.stp15-nx.late em{color:var(--danger)}
 .stp15-g{display:grid;gap:0;margin-bottom:8px}.stp15-g span{font-size:11px;font-weight:700;color:var(--c);border-bottom:2px solid color-mix(in srgb,var(--c) 45%,transparent);padding:0 0 4px 2px;margin-right:6px}
