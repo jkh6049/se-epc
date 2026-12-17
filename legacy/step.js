@@ -39,15 +39,20 @@ function stgNext(p){let i=pipeIdx48(p.stage);if(i<0)return{i,why:''};const ms=mi
   if(!(l.length&&dn===l.length)&&!later){why=l.length?s.l+' 마일스톤 '+dn+'/'+l.length+' · 전부 완료하면 다음 단계':s.l+' 단계에 마일스톤 없음 · 직접 변경';break}
   if(n.k===PIPE_HANDOVER48){why='다음 단계(착공)는 사업관리 인계라 직접 변경';break}if(n.k==='om'){why='다음 단계(O&M)는 이관이라 직접 변경';break}i++}
  return{i,why}}
-let BUSY=false;
-function stgAuto(){if(BUSY||RO()||typeof projects==='undefined')return;BUSY=true;const mv=[];let ch=false;try{projects.forEach(p=>{if(pipeIdx48(p.stage)<0||(typeof isClosed==='function'&&isClosed(p)))return;
+let BUSY=false,DEFER=0;
+// 서버 데이터를 받기 전(브라우저에 남은 예전·예시 데이터)에는 건드리지 않음 · 서버 데이터 반영 중(SYNC.muted)에는 끝난 뒤로 미룸
+function stgAuto(){if(BUSY||RO()||typeof projects==='undefined')return false;
+ if(location.host&&typeof SYNC!=='undefined'){if(!window.LIVE_OK)return false;if(SYNC.muted){if(!DEFER){DEFER=1;setTimeout(()=>{DEFER=0;if(stgAuto()){try{renderAll()}catch(e){}try{if(document.getElementById('detailBackdrop').classList.contains('open'))renderDetail()}catch(e){}}},0)}return false}}
+ BUSY=true;const mv=[];let ch=false;try{projects.forEach(p=>{if(pipeIdx48(p.stage)<0||(typeof isClosed==='function'&&isClosed(p)))return;
   if(p.stageManual){if(p.stageSeen!==p.stage){p.stageSeen=p.stage;ch=true}return}
-  if(p.stageSeen!=null&&p.stageSeen!==p.stage){p.stageManual=1;p.stageSeen=p.stage;ch=true;return}
+  if(p.stageSeen!=null&&p.stageSeen!==p.stage){p.stageManual=1;if(!p.stageAuto0)p.stageAuto0=p.stageSeen;p.stageSeen=p.stage;ch=true;return}
   const r=stgNext(p),k=PIPE48[r.i].k;if(k!==p.stage){mv.push(p.name+': '+PIPE48[pipeIdx48(p.stage)].l+' → '+PIPE48[r.i].l);p.stage=k;p.updatedAt=new Date().toISOString();ch=true}
   if(p.stageSeen!==p.stage){p.stageSeen=p.stage;ch=true}});
-  if(ch)try{save()}catch(e){}if(mv.length&&typeof toast==='function')toast('단계 자동 이동 '+mv.length+'건 · '+mv[0]+(mv.length>1?' 외':''))}catch(e){console.error('[stgAuto]',e)}finally{BUSY=false}}
+  if(ch)try{save()}catch(e){}if(mv.length&&typeof toast==='function')toast('단계 자동 이동 '+mv.length+'건 · '+mv[0]+(mv.length>1?' 외':''));return ch}catch(e){console.error('[stgAuto]',e);return false}finally{BUSY=false}}
+// 마일스톤 기준으로 이미 도달한 단계(수동 전 자동 위치 포함)까지 옮길 때는 필수 서류·실행예산 경고를 띄우지 않음 — 그 너머로 넘길 때만 경고
+if(typeof stageGate==='function'){const _g=stageGate;stageGate=function(p,target){try{const t=pipeIdx48(target);if(p&&t>=0&&pipeIdx48(p.stage)>=0){const r=Math.max(stgNext(p).i,pipeIdx48(p.stageAuto0));if(t<=r)return true}}catch(e){}return _g.apply(this,arguments)}}
 window.stg15={next:stgNext,auto:stgAuto};
-window.stgMode15=function(pid,m){const p=proj(pid);if(!p||RO())return;if(m==='manual')p.stageManual=1;else delete p.stageManual;p.stageSeen=p.stage;p.updatedAt=new Date().toISOString();try{save()}catch(e){}try{renderAll()}catch(e){}try{renderDetail()}catch(e){}if(typeof toast==='function')toast(m==='manual'?'단계 수동 · 직접 정한 단계 유지':'단계 자동 · 마일스톤 전부 완료 시 다음 단계')};
+window.stgMode15=function(pid,m){const p=proj(pid);if(!p||RO())return;if(m==='manual'){if(!p.stageManual)p.stageAuto0=p.stage;p.stageManual=1}else{delete p.stageManual;const a0=pipeIdx48(p.stageAuto0),c=pipeIdx48(p.stage),h=pipeIdx48(PIPE_HANDOVER48);/* 수동 전 자동 위치로 돌아가 거기서부터 다시 계산 · 인계(착공)·O&M 이관 경계는 넘어 되돌리지 않음 */if(a0>=0&&c>=0&&p.stage!=='om'&&!(a0<h&&c>=h))p.stage=p.stageAuto0;delete p.stageAuto0}p.stageSeen=p.stage;p.updatedAt=new Date().toISOString();try{save()}catch(e){}try{renderAll()}catch(e){}try{renderDetail()}catch(e){}if(typeof toast==='function')toast(m==='manual'?'단계 수동 · 직접 정한 단계 유지':'단계 자동 · 마일스톤 전부 완료 시 다음 단계')};
 // 현장 상세 머리: 단계 칸을 눈에 띄게 + 자동/수동 전환
 function stgHead(){const s=document.getElementById('dStageSel');if(!s)return;const p=typeof detailId!=='undefined'&&detailId&&proj(detailId);if(!p)return;const lab=s.previousElementSibling;if(lab&&lab.classList.contains('hint')&&lab.textContent!=='현재 단계'){lab.textContent='현재 단계';lab.classList.add('stg15-l')}
  if(s.value!==p.stage&&[...s.options].some(o=>o.value===p.stage))s.value=p.stage;

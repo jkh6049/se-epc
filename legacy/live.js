@@ -80,7 +80,8 @@
   // 01:43 배포한 live.js 문법 오류로 동기화가 멈춘 동안 고친 내용은 이 브라우저에만 저장됨.
   // 첫 서버 데이터로 덮어쓰기 전에, 그 사이 고친 레코드(_at 이 장애 시작 이후이고 서버 것보다 최신)를 서버로 다시 보냄.
   // 실적관리(ERP) 레코드는 수정 시각이 없어 자동 복구하지 않고, 서버와 다르면 이 브라우저에 사본만 보관 (epc-outage-erp-2611).
-  var OUT_KEY = "epc-outage-2611-done", OUT_FROM = "2026-11-16T16:30:00.000Z";
+  // OUT_TO: 장애 기간 밖(그 뒤)에 찍힌 수정은 복구 대상이 아님 — 새 브라우저의 예시 데이터가 접속 직전 저장으로 시각이 찍혀 서버로 올라가던 문제 (2026-12-17)
+  var OUT_KEY = "epc-outage-2611-done", OUT_FROM = "2026-11-16T16:30:00.000Z", OUT_TO = "2026-11-18T15:00:00.000Z";
   function grabOutage() {
     try { if (localStorage.getItem(OUT_KEY)) return null; } catch (e) { return null; }
     var C = SYNC.cols(), recs = [], erp = [];
@@ -90,7 +91,7 @@
       a.forEach(function (o) {
         if (!o || o.id == null) return;
         if (c === "erp") erp.push(o);
-        else if (o._at && o._at >= OUT_FROM) recs.push({ c: c, d: JSON.parse(JSON.stringify(o)) });
+        else if (o._at && o._at >= OUT_FROM && o._at < OUT_TO) recs.push({ c: c, d: JSON.parse(JSON.stringify(o)) });
       });
     });
     return { recs: recs, erp: JSON.stringify(erp) };
