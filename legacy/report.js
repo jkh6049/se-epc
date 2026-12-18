@@ -16,7 +16,10 @@ const ACCT=()=>window.ACC&&ACC.uid?ACC:null;
 const people=()=>(window.accPeople&&accPeople())||[];
 const pname=u=>[u.name,u.pos].filter(Boolean).join(" ");
 const users=()=>people().length?people().map(u=>({name:pname(u),ap:!!u.ap,uid:u.uid})):(ADM().users||[]);
-const approvers=()=>users().filter(u=>u.ap);
+// 12/18 건호: 승인자 나열은 직급 높은 순 (대표가 맨 앞) — 결재 라인·안내 문구 전부 이 순서
+const RANK=["회장","대표","사장","부사장","전무","상무","이사","본부장","부장","차장","과장","대리","주임","사원"];
+const rankOf=n=>{const s=String(n||"");let r=RANK.length;RANK.forEach((k,i)=>{if(i<r&&new RegExp("(^|\\s)"+k+"(이사)?$").test(s))r=i});return r};
+const approvers=()=>users().filter(u=>u.ap).map((u,i)=>({u,i,r:rankOf(u.name)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.u);
 const me=()=>meName()||"";
 const myUid=()=>ACCT()?ACC.uid:"";
 const canAp=()=>{if(ACCT())return!!ACC.ap;const a=approvers();if(!a.length)return true;const m=me();return!!m&&a.some(u=>m===u.name||m.startsWith(u.name+" ")||m.startsWith(u.name))};
