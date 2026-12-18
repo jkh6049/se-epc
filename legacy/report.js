@@ -119,7 +119,7 @@ window.ap117Card=()=>"";
 // ---- 개요서
 function docHtml(p){const c=ds117Pl(p),X=p.xl66||{},T=X.terms||{},O=X.ov||{},a=p.ap117||{},min=MIN();let ck=[];try{ck=ds117Checks(p)}catch(e){}
  const sl=c.sl.slice().sort((x,y)=>(Number(y.amount)||0)-(Number(x.amount)||0)),show=sl,more=[];
- const rin=rounds64(p.id,"수금"),rshow=rin;const paid=rin.filter(y=>y.status==="완료"||y.paidDate).reduce((t,y)=>t+(Number(y.amount)||0),0);
+ const rin=rounds64(p.id,"수금"),rshow=rin;const SUP=y=>{try{return Math.round(sup64(p,y))}catch(e){return Number(y.amount)||0}};const paid=rin.filter(y=>y.status==="완료"||y.paidDate).reduce((t,y)=>t+SUP(y),0);
  const rk=p.risk63||[],open=rk.filter(r=>r.st!=="해소");let nm=null;try{nm=nextMs(p)}catch(e){}
  const ty=String(typeLabel(p.type)||"");const kind=p.sales117?p.sales117.kind:(p.source||"");
  const outT=T.out||sl.map(s=>{const t=termsTxt64(rounds64(p.id,"지급",s.id));return t?subName(s)+" "+t:""}).filter(Boolean).join(" / ");
@@ -179,8 +179,8 @@ ${c.est?["기자재","외주비"].filter(k=>Number((c.sim.cats||{})[k])>0).map(k
 <tr><td colspan="3">기타 직접비 ${p.dcNote63?`<span class="mut">(${esc(p.dcNote63)})</span>`:""}</td><td${H("dc","r")}>${N(c.dc)}</td><td class="r">${c.sell&&c.dc?(c.dc/c.sell*100).toFixed(1)+"%":""}</td><td></td></tr>
 <tr class="pf"><td colspan="3">예상 이익 (매출 − 매입 − 기타 직접비)</td><td${H("pf","r")}>${N(c.pf)}</td><td${H("rate","r")}>${c.sell?rate.toFixed(1)+"%":""}</td><td class="${ok?"ok":"ng"}">${c.sell?(ok?`기준 ${min}% 이상`:`기준 ${min}% 미달`):""}</td></tr></table>
 
-<div class="g2"><div><h2>3. 수금 조건 (원청)</h2><table class="t"><colgroup><col style="width:34%"><col style="width:24%"><col style="width:22%"><col style="width:20%"></colgroup><tr><th>회차 · 조건</th><th class="r">금액</th><th>예정일</th><th>상태</th></tr>
-${rshow.length?rshow.map(y=>`<tr><td>${esc(y.label||y.cond||"")}</td><td class="r">${N(y.amount)}</td><td>${D(y.planDate)}</td><td>${esc(y.status||"")}${y.paidDate?` ${D(y.paidDate).slice(5)}`:""}</td></tr>`).join(""):`<tr><td colspan="4">${esc(T.in||"회차 미입력")}</td></tr>`}
+<div class="g2"><div><h2>3. 수금 조건 (원청) <span class="mut" style="font-weight:400">(VAT 별도)</span></h2><table class="t"><colgroup><col style="width:34%"><col style="width:24%"><col style="width:22%"><col style="width:20%"></colgroup><tr><th>회차 · 조건</th><th class="r">금액</th><th>예정일</th><th>상태</th></tr>
+${rshow.length?rshow.map(y=>`<tr><td>${esc(y.label||y.cond||"")}</td><td class="r">${N(SUP(y))}</td><td>${D(y.planDate)}</td><td>${esc(y.status||"")}${y.paidDate?` ${D(y.paidDate).slice(5)}`:""}</td></tr>`).join(""):`<tr><td colspan="4">${esc(T.in||"회차 미입력")}</td></tr>`}
 
 <tr class="sum"><td>수금 완료 / 계약</td><td class="r">${N(paid)}</td><td colspan="2">${c.sell?(paid/c.sell*100).toFixed(1)+"%":""}</td></tr></table></div>
 <div><h2>4. 지급 조건 · 자금</h2><table class="t"><tr><th style="width:28%">지급 조건</th><td>${esc(outT||"미입력")}</td></tr><tr><th>자금 부담</th><td>${esc(T.burden||"—")}</td></tr><tr><th>자금 조달</th><td>${esc(O.fund||"—")}</td></tr></table>
