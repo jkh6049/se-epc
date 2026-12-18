@@ -126,7 +126,7 @@ function cmpView(s,C){if(!s.base)return`<div class="bs-empty">비교 기준이 �
  const mx=Math.max(1,...diffs.map(x=>Math.abs(x.d)),Math.abs(C.pr-B.pr));
  return`<div class="bs-two"><div class="bs-tw"><table class="bs-t cmp"><thead><tr><th rowspan="2">구분</th><th colspan="3">${esc(s.base.label||"기준안")}</th><th colspan="3">${esc(s.rev||"변경안")}</th><th rowspan="2">증감</th></tr><tr><th>금액</th><th>비율</th><th>kWp당</th><th>금액</th><th>비율</th><th>kWp당</th></tr></thead><tbody>${body}</tbody></table></div>
  <div class="bs-card"><div class="bs-ch"><h4>이윤 증감 원인</h4><span>원가 증가 = 이윤 감소</span></div>${diffs.length?diffs.map(x=>`<div class="bs-dr"><span>${esc(x.k.replace("|"," · "))}</span><div class="bs-db"><i class="${x.d>0?"up":"dn"}" style="width:${Math.abs(x.d)/mx*50}%;${x.d>0?"right:50%":"left:50%"}"></i></div><b class="${x.d>0?"up":"dn"}">${x.d>0?"+":""}${M(x.d)}</b></div>`).join("")+`<div class="bs-dr tot"><span>이윤 변화</span><div class="bs-db"><i class="${C.pr-B.pr<0?"up":"dn"}" style="width:${Math.abs(C.pr-B.pr)/mx*50}%;${C.pr-B.pr<0?"right:50%":"left:50%"}"></i></div><b>${C.pr-B.pr>=0?"+":""}${M(C.pr-B.pr)}</b></div>`:'<div class="bs-empty s">기준안과 같습니다.</div>'}
- <div class="bs-note">단위 백만원 · 기준안 고정: ${esc(s.base.at?s.base.at.slice(0,10):"")} <button class="btn btn-sm" onclick="bs116Base()">지금 편성으로 기준안 다시 고정</button></div></div></div>`}
+ <div class="bs-note">단위 백만원 · 기준안 고정: ${esc(s.base.at?kstIso(s.base.at).slice(0,10):"")} <button class="btn btn-sm" onclick="bs116Base()">지금 편성으로 기준안 다시 고정</button></div></div></div>`}
 function distView(s,C){const D=DIST||(DIST={rate:s.base?+(calc(Object.assign({},s,{amt:s.base.amt,cap:s.base.cap}),s.base.lines).rate*100).toFixed(2):5,how:"ratio",sel:Object.fromEntries(s.lines.filter(l=>l.cat==="외주비").map(l=>[l.id,1]))});
  const tPr=C.amt*D.rate/100,allow=C.amt-tPr,gap=allow-C.dir,sel=s.lines.filter(l=>D.sel[l.id]),base=sel.reduce((a,l)=>a+amtOf(s,l),0);
  const share=l=>D.how==="even"?(sel.length?1/sel.length:0):(base?amtOf(s,l)/base:0);
@@ -181,7 +181,7 @@ function render(){const el=$("tab-bsim");if(!el)return;const S=store();if(CUR&&!
  el.innerHTML=`<div class="bs">${head}
  <div class="bs-meta"><label>사업명<input class="bs-in" style="width:320px" value="${esc(s.name)}" onchange="bs116S('name',this.value)"></label><label>용량 (kWp)<input class="bs-in r" style="width:110px" value="${n(s.cap).toLocaleString("ko-KR",{maximumFractionDigits:2})}" onfocus="this.value=this.value.replace(/,/g,'')" onchange="bs116S('cap',this.value)"></label>
  <label>계약금액 (원, VAT 별도)<input class="bs-in r" style="width:160px" value="${W(n(s.amt))}" onfocus="this.value=this.value.replace(/,/g,'')" onchange="bs116S('amt',this.value)"></label><label>문서차수<input class="bs-in" style="width:110px" value="${esc(s.rev||"")}" onchange="bs116S('rev',this.value)"></label>
- <span class="bs-up">저장 ${esc((s.updated||s.created||"").slice(0,16).replace("T"," "))}${s.by?" · "+esc(s.by):""}</span></div>
+ <span class="bs-up">저장 ${esc(kstIso(s.updated||s.created).slice(0,16).replace("T"," "))}${s.by?" · "+esc(s.by):""}</span></div>
  ${linkBar(s)}
  ${kpis(s,C)}
  <div class="bs-tabs">${[["plan","편성"],["cmp","기준 대비 비교"],["dist","분배 도구"],["sens","민감도"],["cash","자금수지"]].map(([k,t])=>`<button class="${VIEW===k?"on":""}" onclick="bs116V('${k}')">${t}</button>`).join("")}</div>

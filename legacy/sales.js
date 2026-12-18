@@ -58,7 +58,7 @@ window.sl117Edit=function(id){const o=id?opps.find(x=>x.id===id):{kind:"입찰",
  ${f("client","고객 (발주처·사업주)","",{ph:"회사명"})}${f("contact","고객 담당 / 연락처","")}${f("amount","예상 계약금액 (원, VAT 별도)","",{ph:"예: 12억 또는 1200000000"})}${f("prob","수주 가능성 (%)","sel",{o:[10,20,30,50,70,90]})}
  ${f("capacity","용량 (kWp)","")}${f("type","유형","sel",{o:L("types").map(x=>x.label)})}${f("address","사업지","",{w:1})}
  ${f("due","다음 마감 (입찰일·제안 기한 등)","date")}${f("end","준공 희망일","date")}${f("next","다음 할 일","",{w:1,ph:"예: 현장 실사 일정 조율"})}${f("owner","영업 담당","")}${f("src","발굴 경로","",{ph:"예: 나라장터 · 소개 · 기존 고객"})}${f("note","메모","ta",{w:1})}</div>
- ${id&&(o.hist||[]).length?`<details class="sl117-h"><summary>기록 ${o.hist.length}건</summary>${o.hist.map(h=>`<div><em>${esc(h.at.slice(0,10))} · ${esc(h.who)}</em> ${esc(h.t)}</div>`).join("")}</details>`:""}
+ ${id&&(o.hist||[]).length?`<details class="sl117-h"><summary>기록 ${o.hist.length}건</summary>${o.hist.map(h=>`<div><em>${esc(kstIso(h.at).slice(0,10))} · ${esc(h.who)}</em> ${esc(h.t)}</div>`).join("")}</details>`:""}
  <div class="sl117-mf">${id?`<button class="btn btn-secondary btn-sm" onclick="sl117Del('${o.id}')">삭제</button>`:"<span></span>"}<span><button class="btn btn-secondary" onclick="this.closest('.sl117-m').remove()">취소</button> <button class="btn" id="sl117-ok">저장</button></span></div></div>`;
  document.body.appendChild(d);
  // 유형: 코드 ↔ 이름
@@ -113,7 +113,7 @@ function homeAdd(){try{const b=document.getElementById("h57"),t=$("tab-home"),tm
  b.querySelectorAll(":scope>#sl117,:scope>#ex117,:scope>#ex117a").forEach(x=>x.remove());
  if(tm==="sales"){t.classList.add("mgr59");b.insertAdjacentHTML("beforeend",salesHtml())}
  if(tm==="exec"){const wait=projects.filter(p=>p.ap117&&p.ap117.st==="요청");
-  const ap=wait.length?`<div id="ex117a" class="bd115"><div class="in sl117"><div class="sl117-sec ap"><div class="sl117-sh"><b>승인 요청 ${wait.length}건</b><span class="hint">개요서를 눌러 확인</span><button class="btn btn-sm" onclick="switchTab('ap117')">승인 화면으로</button></div><div class="sl117-ap">${wait.map(p=>`<button onclick="ov117Open('${p.id}')"><b>${esc(p.name)}</b><span>${esc(p.client||"")} · ${E(p.amount)}</span><em>요청 ${esc(p.ap117.reqBy||"")} · ${esc(String(p.ap117.reqAt||"").slice(0,10))}</em></button>`).join("")}</div></div></div></div>`:"";
+  const ap=wait.length?`<div id="ex117a" class="bd115"><div class="in sl117"><div class="sl117-sec ap"><div class="sl117-sh"><b>승인 요청 ${wait.length}건</b><span class="hint">개요서를 눌러 확인</span><button class="btn btn-sm" onclick="switchTab('ap117')">승인 화면으로</button></div><div class="sl117-ap">${wait.map(p=>`<button onclick="ov117Open('${p.id}')"><b>${esc(p.name)}</b><span>${esc(p.client||"")} · ${E(p.amount)}</span><em>요청 ${esc(p.ap117.reqBy||"")} · ${esc(kstIso(p.ap117.reqAt).slice(0,10))}</em></button>`).join("")}</div></div></div></div>`:"";
   const h=`<div id="ex117" class="bd115"><div class="in sl117"><div class="sl117-sec"><div class="sl117-sh"><b>사업 흐름</b><span class="hint">영업 기회 ${live().length}건 · 가중 ${E(live().reduce((t,o)=>t+weighted(o),0))} · 칸을 누르면 목록</span></div>${flowBar()}</div></div></div>`;
   // 12/11 건호: 원래 홈의 '사업 흐름'(현장 단계만)과 겹침 → 그 자리에 이 흐름(영업 기회·승인 대기 포함) 하나만
   const old=[...b.children].find(c=>c.id!=="ex117"&&c.querySelector(".fl61-l"));

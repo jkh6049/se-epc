@@ -272,7 +272,7 @@ function figW(id,svg,live){return`<figure class="gp-fig${live?" lv":""}" id="gsf
 function paper(s,C){let fn=0,tn=0,sn=0;const F=()=>++fn,T=()=>++tn,S=()=>++sn;const nm=stnOf(s.stn)[1],tnm=(TYPES.find(t=>t[0]===s.type)||TYPES[0])[1],rv=(REVS.find(r=>r[0]===s.rev)||[])[1],sd=sidoOf(s);
  const wx=C.I.src==="kma"&&!C.I.fb?`기상청 ASOS ${nm} 관측소 ${C.I.y0}~${C.I.y1} (${C.I.nY}개년)${C.I.drop&&C.I.drop.length?` · 이상값 ${C.I.drop.join("·")} 제외`:""}`:C.I.src==="manual"?`직접 입력 (일 ${F2(n(s.manH))} kWh/m²)`:C.I.src==="fleet"?`동서발전 ${sd} 실적 발전시간 ${C.I.y0}~${C.I.y1}`:`동서발전 ${sd} 일사 실측 ${C.I.y0}~${C.I.y1}`;
  const src=C.I.src==="kma"&&!C.I.fb?`기상청 ASOS ${nm} 관측소 일사량 (${C.I.y0}~${C.I.y1}), SE EPC 분석`:C.I.src==="manual"?"직접 입력 일사량, SE EPC 분석":`${EWPSRC}, SE EPC 분석`;
- const esrc=`SE EPC 분석 · ${rv} · 세전 · 할인율 ${s.disc}%`,today=new Date().toISOString().slice(0,10).replace(/-/g,".");
+ const esrc=`SE EPC 분석 · ${rv} · 세전 · 할인율 ${s.disc}%`,today=todayStr().replace(/-/g,".");
  const kp=(l,v,u,sub)=>`<div class="gp-k"><span>${l}</span><b>${v}<small>${u}</small></b><em>${sub}</em></div>`;
  const hasY=C.I.yr.length>=3,hasF=C.I.src!=="fleet"&&!!EWP[sd];
  return`<div class="gp" id="gs116paper">
@@ -327,7 +327,7 @@ function render(){const el=$("tab-gsim");if(!el)return;const S=store();if(CUR&&!
  const k=(l,v,u,sub,cls,tt)=>`<div class="gs-k ${cls||""}" ${tt?`data-tt="${esc(tt)}"`:""}><span>${l}</span><b>${v}<small>${u}</small></b><em>${sub}</em></div>`;
  const _sd=el.querySelector(".gs-side"),_st=_sd?_sd.scrollTop:0;
  el.innerHTML=`<div class="gs">${head}<div class="gs-lay"><aside class="gs-side"><div class="gs-side-h"><b>입력</b><span>여기서 바꾸면 왼쪽 결과에 바로 반영</span></div>
- <div class="gs-meta"><label>사업명<input class="gs-in" style="width:340px" value="${esc(s.name)}" onchange="gs116S('name',this.value)"></label><label>발주처·수요처<input class="gs-in" style="width:220px" value="${esc(s.client||"")}" onchange="gs116S('client',this.value)"></label><span class="gs-up">${s.pid?"현장 연결 · ":""}저장 ${esc((s.updated||s.created||"").slice(0,16).replace("T"," "))}${s.by?" · "+esc(s.by):""}</span></div>
+ <div class="gs-meta"><label>사업명<input class="gs-in" style="width:340px" value="${esc(s.name)}" onchange="gs116S('name',this.value)"></label><label>발주처·수요처<input class="gs-in" style="width:220px" value="${esc(s.client||"")}" onchange="gs116S('client',this.value)"></label><span class="gs-up">${s.pid?"현장 연결 · ":""}저장 ${esc(kstIso(s.updated||s.created).slice(0,16).replace("T"," "))}${s.by?" · "+esc(s.by):""}</span></div>
  <div class="gs-top"><div class="gs-card gs-mapc"><div class="gs-ch"><h4>입지 · 관측소</h4><span>일사 관측소 ${STN.length}곳 · ● 10년 ○ 최근 자료만</span></div>${mapSvg(s)}
   <select class="gs-in" style="width:100%" onchange="gs116Stn(this.value)">${[...STN].sort((a,b)=>a[1].localeCompare(b[1],"ko")).map(([id,nm2,,,tr])=>`<option value="${id}" ${+s.stn===id?"selected":""}>${nm2} (${id})${tr===2?" · 최근 자료만":""}</option>`).join("")}</select>
   <label class="gs-f" style="margin-top:10px"><span>지역 (동서발전 실측 비교 기준)</span><select class="gs-in" style="width:100%" onchange="gs116S('sido',this.value)">${Object.keys(EWP).map(k=>`<option ${sidoOf(s)===k?"selected":""}>${k}</option>`).join("")}</select></label></div>

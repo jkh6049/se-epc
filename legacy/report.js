@@ -7,7 +7,7 @@
 "use strict";
 const N=v=>{v=Math.round(Number(v)||0);return v.toLocaleString("ko-KR")};
 const E=v=>{v=Number(v)||0;const a=Math.abs(v);return a>=1e8?(v/1e8).toFixed(2)+"억":a>=1e4?Math.round(v/1e4).toLocaleString("ko-KR")+"만":N(v)};
-const D=s=>s?String(s).slice(0,10).replace(/-/g,"."):"";
+const D=s=>s?kstIso(s).slice(0,10).replace(/-/g,"."):"";
 const now=()=>new Date().toISOString();
 const ADM=()=>settings.adm117||{};
 const MIN=()=>Number(ADM().minRate)>0?Number(ADM().minRate):8;
@@ -74,7 +74,7 @@ window.ap117Close=()=>{const d=document.getElementById("apw117");if(d)d.remove()
 const KL={req:"승인 요청",msg:"",ok:"승인",no:"반려",cancel:"요청 취소"};
 function bubble(m){if(m.k==="cancel")return`<div class="apw-ev">${esc(m.who)} · 요청 취소 · ${D(m.at)}</div>`;
  const mine=isMine(m),cls=m.k==="ok"?"ok":m.k==="no"?"no":m.k==="req"?"req":"";
- return`<div class="apw-m ${mine?"me":""}"><div class="apw-who">${esc(m.who)}${KL[m.k]?` <span class="ap117-b ${m.k==="ok"?"y":m.k==="no"?"n":"w"}">${KL[m.k]}</span>`:""}</div><div class="apw-bb ${cls}">${esc(m.t||(m.k==="ok"?"승인합니다.":""))||'<span class="hint">(내용 없음)</span>'}</div><div class="apw-at">${D(m.at)} ${String(m.at||"").slice(11,16)}</div></div>`}
+ return`<div class="apw-m ${mine?"me":""}"><div class="apw-who">${esc(m.who)}${KL[m.k]?` <span class="ap117-b ${m.k==="ok"?"y":m.k==="no"?"n":"w"}">${KL[m.k]}</span>`:""}</div><div class="apw-bb ${cls}">${esc(m.t||(m.k==="ok"?"승인합니다.":""))||'<span class="hint">(내용 없음)</span>'}</div><div class="apw-at">${D(m.at)} ${kstIso(m.at).slice(11,16)}</div></div>`}
 function lineHtml(a){const ap=approvers(),okm=(a.msgs||[]).filter(m=>m.k==="ok"||m.k==="no").slice(-1)[0];
  const rows=[["기안",a.reqBy,"요청",a.reqAt,(a.msgs||[]).find(m=>m.k==="req")]];
  rows.push(["승인",a.by||(ap.length?ap.map(u=>u.name).join(", "):"승인 권한자"),a.st==="승인"?"승인":a.st==="반려"?"반려":a.st==="요청"?"대기":a.st||"",a.at,okm]);
@@ -123,7 +123,7 @@ function docHtml(p){const c=ds117Pl(p),X=p.xl66||{},T=X.terms||{},O=X.ov||{},a=p
  const rk=p.risk63||[],open=rk.filter(r=>r.st!=="해소");let nm=null;try{nm=nextMs(p)}catch(e){}
  const ty=String(typeLabel(p.type)||"");const kind=p.sales117?p.sales117.kind:(p.source||"");
  const outT=T.out||sl.map(s=>{const t=termsTxt64(rounds64(p.id,"지급",s.id));return t?subName(s)+" "+t:""}).filter(Boolean).join(" / ");
- const no=`SE-EPC-${(a.reqAt||now()).slice(2,10).replace(/-/g,"")}-${String(p.id).slice(-4).toUpperCase()}`;
+ const no=`SE-EPC-${kstIso(a.reqAt||now()).slice(2,10).replace(/-/g,"")}-${String(p.id).slice(-4).toUpperCase()}`;
  const xlog=(X.log||[])[0];
  const base=lastAp(p),reqOpen=a.st==="요청",RV=n=>(p.rev117||[]).find(r=>r.no===n);let bs,cmp;
  if(reqOpen){bs=a.base?RV(a.base.no):null;cmp=a.data||revData(p)}else if(a.st==="승인"&&a.rev){bs=a.base?RV(a.base.no):null;cmp=(RV(a.rev)||{}).data||revData(p)}else{bs=base;cmp=revData(p)}
@@ -197,7 +197,7 @@ ${(open.length?open:rk).map(r=>`<tr><td>${esc(r.item||"")}</td><td>${esc(r.r||r.
 <tr><th>승인 기록</th><td>${(a.log||[]).slice(0,5).map(l=>`${D(l.at)} ${esc(l.who)} ${esc(l.t)}${l.title?` [${esc(l.title)}]`:""}${l.note?` (${esc(l.note)})`:""}`).join(" · ")||"없음"}</td></tr>
 <tr><th>리비전</th><td>${(p.rev117||[]).slice(0,5).map(r=>`Rev.${r.no} ${D(r.at)} ${esc(r.reason)}`).join(" · ")||"없음"}</td></tr></table>
 
-${(a.msgs||[]).length?`<h2>결재 의견</h2><table class="t"><colgroup><col style="width:16%"><col style="width:10%"><col style="width:56%"><col style="width:18%"></colgroup><thead><tr><th>이름</th><th>구분</th><th>의견</th><th>일시</th></tr></thead>${a.msgs.filter(m=>m.k!=="req").map(m=>`<tr><td>${esc(m.who)}</td><td class="${m.k==="ok"?"ok":m.k==="no"?"ng":""}">${m.k==="ok"?"승인":m.k==="no"?"반려":m.k==="cancel"?"취소":"의견"}</td><td>${esc(m.t||"")}</td><td>${D(m.at)} ${String(m.at||"").slice(11,16)}</td></tr>`).join("")||`<tr><td colspan="4" class="mut">의견 없음</td></tr>`}</table>`:""}
+${(a.msgs||[]).length?`<h2>결재 의견</h2><table class="t"><colgroup><col style="width:16%"><col style="width:10%"><col style="width:56%"><col style="width:18%"></colgroup><thead><tr><th>이름</th><th>구분</th><th>의견</th><th>일시</th></tr></thead>${a.msgs.filter(m=>m.k!=="req").map(m=>`<tr><td>${esc(m.who)}</td><td class="${m.k==="ok"?"ok":m.k==="no"?"ng":""}">${m.k==="ok"?"승인":m.k==="no"?"반려":m.k==="cancel"?"취소":"의견"}</td><td>${esc(m.t||"")}</td><td>${D(m.at)} ${kstIso(m.at).slice(11,16)}</td></tr>`).join("")||`<tr><td colspan="4" class="mut">의견 없음</td></tr>`}</table>`:""}
 <div class="ft"><span>에스에너지 EPC사업부 관리시스템 · Deal Sheet 입력값에서 자동 생성 · 분량에 따라 여러 장 · ${ACCT()?"결재 기록 = 로그인 계정":"승인은 계정 도입 전 임시 기록"}</span><span>출력 ${D(now())} ${new Date().toTimeString().slice(0,5)}</span></div>
 </div><script>(function(){return;function fit(){var pg=document.querySelector(".pg"),ft=document.querySelector(".ft");if(!pg||!ft)return;document.documentElement.style.setProperty("--z","1");pg.style.zoom=1;
  var mm=96/25.4,h=ft.getBoundingClientRect().bottom-pg.getBoundingClientRect().top-11*mm,lim=275*mm;if(h>lim)pg.style.zoom=(lim/h).toFixed(3)}

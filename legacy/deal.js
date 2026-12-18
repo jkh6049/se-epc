@@ -124,7 +124,7 @@ const SCC={기자재:"#2f6fed",외주비:"#7c3aed",영업비:"#d97706",경비:"#
 function simCard(p,c){const S=c.sim;if(!S){let h0="";try{h0=window.bs116Hold?bs116Hold(p):""}catch(e){}return`<div class="ds118 no"><span>${h0?"실행예산 시뮬레이션 자동 반영 대상이 아닙니다 — "+esc(h0):"실행예산 시뮬레이션을 불러오면 원가·이윤·수금/지급 조건이 여기에 자동으로 들어옵니다. 없으면 새로 만들지 묻습니다."}</span><button class="btn btn-sm" onclick="ds118Load('${p.id}')">${h0?"시뮬레이터 열기":"실행예산 불러오기"}</button></div>`}
  const amt=Number(S.amount)||0,seg=["기자재","외주비","영업비","경비"].map(k=>[k,Number((S.cats||{})[k])||0]).concat([["이윤",Math.max(0,Number(S.pr)||0)]]),tot=Math.max(amt,Number(S.dir)||0)||1;
  let h="";try{h=window.bs116Hold?bs116Hold(p):""}catch(e){}
- return`<div class="ds118"><div class="ds118-h"><div><b>실행예산 시뮬레이션 반영</b><span>${esc(S.name||"")}${S.rev?" · "+esc(S.rev):""} · ${esc(String(S.at||"").slice(5,16).replace("T"," "))}${S.by?" · "+esc(S.by):""}</span></div>
+ return`<div class="ds118"><div class="ds118-h"><div><b>실행예산 시뮬레이션 반영</b><span>${esc(S.name||"")}${S.rev?" · "+esc(S.rev):""} · ${esc(kstIso(S.at).slice(5,16).replace("T"," "))}${S.by?" · "+esc(S.by):""}</span></div>
   <span class="ds118-b"><button class="btn btn-secondary btn-sm" onclick="bs116Open('${esc(S.sim)}')">시뮬레이터에서 열기</button><button class="btn btn-secondary btn-sm" title="지금 들어와 있는 값은 그대로 두고 자동 반영만 끊음" onclick="bs116Unlink('${p.id}');renderDetail()">반영 끊기</button></span></div>
   <div class="ds118-bar">${seg.filter(x=>x[1]>0).map(([k,v])=>`<i style="width:${v/tot*100}%;background:${SCC[k]}" title="${k} ${n64(v)}원"></i>`).join("")}</div>
   <div class="ds118-lg">${seg.map(([k,v])=>`<span><i style="background:${SCC[k]}"></i>${k} <b>${E(k==="이윤"?Number(S.pr)||0:v)}</b>${amt?" · "+((k==="이윤"?Number(S.pr)||0:v)/amt*100).toFixed(1)+"%":""}</span>`).join("")}</div>
