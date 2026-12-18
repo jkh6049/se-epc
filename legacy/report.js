@@ -153,7 +153,7 @@ table.t{width:100%;border-collapse:collapse;table-layout:fixed}.t th,.t td{borde
 .warn{margin-top:4px;padding:3px 6px;border:1px solid #f59e0b;background:#fffbeb;font-size:8pt}
 </style></head><body><div class="tb"><button class="p" onclick="window.print()">인쇄 / PDF 저장</button><button onclick="window.close()">닫기</button></div><div class="pg">
 <div class="hd"><div><h1>${esc(title)}</h1><div class="s">사업 개요서 · 사내 결재 첨부용 · 문서번호 ${no}${(()=>{const r=rev117Now(p);return r?` · Rev.${r.no}${r.chg?` 이후 변경 ${r.chg}건`:""}`:""})()}</div><div class="s">${esc(p.name)}</div></div>
-<table class="ap"><tr><th>작성</th><th>검토</th><th>승인</th></tr><tr><td>${esc(a.reqBy||O.sales||"")}<small>${D(a.reqAt)}</small></td><td></td><td>${stamp}${a.by?`<small>${esc(a.by)}</small>`:""}</td></tr></table></div>
+<table class="ap"><tr><th>작성</th><th>검토</th><th>승인</th></tr><tr><td>${(()=>{const live=a.st==="요청"||a.st==="승인"||a.st==="반려";return`${esc(live&&a.reqBy?a.reqBy:(me()||O.sales||""))}<small>${live?D(a.reqAt):""}</small>`})()}</td><td></td><td>${stamp}${a.by?`<small>${esc(a.by)}</small>`:""}</td></tr></table></div>
 
 ${bs?`<h2>변경 내역 <span class="mut" style="font-weight:400">직전 승인 Rev.${bs.no} (${D(bs.at)}) 대비 · ${dl.length}건 · 본문의 노란 칸이 바뀐 곳</span></h2>
 ${dl.length?`<table class="t cl"><colgroup><col style="width:24%"><col style="width:30%"><col style="width:30%"><col style="width:16%"></colgroup><thead><tr><th>항목</th><th>직전 승인 (Rev.${bs.no})</th><th>${reqOpen?"이번 요청":"현재"}</th><th class="r">증감</th></tr></thead>${dl.map(x=>`<tr><td>${esc(x.l)}</td><td class="o">${esc(x.a)}</td><td class="n">${esc(x.b)}</td><td class="r">${esc(x.d||"")}</td></tr>`).join("")}</table>`:`<div class="mut">바뀐 항목 없음</div>`}`:(a.st==="요청"?`<div class="first">최초 승인 요청 — 이전 승인 없음</div>`:"")}
