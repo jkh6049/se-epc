@@ -1499,6 +1499,10 @@ function collEvents(p){
   b.collectDate=b.events.map(e=>e.date).sort().slice(-1)[0]||""}
  orphan.forEach(c=>ev.push({date:c.date,amt:c.amt,src:"수금내역(미매칭)"}));
  bills.forEach(b=>ev.push(...b.events));
+ /* 12/18 건호: 저장값(ERP 채권·수금 = VAT 포함)은 그대로 두고 계산 결과만 VAT 별도로 환산 → 주간보고·경영보고·실적관리 숫자는 전부 VAT 별도
+  *  계산서별 누계를 나눈 뒤 차이로 배분 → 다 받은 계산서는 수금 합계 = 발행액 (1원 미수 안 생김) · ERP 원본 금액은 amtIn·collIn 에 남김 */
+ {const R=x=>Math.round((+x||0)/VAT45);bills.forEach(b=>{let raw=0,net=0;b.events.forEach(e=>{raw+=+e.amt||0;const n=R(raw);e.amtIn=e.amt;e.amt=n-net;net=n});b.amtIn=+b.amt||0;b.collIn=+b.collected||0;b.amt=R(b.amt);b.collected=R(b.collected);b.rest=R(b.rest)});
+  ev.forEach(e=>{if(e.amtIn===undefined){e.amtIn=e.amt;e.amt=R(e.amt)}});orphan.forEach(c=>{c.amtIn=c.amt;c.amt=R(c.amt)})}
  return{bills,events:ev.sort((a,b)=>a.date<b.date?-1:1),missing,orphan}}
 
 /* ---- 계산 (기준일 D) ---- */
@@ -1528,14 +1532,14 @@ function calcProject(p,D,opt){
   salesRate:contract?revCum/contract*100:0,backlog:contract-revCum,bills:CE.bills,events:CE.events,issuedCum,collCum,monthColl,issueDates,collDates:collDates.sort(),missing:CE.missing,orphan:CE.orphan,ar:issuedCum-collCum,...sales45(p,CE.bills,D,M,contract)}}
 /* v45: 주간보고 매출 = EPC사업부 주간보고 양식 정의 (2026-11-16)
  * 누적 매출액 = 기성 확정 후 발행한 세금계산서 누계 (선급금 계산서 제외 · 계약금액과 같은 VAT 별도 = 발행액 ÷ 1.1)
- * 누적 수금액·미수금 = 기성 계산서 기준 실제 입금·미입금 (VAT 포함) · 선급금은 매출 전 입금이라 따로 표시
+ * 누적 수금액·미수금 = 기성 계산서 기준 실제 입금·미입금 (12/18부터 화면은 VAT 별도 — collEvents 에서 환산) · 선급금은 매출 전 입금이라 따로 표시
  * 계산서 구분: 화면에서 지정한 값(p.billKind[계산서 키]) 우선, 없으면 적요에 '선급·선금·선수·착수·계약금'이 있으면 선급금, 나머지 기성
  * 계산서는 ERP 채권 업로드 + 대시보드에서 직접 입력한 청구(dash|) 를 같이 봄 → 수기·엑셀 어느 쪽으로 넣어도 같은 결과 */
 const VAT45=1.1;
 function bkind45(p,b){const o=(p.billKind||{})[b.key];if(o==="선급"||o==="기성")return o;return/선급|선금|선수|착수|계약금/.test(s(b.note))?"선급":"기성"}
 // v46: 선급금 정산 — 선급금을 받은 현장은 기성 계산서를 '정산분(기성 × 정산률)을 뺀 금액'으로 발행 → 매출(기성 총액) = 계산서 + 정산분 (받은 선급금 한도까지)
 // 정산률 = 현장에서 지정한 값(p.advRate, %) · 없으면 그 현장 선급금 계산서 합계 ÷ 계약금액(VAT 포함) (보통 30%) · 0 이면 보정 안 함
-function advRate45(p,bills,contract){const v=s(p.advRate);if(v!==""&&!isNaN(Number(v)))return Math.max(0,Math.min(90,Number(v)))/100;const adv=(bills||[]).reduce((t,b)=>bkind45(p,b)==="선급"?t+b.amt:t,0);return contract?Math.min(0.9,adv/(contract*VAT45)):0}
+function advRate45(p,bills,contract){const v=s(p.advRate);if(v!==""&&!isNaN(Number(v)))return Math.max(0,Math.min(90,Number(v)))/100;const adv=(bills||[]).reduce((t,b)=>bkind45(p,b)==="선급"?t+b.amt:t,0);return contract?Math.min(0.9,adv/contract):0}
 function gross45(p,bills,D,contract){const r=advRate45(p,bills,contract);const m={};let A=(bills||[]).reduce((t,b)=>b.date&&b.date<=D&&bkind45(p,b)==="선급"?t+b.amt:t,0);const A0=A;
  (bills||[]).filter(b=>b.date&&b.date<=D&&bkind45(p,b)!=="선급").sort((a,b)=>a.date<b.date?-1:1).forEach(b=>{let adj=0;if(r>0&&r<1&&A>0&&b.amt>0){adj=Math.min(Math.round(b.amt/(1-r))-b.amt,A);A-=adj}m[b.key]={adj,gross:b.amt+adj}});return{m,r,used:A0-A,left:A}}
 function sales45(p,bills,D,M,contract){let cum=0,cur=0,coll=0,collM=0,ar=0,advB=0,advIn=0;const iss=[],cd=[];const G=gross45(p,bills,D,contract);
@@ -1543,13 +1547,13 @@ function sales45(p,bills,D,M,contract){let cum=0,cur=0,coll=0,collM=0,ar=0,advB=
   const adv45=bkind45(p,b)==="선급";if(adv45){advB+=b.amt;advIn+=pAmt}
   // v58: 수금·미수금 = 선급금 포함 (팀장 지시 26.11.17 — 선급금 특별 취급 안 함) · 매출(계산서 매출)은 기성만
   coll+=pAmt;ar+=b.amt-pAmt;/* v58: 미수금 = 발행 − 수금 (월간 누적 실적 미수금과 같은 계산) · 12/11: 줄 끝 주석이 뒤 코드(당월 수금·수금일·선급금 제외)를 지우던 문제 수정 */paid.forEach(e=>{if(e.date.slice(0,7)===M){collM+=e.amt;if(!cd.includes(e.date))cd.push(e.date)}});if(adv45)continue;
-  const net=Math.round(((G.m[b.key]||{}).gross||b.amt)/VAT45);cum+=net;if(b.date.slice(0,7)===M){cur+=net;if(!iss.includes(b.date))iss.push(b.date)}
+  const net=Math.round(((G.m[b.key]||{}).gross||b.amt));cum+=net;if(b.date.slice(0,7)===M){cur+=net;if(!iss.includes(b.date))iss.push(b.date)}
  }
  return{salesCum:cum,salesCur:cur,salesPrev:cum-cur,salesBack:contract-cum,sColl:coll,sCollMonth:collM,sAr:ar,advBilled:advB,advIn,advRate:G.r,advUsed:G.used,advLeft:G.left,g45:G.m,sIssueDates:iss.sort(),sCollDates:cd.sort()}}
 // 그 달 말일(이번 달은 기준일)까지 발행한 기성 계산서 누계 (VAT 별도)
-function salesAt45(c,ym){const L=limOf(c,ym);return c.bills.reduce((t,b)=>b.date&&b.date<=L&&bkind45(c.p,b)!=="선급"?t+Math.round(((c.g45[b.key]||{}).gross||b.amt)/VAT45):t,0)}
-// 그 달 말일까지 발행한 기성 계산서 중 기준일 현재 못 받은 금액 (VAT 포함)
-// v58 (팀장 지시 26.11.17): 미수금 = 월말 잔액 = 전월 미수금 + 그 달 계산서 발행 − 그 달 수금 (VAT 포함 · 선급금 포함)
+function salesAt45(c,ym){const L=limOf(c,ym);return c.bills.reduce((t,b)=>b.date&&b.date<=L&&bkind45(c.p,b)!=="선급"?t+Math.round(((c.g45[b.key]||{}).gross||b.amt)):t,0)}
+// 그 달 말일까지 발행한 기성 계산서 중 기준일 현재 못 받은 금액 (VAT 별도)
+// v58 (팀장 지시 26.11.17): 미수금 = 월말 잔액 = 전월 미수금 + 그 달 계산서 발행 − 그 달 수금 (VAT 별도 · 선급금 포함)
 //  = 그 달 말까지 발행한 계산서 합계 − 그 달 말까지 들어온 수금 합계 (나중에 입금돼도 그 달 칸은 그대로 남음)
 function arAt45(c,ym){const L=limOf(c,ym);let t=0;for(const b of c.bills){if(!b.date||b.date>c.D)continue;if(b.date<=L)t+=b.amt;for(const e of b.events||[])if(e.date&&e.date<=L&&e.date<=c.D)t-=e.amt}return t}
 function issuedIn58(c,ym){return c.bills.reduce((t,b)=>b.date&&b.date<=c.D&&b.date.slice(0,7)===ym?t+b.amt:t,0)}
@@ -1612,7 +1616,7 @@ function buildReport(projects,D,opt){
  const list=projects.filter(p=>projects.__rs||p.show!==false).map(p=>calcProject(p,D,opt));
  const Y=M.slice(0,4),cols=[];for(let i=1;i<=12;i++)cols.push(Y+"-"+pad(i));
  const mon={order:[],rev:[],pl:[],coll:[],ar:[],backlog:[]};
- const planIn=(c,ym)=>{const u=((c.p.fund||{}).in||{})[ym];return u!=null&&u!==""?num(u)*1.1:null};
+ const planIn=(c,ym)=>{const u=((c.p.fund||{}).in||{})[ym];return u!=null&&u!==""?num(u):null};
  for(const ym of cols){if(ym>M){let pc=0,has=0;for(const c of list){const v=planIn(c,ym);if(v){pc+=v;has=1}}Object.entries(mon).forEach(([k,a])=>a.push(k==="coll"&&has?pc:null));continue}
   let o=0,r=0,pl=0,co=0,ar=0,bk=0;
   for(const c of list){const cd=s(c.p.contractDate);if(cd.slice(0,7)===ym&&cd<=D)o+=c.contract;const row=c.map[ym];if(row){r+=row.rev;pl+=row.pl}
@@ -1623,7 +1627,7 @@ function buildReport(projects,D,opt){
  // v45: 월간 누적 실적 = 주간보고 양식 기준 (기성 세금계산서, 계약된 프로젝트만)
  cols.forEach((ym,i)=>{if(ym>M)return;let r=0,pl=0,co=0,ar=0,bk=0;
   for(const c of list){const L=limOf(c,ym),gp=(c.gp||0)/100;
-   for(const b of c.bills){if(!b.date||b.date>c.D)continue;(b.events||[]).forEach(e=>{if(e.date<=c.D&&e.date.slice(0,7)===ym)co+=e.amt});if(bkind45(c.p,b)==="선급")continue;if(b.date.slice(0,7)===ym){const n=Math.round(((c.g45[b.key]||{}).gross||b.amt)/VAT45);r+=n;pl+=n*gp}}
+   for(const b of c.bills){if(!b.date||b.date>c.D)continue;(b.events||[]).forEach(e=>{if(e.date<=c.D&&e.date.slice(0,7)===ym)co+=e.amt});if(bkind45(c.p,b)==="선급")continue;if(b.date.slice(0,7)===ym){const n=Math.round(((c.g45[b.key]||{}).gross||b.amt));r+=n;pl+=n*gp}}
    ar+=arAt45(c,ym);const cd=s(c.p.contractDate);if(cd&&cd<=L)bk+=c.contract-salesAt45(c,ym)}
   if(ym===M){let pc=0,has=0;for(const c of list){const v=planIn(c,ym);if(v){pc+=v;has=1}}if(has)co=Math.max(co,pc)}
   mon.rev[i]=r;mon.pl[i]=pl;mon.coll[i]=co;mon.ar[i]=ar;mon.backlog[i]=bk});
@@ -1650,7 +1654,7 @@ function fundMonths(p,D,c){const M=D.slice(0,7),ok=x=>/^\d{4}-\d{2}$/.test(x);
  let st=xs[0]||M;if(st>M)st=M;let tg=s(p.targetDate).slice(0,7);if(!ok(tg)){const ds=[...s(p.targetDate).matchAll(/(\d{2,4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/g)].pop();if(ds){const y=ds[1].length===2?"20"+ds[1]:ds[1];tg=y+"-"+pad(+ds[2])}}const en=ok(tg)&&tg>M?tg:ymAdd(M,ok(tg)?2:6);
  const sw=p.schedW?Object.keys(p.schedW).filter(k=>p.schedW[k]>0).sort().pop():"";const en2=sw&&sw>en?sw:en;const out=[];let ym=st;while(ym<=en2&&out.length<60){out.push(ym);ym=ymAdd(ym,1)}return out}
 function fundCalc(p,D,o){const c=calcProject(p,D,o),M=D.slice(0,7),months=fundMonths(p,D,c),f=p.fund||{};
- const inAct={};c.events.forEach(e=>{if(e.date&&e.date<=D){const ym=e.date.slice(0,7);inAct[ym]=(inAct[ym]||0)+e.amt/1.1}});
+ const inAct={};c.events.forEach(e=>{if(e.date&&e.date<=D){const ym=e.date.slice(0,7);inAct[ym]=(inAct[ym]||0)+e.amt}});
  const W=p.schedW&&Object.keys(p.schedW).length?p.schedW:null;const inR={name:s(p.client)||"발주처",total:num(p.contract),vat:0.1,...fundSpread(num(p.contract),inAct,f.in||{},months,M,W)};
  const lines=(p.lines||[]).map(l=>({cat:l.cat,amt:num(l.amt)}));const outAct={};
  (p.vouchers||[]).filter(v=>(!v.unappr||o.unappr)&&!v.exclude).forEach(v=>{const dt=s(v.payDate||v.date);if(!dt||dt>D)return;const ym=dt.slice(0,7);
@@ -1775,7 +1779,7 @@ function rWeekly(){
  notesHtml("notes7","현장관리 활동",[["fPrev","전주",w.pm,w.pf],["fCur","금주",w.mon,w.fri]])+`</div>`;
  // 8p (v58: 실적관리 표는 맨 아래 — 진행현황 → 진행매출(회계) → 월간 누적 실적 → 실적관리)
  const h0=h;h="";
- h+=`<div class="card"><div class="card-h"><div><h2>실적관리 — 계약 후 매출발생 시작 현장 기준 (${UN()})</h2><div class="desc">매출 = 진행매출 (원가투입법: 공정률(누적원가 ÷ 실행예산) × 계약금액 · 구분손익 올린 달은 재무 숫자 · VAT 별도) · 기 매출총액 = ${mm}월 이전 누적 (전년 이월 포함) · 매출액 = ${mm}월 진행매출${R.list.some(c=>c.st==="추정")?" (ERP 미마감 현장은 "+MD(w.cutoff)+"까지 전표 기준 추정)":""} · 누적 매출액 = 기 매출총액 + 매출액 · 계약 잔액 = 계약금액 − 누적 매출액 · 계산서발행일 = 기성 세금계산서 · 수금·미수금 = 선급금 포함 입금 기준 (VAT 포함) · 계산서 매출은 회색 참고 열 · 누적 매출액·수금액을 누르면 내역 · 범위·기타 계정 = 맨 위 열람 프로젝트 바</div></div><div class="acts"><button class="btn s p" onclick="pptImg('perf')">PPT 표 이미지</button><button class="btn s" onclick="copyBody('perf')" title="데이터 칸만 복사 — PPT 표의 첫 데이터 칸(번호 1)을 선택 후 붙여넣기">값만 복사</button></div></div>
+ h+=`<div class="card"><div class="card-h"><div><h2>실적관리 — 계약 후 매출발생 시작 현장 기준 (${UN()})</h2><div class="desc">매출 = 진행매출 (원가투입법: 공정률(누적원가 ÷ 실행예산) × 계약금액 · 구분손익 올린 달은 재무 숫자 · VAT 별도) · 기 매출총액 = ${mm}월 이전 누적 (전년 이월 포함) · 매출액 = ${mm}월 진행매출${R.list.some(c=>c.st==="추정")?" (ERP 미마감 현장은 "+MD(w.cutoff)+"까지 전표 기준 추정)":""} · 누적 매출액 = 기 매출총액 + 매출액 · 계약 잔액 = 계약금액 − 누적 매출액 · 계산서발행일 = 기성 세금계산서 · 수금·미수금 = 선급금 포함 입금 기준 (VAT 별도) · 계산서 매출은 회색 참고 열 · 누적 매출액·수금액을 누르면 내역 · 범위·기타 계정 = 맨 위 열람 프로젝트 바</div></div><div class="acts"><button class="btn s p" onclick="pptImg('perf')">PPT 표 이미지</button><button class="btn s" onclick="copyBody('perf')" title="데이터 칸만 복사 — PPT 표의 첫 데이터 칸(번호 1)을 선택 후 붙여넣기">값만 복사</button></div></div>
  <div class="scroll"><table class="t" id="t8"><thead><tr><th rowspan="2">번호</th><th rowspan="2">고객/발주처</th><th rowspan="2">현장명</th><th rowspan="2">계약금액</th><th rowspan="2">기 매출총액</th><th colspan="4">매출</th><th colspan="4">수금</th><th rowspan="2">기타</th><th rowspan="2" class="ref" title="기성 세금계산서 매출 누계 (선급금 제외 · VAT 별도) · 누적 매출액(진행매출)과의 차이 = 미청구공사">계산서<br>매출 누적</th><th rowspan="2" class="ref">전주 대비<br>누적 매출액</th></tr><tr><th>계산서발행일</th><th>매출액</th><th>누적 매출액</th><th>계약 잔액</th><th>수금일</th><th>수금액</th><th>누적 수금액</th><th>미수금</th></tr></thead><tbody>`;
  const S={c:0,pv:0,cu:0,cm:0,bk:0,mc:0,cc:0,ar:0,ad:0,rv:0};
  R.list.forEach((c,i)=>{const p=c.p;S.c+=c.contract;S.pv+=c.salesPrev;S.cu+=c.salesCur;S.cm+=c.salesCum;S.bk+=c.salesBack;S.mc+=c.sCollMonth;S.cc+=c.sColl;S.ar+=c.sAr;S.ad+=c.advIn;S.rv+=c.revCum;
@@ -1787,9 +1791,9 @@ function rWeekly(){
  // v58: 칸을 누르면 내역 — 계약·매출·매출이익·수금·계약잔액 = det58, 미수금 = showAR40 · 전년이월 칸 = 현장별 전년까지 내역
  const DK={order:"order",rev:"rev",pl:"rev",coll:"coll",backlog:"backlog",ar:"ar"};
  const rowM=(nm,k,tip)=>`<tr><td${tip?` title="${tip}"`:""}>${nm}</td>${R.carry[k]?`<td class="n cy click" onclick="det58('${DK[k]}','prior')" title="눌러서 현장별 전년이월 내역">${U(R.carry[k],1)}</td>`:`<td class="n cy">${R.carry[k]==null?"":U(R.carry[k],1)}</td>`}${R.mon[k].map((v,i)=>k==="ar"&&v?`<td class="n click" onclick="det58('ar','${R.cols[i]}')" title="눌러서 그 달 말 미수 계산서 보기">${U(v,1)}</td>`:v&&DK[k]?`<td class="n click" onclick="det58('${DK[k]}','${R.cols[i]}')" title="눌러서 내역">${U(v,1)}</td>`:`<td class="n">${v==null?"":U(v,1)}</td>`).join("")}<td class="n yt"><b>${U(R.tot[k],1)}</b></td><td class="n"><b>${U(R.all[k],1)}</b></td></tr>`;
- h+=`<style>#t8m td.cy,#t8m th.cy{background:var(--th);border-right:1.5px solid var(--grid2)}#t8m td.yt,#t8m th.yt{border-left:1.5px solid var(--grid2)}</style><div class="card"><div class="card-h"><div><h2>월간 누적 실적 (${UN()})</h2><div class="desc">전년이월 = ${+R.M.slice(0,4)-1}년까지 (계약·미수금·계약잔액 = 넘어온 잔액 · 매출·매출이익·수금 = 전년까지 누계) · 계약 = 신규 계약체결액 (계약일이 속한 달) · 매출 = 진행매출 (원가투입법 · 구분손익 올린 달은 재무 숫자${R.act.etc?" · 기타 계정 포함":" · 기타 계정 제외"}) · 매출이익 = 진행매출 − 매출원가 · 수금 = 실제 입금 (선급금 포함 · ${mm}월은 ${MD(w.cutoff)}까지) — 자금계획 수금 예정액은 회색 '수금 예정' 줄 (누적·PPT 제외) · 칸을 누르면 내역 · 미수금 = 그 달 말 잔액 = 전월 미수금 + 그 달 계산서 발행 − 그 달 수금 (VAT 포함 · 선급금 포함 · 회색 '계산서 발행' 줄로 검산) · 계약잔액 = 계약금액 − 누적 진행매출 (전년 이월 포함 · 기타 계정 제외) · 당해연도 누적 = 1~12월 합계 · 프로젝트 총누적 = 전년이월 + 당해연도 누적 (계약 = 이월 계약잔액 + 신규 계약 = 올해 수행 대상 · 매출·매출이익·수금의 전년이월 = 전년까지 누계) · 미수금·계약잔액: 월별 칸 = 그 달 말 잔액, 당해연도 누적 = 올해 증감, 프로젝트 총누적 = 현재 잔액 (${mm}월 = ${MD(w.cutoff)} 기준)</div></div><div class="acts"><button class="btn s p" onclick="pptImg('mon')">PPT 표 이미지</button><button class="btn s" onclick="copyBody('mon')" title="데이터 칸만 복사 — PPT 표의 '계약' 행 1월 칸을 선택 후 붙여넣기">값만 복사</button></div></div>
+ h+=`<style>#t8m td.cy,#t8m th.cy{background:var(--th);border-right:1.5px solid var(--grid2)}#t8m td.yt,#t8m th.yt{border-left:1.5px solid var(--grid2)}</style><div class="card"><div class="card-h"><div><h2>월간 누적 실적 (${UN()})</h2><div class="desc">전년이월 = ${+R.M.slice(0,4)-1}년까지 (계약·미수금·계약잔액 = 넘어온 잔액 · 매출·매출이익·수금 = 전년까지 누계) · 계약 = 신규 계약체결액 (계약일이 속한 달) · 매출 = 진행매출 (원가투입법 · 구분손익 올린 달은 재무 숫자${R.act.etc?" · 기타 계정 포함":" · 기타 계정 제외"}) · 매출이익 = 진행매출 − 매출원가 · 수금 = 실제 입금 (선급금 포함 · ${mm}월은 ${MD(w.cutoff)}까지) — 자금계획 수금 예정액은 회색 '수금 예정' 줄 (누적·PPT 제외) · 칸을 누르면 내역 · 미수금 = 그 달 말 잔액 = 전월 미수금 + 그 달 계산서 발행 − 그 달 수금 (VAT 별도 · 선급금 포함 · 회색 '계산서 발행' 줄로 검산) · 계약잔액 = 계약금액 − 누적 진행매출 (전년 이월 포함 · 기타 계정 제외) · 당해연도 누적 = 1~12월 합계 · 프로젝트 총누적 = 전년이월 + 당해연도 누적 (계약 = 이월 계약잔액 + 신규 계약 = 올해 수행 대상 · 매출·매출이익·수금의 전년이월 = 전년까지 누계) · 미수금·계약잔액: 월별 칸 = 그 달 말 잔액, 당해연도 누적 = 올해 증감, 프로젝트 총누적 = 현재 잔액 (${mm}월 = ${MD(w.cutoff)} 기준)</div></div><div class="acts"><button class="btn s p" onclick="pptImg('mon')">PPT 표 이미지</button><button class="btn s" onclick="copyBody('mon')" title="데이터 칸만 복사 — PPT 표의 '계약' 행 1월 칸을 선택 후 붙여넣기">값만 복사</button></div></div>
  <div class="scroll"><table class="t" id="t8m"><thead><tr><th>구분</th><th class="cy">전년이월</th>${lab.map(l=>`<th>${l}</th>`).join("")}<th class="yt">당해연도 누적</th><th title="계약 = 이월 계약잔액 + 신규 계약 · 매출·매출이익·수금 = 전년까지 누계 + 당해연도 (실적관리 누적 매출액·누적 수금액과 같은 기준) · 미수금·계약잔액 = 현재 잔액">프로젝트 총누적</th></tr></thead><tbody>`+
- rowM("계약","order")+rowM("매출","rev")+rowM("매출이익","pl")+rowM("수금","coll","실제 입금 (선급금 포함 · VAT 포함) · 이번 달은 기준일까지 · 자금계획 예정액은 아래 회색 '수금 예정' 줄")+collPlanRow58(R)+issuedRow58(R)+rowM("미수금","ar","그 달 말 잔액 = 전월 미수금 + 그 달 계산서 발행 − 그 달 수금 (VAT 포함 · 선급금 포함) · 나중에 입금돼도 그 달 칸은 그대로 · 칸을 누르면 그 달 말 미수 계산서")+
+ rowM("계약","order")+rowM("매출","rev")+rowM("매출이익","pl")+rowM("수금","coll","실제 입금 (선급금 포함 · VAT 별도) · 이번 달은 기준일까지 · 자금계획 예정액은 아래 회색 '수금 예정' 줄")+collPlanRow58(R)+issuedRow58(R)+rowM("미수금","ar","그 달 말 잔액 = 전월 미수금 + 그 달 계산서 발행 − 그 달 수금 (VAT 별도 · 선급금 포함) · 나중에 입금돼도 그 달 칸은 그대로 · 칸을 누르면 그 달 말 미수 계산서")+
  rowM("계약잔액","backlog")+refRows45(R)+`</tbody></table></div>`+monNote41(R)+`</div>`;
  h+=h8;
  h+=`<div class="card"><div class="row" style="justify-content:space-between"><div><b>주간 확정</b><div class="muted" style="font-size:12px">이번 주 숫자(KPI·현장별 누적 매출액·수금)를 저장해 두면 다음 주 보고에서 '전주' 값과 증감이 자동으로 나옵니다. 다시 누르면 덮어씁니다.</div></div><button class="btn p" id="snapBtn" onclick="snapshot()">${wk().snap?"다시 확정":"이번 주 확정"}</button></div></div>`;
@@ -1875,7 +1879,7 @@ function yearPerf(R,est){const G=SEGP(),Y=R.M.slice(0,4),YY=Y.slice(2),M=R.M,col
 #t8y tr.adv td{color:var(--muted);font-size:12px;font-weight:400}#t8y tr.adv td.it{text-align:left;padding-left:14px}
 #t8y tr.tt td{font-weight:700;background:var(--th)}#t8y tr.tt.r1 td{border-top:3px double var(--grid2)}#t8y tr.cl4 td{border-bottom:1px solid var(--grid)}#t8y th.sg{color:var(--brand);box-shadow:inset 0 -2px 0 var(--brand)}#t8y .ged{margin-top:4px;font-weight:400}#t8y .ged select{font-size:12px;max-width:130px}
 .segu{display:inline-flex;gap:4px;align-items:center;margin:2px 10px 2px 0}.segu select{font-size:12px}</style>
- <div class="card"><div class="card-h"><div><h2>진행매출(회계) — 프로젝트별 월별 (${UN()})</h2><div class="desc">회계 기준 매출 (재무 구분손익·ERP 진행매출) · 아래 월간 누적 실적·실적관리 매출과 같은 기준 (세금계산서 매출과의 차이 = 미청구공사) · 범위·기타 계정 = 맨 위 열람 프로젝트 바 · ${Y}년 1~12월 · 계약금액 열: 매출=계약금액 · 매출원가=실행예산 · 매출이익=목표이익 · 수금액=입금액 (선급금 포함 · VAT 포함 — 월간 누적 실적·실적관리와 같은 기준) · 숫자를 누르면 내역 (현장 매출·원가·이익 = 월별 산출 근거, 수금 = 입금 내역, 합계 = 현장별 구성) · ${segTxt}</div></div><div class="acts">${G?`<button class="btn s p" onclick="segPick35()" title="재무 배포 '(SE) ${YY}년 구분손익_MM월' 엑셀 — 여러 달 한 번에 선택 가능, 같은 달은 새 파일로 덮어씀">구분손익 업로드</button>`:""}<button class="btn s" onclick="UI.pfGrpEd=!UI.pfGrpEd;render()">${UI.pfGrpEd?"구분 편집 닫기":"구분 편집"}</button><button class="btn s" onclick="copyTable('t8y')" title="엑셀·PPT 표에 붙여넣기">표 복사</button></div></div>
+ <div class="card"><div class="card-h"><div><h2>진행매출(회계) — 프로젝트별 월별 (${UN()})</h2><div class="desc">회계 기준 매출 (재무 구분손익·ERP 진행매출) · 아래 월간 누적 실적·실적관리 매출과 같은 기준 (세금계산서 매출과의 차이 = 미청구공사) · 범위·기타 계정 = 맨 위 열람 프로젝트 바 · ${Y}년 1~12월 · 계약금액 열: 매출=계약금액 · 매출원가=실행예산 · 매출이익=목표이익 · 수금액=입금액 (선급금 포함 · VAT 별도 — 월간 누적 실적·실적관리와 같은 기준) · 숫자를 누르면 내역 (현장 매출·원가·이익 = 월별 산출 근거, 수금 = 입금 내역, 합계 = 현장별 구성) · ${segTxt}</div></div><div class="acts">${G?`<button class="btn s p" onclick="segPick35()" title="재무 배포 '(SE) ${YY}년 구분손익_MM월' 엑셀 — 여러 달 한 번에 선택 가능, 같은 달은 새 파일로 덮어씀">구분손익 업로드</button>`:""}<button class="btn s" onclick="UI.pfGrpEd=!UI.pfGrpEd;render()">${UI.pfGrpEd?"구분 편집 닫기":"구분 편집"}</button><button class="btn s" onclick="copyTable('t8y')" title="엑셀·PPT 표에 붙여넣기">표 복사</button></div></div>
  ${chk.length?`<div class="hint warn">${chk.map(esc).join(" · ")}</div>`:""}${unlH}
  <div class="scroll"><table class="t" id="t8y"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`}
 // v44: 계획공정률 입력값 읽기 (v55: 실제공정률 = 원가투입법 공정률 → actPct44 는 poc55 블록)
@@ -1893,7 +1897,7 @@ function det58(kind,ym,pid){const R=poc55(buildReport(rsPS35(),WI().cutoff,opt()
  const L=pid?R.list.filter(c=>c.p.id===pid):R.list;const mL=pr?(+Y-1)+"년까지":ym?(+ym.slice(5))+"월":"전체";const nm=pid&&L[0]?NM(L[0].p)+" · ":"";
  const KS={seg:"구분손익(재무)",확정:"ERP 결산",추정:"전표 추정",수기:"수기 입력"};
  let title="",head=[],rows=[],foot=null,note="";const n=v=>W(Math.round(v||0));
- if(kind==="coll"||kind==="collp"){title=`${nm}${kind==="collp"?"누적":mL} 수금 내역`;head=["입금일","현장","구분","청구 적요","입금액 (VAT 포함)"];
+ if(kind==="coll"||kind==="collp"){title=`${nm}${kind==="collp"?"누적":mL} 수금 내역`;head=["입금일","현장","구분","청구 적요","입금액 (VAT 별도)"];
   L.forEach(c=>c.bills.forEach(b=>(b.events||[]).forEach(e=>{if(!e.date||e.date>c.D)return;if(kind==="coll"&&!(pr?e.date<Y0:e.date.slice(0,7)===ym))return;rows.push({o:e.date,v:e.amt,r:[e.date,NM(c.p),bkind45(c.p,b)==="선급"?"선급금":"기성",s(b.note),n(e.amt)]})})));
   rows.sort((a,b)=>a.o<b.o?-1:1);foot=["합계","","","",n(rows.reduce((t,x)=>t+x.v,0))];note="선급금 포함 · 기준일 "+(R.list[0]?R.list[0].D:"")+"까지 입금 · 청구 구분은 사업관리 › 기성 청구에서 수정"}
  else if(kind==="rev"){title=`${mL} 매출 구성 (진행매출)`;head=["현장","기준","매출","매출원가","매출이익"];
@@ -1910,17 +1914,17 @@ function det58(kind,ym,pid){const R=poc55(buildReport(rsPS35(),WI().cutoff,opt()
    if(!(c.carry||(cd&&cd<=limOf(c,ym))))return;const cum=c.cumAt[i];rows.push({v:c.contract-cum,id:c.p.id,r:[NM(c.p),n(c.contract),n(cum),n(c.contract-cum)]})});foot=["합계","","",n(rows.reduce((t,x)=>t+x.v,0))]}
  else if(kind==="ar"){title=`${mL} 말 미수금`;head=["현장","발행일","구분","청구 적요","발행액","그 달 말까지 입금","미수","이후 입금일"];let tot=0;
   L.forEach(c=>{const Lm=pr?Yp+"-31":limOf(c,ym);tot+=pr?arAt45(c,Yp):arAt45(c,ym);c.bills.forEach(b=>{if(!b.date||b.date>Lm||b.date>c.D)return;const ev=(b.events||[]).filter(e=>e.date&&e.date<=c.D);const pd=ev.filter(e=>e.date<=Lm).reduce((t,e)=>t+e.amt,0);const ar=b.amt-pd;if(Math.abs(ar)>=1)rows.push({v:ar,id:c.p.id,r:[NM(c.p),b.date,bkind45(c.p,b)==="선급"?"선급금":"기성",s(b.note),n(b.amt),n(pd),n(ar),ev.filter(e=>e.date>Lm).map(e=>e.date).join(", ")||"미입금"]})})});
-  foot=["합계","","","","","","",""];foot[6]=n(tot);note="미수금 = 그 달 말까지 발행한 계산서 − 그 달 말까지 들어온 수금 (VAT 포함 · 선급금 포함) · 나중에 입금돼도 그 달 칸은 그대로"}
+  foot=["합계","","","","","","",""];foot[6]=n(tot);note="미수금 = 그 달 말까지 발행한 계산서 − 그 달 말까지 들어온 수금 (VAT 별도 · 선급금 포함) · 나중에 입금돼도 그 달 칸은 그대로"}
  const tr=x=>`<tr>${x.r.map((v,k)=>`<td class="${/^-?[\d,]+$/.test(String(v))&&k>0?"n":""}">${k===0&&x.id&&kind!=="coll"&&kind!=="collp"?`<a href="javascript:void 0" onclick="showBasis('${x.id}')">${esc(v)}</a>`:esc(v)}</td>`).join("")}</tr>`;
  $("modal").innerHTML=`<div class="card-h"><div><h2>${esc(title)}</h2><div class="desc">${esc(note)}${note?" · ":""}단위 원 · 범위 = 맨 위 열람 프로젝트</div></div><div class="acts"><button class="btn s" onclick="closeModal()">닫기</button></div></div>
  <div class="scroll"><table class="t"><thead><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.map(tr).join(""):`<tr><td colspan="${head.length}" class="muted">내역 없음</td></tr>`}${foot&&rows.length?`<tr class="sum">${foot.map((v,k)=>`<td class="${k>0&&v?"n":""}">${esc(v)}</td>`).join("")}</tr>`:""}</tbody></table></div>`;$("mb").classList.add("on")}
-// v58: 월간 누적 실적 '계산서 발행' 회색 참고 줄 — 그 달 발행한 세금계산서 합계 (VAT 포함 · 선급금 계산서 포함) → 미수금 검산용 (PPT 제외)
+// v58: 월간 누적 실적 '계산서 발행' 회색 참고 줄 — 그 달 발행한 세금계산서 합계 (VAT 별도 · 선급금 계산서 포함) → 미수금 검산용 (PPT 제외)
 function issuedRow58(R){const Y0=R.M.slice(0,4)+"-01-01";const I=R.cols.map(ym=>ym>R.M?null:R.list.reduce((t,c)=>t+issuedIn58(c,ym),0));const carry=R.list.reduce((t,c)=>t+issuedBefore58(c,Y0),0);const td=v=>`<td class="n">${v?U(v,1):""}</td>`;const sum=I.reduce((t,v)=>t+(v||0),0);
- return`<tr class="ref45"><td title="그 달 발행한 세금계산서 합계 (VAT 포함 · 선급금 계산서 포함) · 미수금 = 전월 미수금 + 계산서 발행 − 수금 · PPT 복사 제외">계산서 발행 <span class="hint">참고</span></td><td class="n cy">${carry?U(carry,1):""}</td>${I.map(td).join("")}<td class="n yt">${U(sum,1)}</td><td class="n">${U(carry+sum,1)}</td></tr>`}
+ return`<tr class="ref45"><td title="그 달 발행한 세금계산서 합계 (VAT 별도 · 선급금 계산서 포함) · 미수금 = 전월 미수금 + 계산서 발행 − 수금 · PPT 복사 제외">계산서 발행 <span class="hint">참고</span></td><td class="n cy">${carry?U(carry,1):""}</td>${I.map(td).join("")}<td class="n yt">${U(sum,1)}</td><td class="n">${U(carry+sum,1)}</td></tr>`}
 function collPlanRow58(R){const P=R.mon.collPlan;if(!P||!P.some(v=>v!=null))return"";const td=v=>`<td class="n">${v==null?"":U(v,1)}</td>`;
- return`<tr class="ref45"><td title="자금 운영계획(현장별 수금 계획)에 입력한 금액 · VAT 포함 · 실적이 아니라 예정 → 누적·PPT 복사 제외">수금 예정 <span class="hint">참고</span></td><td class="n cy"></td>${P.map(td).join("")}<td class="n yt"></td><td class="n"></td></tr>`}
+ return`<tr class="ref45"><td title="자금 운영계획(현장별 수금 계획)에 입력한 금액 · VAT 별도 · 실적이 아니라 예정 → 누적·PPT 복사 제외">수금 예정 <span class="hint">참고</span></td><td class="n cy"></td>${P.map(td).join("")}<td class="n yt"></td><td class="n"></td></tr>`}
 function monNote41(R){const sum=a=>a.reduce((t,v)=>t+(v||0),0),k=R.kpi,A=R.act,e=A.etc?sum(A.eR):0,u=A.full?sum(A.uR):0;
- return`<div class="hint mon41">매출 = 진행매출 (원가투입법 · 현장 ${U(sum(A.pR),1)}${A.etc?" + 기타 계정 "+U(e,1):""}${Math.abs(u)>=1?" + 현장 미연결 "+U(u,1):""} = 올해 ${U(sum(R.mon.rev),1)}) · 같은 기간 세금계산서 매출 ${U(sum(R.inv.rev),1)} · 매출이익 = 진행매출 − 매출원가 (ERP·재무) · 수금·미수금 = 선급금 포함 입금 기준 (VAT 포함 · 선급금 수령 누계 ${U(k.advIn,1)} 포함) · 회색 참고 줄은 화면 확인용이라 PPT 표·값 복사에는 안 들어감 · 범위·기타 포함 여부는 맨 위 '열람 프로젝트' 바의 [프로젝트 선택]·[기타 계정]</div>`}
+ return`<div class="hint mon41">매출 = 진행매출 (원가투입법 · 현장 ${U(sum(A.pR),1)}${A.etc?" + 기타 계정 "+U(e,1):""}${Math.abs(u)>=1?" + 현장 미연결 "+U(u,1):""} = 올해 ${U(sum(R.mon.rev),1)}) · 같은 기간 세금계산서 매출 ${U(sum(R.inv.rev),1)} · 매출이익 = 진행매출 − 매출원가 (ERP·재무) · 수금·미수금 = 선급금 포함 입금 기준 (VAT 별도 · 선급금 수령 누계 ${U(k.advIn,1)} 포함) · 회색 참고 줄은 화면 확인용이라 PPT 표·값 복사에는 안 들어감 · 범위·기타 포함 여부는 맨 위 '열람 프로젝트' 바의 [프로젝트 선택]·[기타 계정]</div>`}
 /* v55 (2026-11-17): 공정률·매출 기준 통일 — 원가투입법 하나로 (물리적 공정률·수기 실제공정률 폐지)
  * 공정률 = 누적원가 ÷ 실행예산 (ERP 결산, 미마감 달은 전표 누계) · 진행매출 = 공정률 × 계약금액 (구분손익 올린 달은 재무 숫자)
  * 주간보고 실적관리(8p)·월간 누적 실적 매출 = 진행매출 · 세금계산서 매출은 회색 참고 (c.inv / R.inv) · 수금·미수금은 계산서 기준 그대로
@@ -1942,7 +1946,7 @@ function poc55(R){if(R.poc)return R;R.poc=1;const A=R.act,cols=R.cols,M=R.M,Y=M.
  const bk=i=>{const ym=cols[i];return R.list.reduce((t,c)=>{const cd=s(c.p.contractDate);return c.carry||(cd&&cd<=limOf(c,ym))?t+c.contract-c.cumAt[i]:t},0)};
  cols.forEach((ym,i)=>{if(ym>M){R.mon.rev[i]=null;R.mon.pl[i]=null;R.mon.backlog[i]=null;return}R.mon.rev[i]=A.tR[i];R.mon.pl[i]=A.tR[i]-A.tC[i];R.mon.backlog[i]=bk(i)});
  // v58: 수금 = 실제 입금만 (선급금 포함 · 이번 달은 기준일까지) · 자금계획 수금 예정은 R.mon.collPlan (회색 참고 줄, 누적·PPT 제외)
- const pin=(c,ym)=>{const u=((c.p.fund||{}).in||{})[ym];return u!=null&&u!==""?num(u)*1.1:null};
+ const pin=(c,ym)=>{const u=((c.p.fund||{}).in||{})[ym];return u!=null&&u!==""?num(u):null};
  R.mon.collPlan=cols.map(ym=>{if(ym<M)return null;let t=0,has=0;R.list.forEach(c=>{const v=pin(c,ym);if(v!=null){t+=v;has=1}});return has?t:null});
  cols.forEach((ym,i)=>{if(ym>M){R.mon.coll[i]=null;return}if(ym===M)R.mon.coll[i]=R.list.reduce((t,c)=>t+c.bills.reduce((x,b)=>x+(b.events||[]).reduce((y,e)=>e.date&&e.date<=c.D&&e.date.slice(0,7)===M?y+e.amt:y,0),0),0)});
  const at=a=>iM>=0?a[iM]:0;
@@ -1958,8 +1962,8 @@ function poc55(R){if(R.poc)return R;R.poc=1;const A=R.act,cols=R.cols,M=R.M,Y=M.
  return R}
 function showSales45(pid){const p=proj(pid),c=calcProject(p,WI().cutoff,opt());const B=c.bills.filter(b=>b.date&&b.date<=c.D).sort((a,b)=>a.date<b.date?-1:1);
  let h=`<div class="card-h"><div><h2>${esc(NM(p))} — 세금계산서 내역 (누적 매출액 산출)</h2><div class="desc">기준일 ${c.D} · 매출 = (기성 계산서 + 선급금 정산분) ÷ 1.1 (VAT 별도) · 선급금 계산서는 매출에서 빼고 따로 표시 · 구분이 틀리면 사업관리 › 기성 청구에서 수정 · 진행매출(회계) 누적 ${W(c.revCum)}원</div></div><div class="acts"><button class="btn s" onclick="closeModal()">닫기</button></div></div>
- <div class="scroll"><table class="t"><thead><tr><th>발행일</th><th>구분</th><th>적요</th><th>발행액 (VAT 포함)</th><th>선급금 정산분</th><th>매출 (VAT 별도)</th><th>입금 (기준일까지)</th><th>미수</th></tr></thead><tbody>`+
- (B.length?B.map(b=>{const k=bkind45(p,b),pd=(b.events||[]).filter(e=>e.date<=c.D).reduce((t,e)=>t+e.amt,0);return`<tr><td class="c">${b.date}</td><td class="c"><span class="badge ${k==="선급"?"b-info":"b-fix"}">${k==="선급"?"선급금":"기성"}</span></td><td class="w">${esc(b.note||"")}</td><td class="n">${W(b.amt)}</td><td class="n">${k==="선급"?"—":W((c.g45[b.key]||{}).adj||0)}</td><td class="n">${k==="선급"?"—":W(Math.round(((c.g45[b.key]||{}).gross||b.amt)/VAT45))}</td><td class="n">${W(pd)}</td><td class="n">${W(Math.max(0,b.amt-pd))}</td></tr>`}).join(""):`<tr><td colspan="8" class="muted">발행한 계산서 없음</td></tr>`)+
+ <div class="scroll"><table class="t"><thead><tr><th>발행일</th><th>구분</th><th>적요</th><th>발행액 (VAT 별도)</th><th>선급금 정산분</th><th>매출 (VAT 별도)</th><th>입금 (기준일까지)</th><th>미수</th></tr></thead><tbody>`+
+ (B.length?B.map(b=>{const k=bkind45(p,b),pd=(b.events||[]).filter(e=>e.date<=c.D).reduce((t,e)=>t+e.amt,0);return`<tr><td class="c">${b.date}</td><td class="c"><span class="badge ${k==="선급"?"b-info":"b-fix"}">${k==="선급"?"선급금":"기성"}</span></td><td class="w">${esc(b.note||"")}</td><td class="n">${W(b.amt)}</td><td class="n">${k==="선급"?"—":W((c.g45[b.key]||{}).adj||0)}</td><td class="n">${k==="선급"?"—":W(Math.round(((c.g45[b.key]||{}).gross||b.amt)))}</td><td class="n">${W(pd)}</td><td class="n">${W(Math.max(0,b.amt-pd))}</td></tr>`}).join(""):`<tr><td colspan="8" class="muted">발행한 계산서 없음</td></tr>`)+
  `<tr class="sum"><td colspan="5">누적 매출액 (기성)</td><td class="n">${W(c.salesCum)}</td><td class="n">${W(c.sColl)}</td><td class="n">${W(c.sAr)}</td></tr></tbody></table></div><div class="hint" style="margin-top:8px">선급금 발행 ${W(c.advBilled)}원 · 수령 ${W(c.advIn)}원 · 정산률 ${Math.round(c.advRate*1000)/10}% (현장 지정 없으면 선급금 ÷ 계약금액) · 정산된 선급금 ${W(c.advUsed)}원 · 남은 선급금 ${W(c.advLeft)}원 · 계약 잔액 ${W(c.salesBack)}원 = 계약금액 − 누적 매출액</div>`;
  $("modal").innerHTML=h;$("mb").classList.add("on")}
 function notesHtml(id,title,parts){const n=wk().notes||{};return`<div class="notes" id="${id}">${parts.map(([k,l,a,b])=>`<div><h4>${title} · ${l} <span>${(+a.slice(5,7))}월 ${(+a.slice(8))}일 ~ ${(+b.slice(5,7))}월 ${(+b.slice(8))}일</span><button class="btn s" onclick="copyNotes('${k}')">복사</button></h4><textarea rows="4" placeholder="${MD(a)} 내용을 입력" oninput="wk().notes.${k}=this.value;save()">${esc(n[k]||"")}</textarea></div>`).join("")}</div>`}
@@ -1994,7 +1998,7 @@ const stCls=x=>({"정상":"b-ok","완료":"b-info","주의":"b-warn","지연":"b
 const MST_RAG={G:"Green",A:"Amber",R:"Red"};
 function setMst(pid,k,v){const p=proj(pid);p.mst=p.mst||{};if(v==="")delete p.mst[k];else p.mst[k]=v;save()}
 function mstRow(c,w){const p=c.p,m=p.mst||{},cp=p.cplan||{},M=c.M;
- const etc=Math.max(0,c.budget-c.costCum),eac=c.contract-c.costCum-etc,remain=Math.max(0,Math.round(c.contract*1.1)-c.collCum);
+ const etc=Math.max(0,c.budget-c.costCum),eac=c.contract-c.costCum-etc,remain=Math.max(0,c.contract-c.collCum);
  const nb=c.bills.filter(b=>b.amt-(b.collected||0)>0&&b.due).sort((a,b)=>a.due<b.due?-1:1)[0];
  let nxt=cp.date||(nb?nb.due:""),nxtSrc=cp.date?"계획":nb?"채권":"";let pay=null,payYm="";
  if(!p.fundSkip){try{const F=fundCalc(p,w.cutoff,opt());if(!nxt){const ym=F.months.find(y=>y>M&&F.in.cells[y].v>=5e5);if(ym){nxt=ym;nxtSrc="자금계획"}}
@@ -2012,11 +2016,11 @@ function mstSec(R,w){const fmtN=x=>/^\d{4}-\d{2}$/.test(x)?(+x.slice(5))+"월 �
   <td class="n">${x.pay==null?"—":x.pay>=5e5?E(x.pay)+`<small>${+x.payYm.slice(5)}월 계획</small>`:"—"}</td>
   <td class="w">${esc(x.iss)||'<span class="muted">—</span>'}</td><td>${I(p,"owner",m.owner,"담당")}</td><td class="w">${I(p,"act",m.act,"조치 · 완료 예정")}</td><td class="w">${I(p,"coop",m.coop,"—")}</td></tr>`}).join("");
  const T=k=>R.list.reduce((a,c)=>a+(c[k]||0),0),X=R.list.map(c=>mstRow(c,w)),TX=k=>X.reduce((a,x)=>a+(x[k]||0),0);
- return`<section class="dsec dsec-mst"><h3>6. 종합 사업관리 대시보드 (Master) <span class="muted" style="font-weight:400;font-size:12px">억원 · 계약·원가 VAT 별도, 수금 VAT 포함 · 원가·수금·일정은 자동, 흰 칸은 직접 입력</span></h3>
+ return`<section class="dsec dsec-mst"><h3>6. 종합 사업관리 대시보드 (Master) <span class="muted" style="font-weight:400;font-size:12px">억원 · VAT 별도 · 원가·수금·일정은 자동, 흰 칸은 직접 입력</span></h3>
  <div class="scroll"><table class="t mst"><colgroup>${[12,2.5,5,5,4.5,3.5,5.5,4,3.8,3.8,4,4.5,3.8,3.8,4.2,4.5,4,9,3,5,4.6].map(w=>`<col style="width:${w}%">`).join("")}</colgroup><thead><tr><th rowspan="2">프로젝트명</th><th rowspan="2">구분</th><th colspan="5" class="g1">1. 사업 진행 및 공정 현황 (일정)</th><th colspan="5" class="g2">2. 예상 손익 및 원가 (EVM)</th><th colspan="5" class="g3">3. 자금 유동성 (Cash Flow)</th><th colspan="4" class="g4">4. 주요 현안 및 지원 요청</th></tr>
  <tr><th>현재 단계</th><th>다음 주요 일정</th><th>완료 예정일</th><th>RAG</th><th>지연 원인 및 대응</th><th>계약금액</th><th>누적 발생원가</th><th>잔여 예상원가<br>(ETC)</th><th>최종 예상이익<br>(EAC)</th><th>이익 변동 사유</th><th>실제 수금액</th><th>잔여 수금액</th><th>다음 입금<br>예정일</th><th>입금(회수) 조건</th><th>단기 지급<br>예정 대금</th><th>주요 현안</th><th>담당자</th><th>조치 내용 · 완료 예정</th><th>경영진·타부서 협조</th></tr></thead><tbody>${rows}
  <tr class="sum"><td>합계</td><td class="c">${R.list.length}건</td><td colspan="5"></td><td class="n">${E(T("contract"))}</td><td class="n">${E(T("costCum"))}</td><td class="n">${E(TX("etc"))}</td><td class="n"><b>${E(TX("eac"))}</b></td><td></td><td class="n">${E(T("collCum"))}</td><td class="n">${E(TX("remain"))}</td><td></td><td></td><td class="n">${E(X.reduce((a,x)=>a+(x.pay>=5e5?x.pay:0),0))}</td><td colspan="4"></td></tr></tbody></table></div>
- <div class="mst-note">누적 발생원가 = 기준일까지 ERP 전표(지급결의 임시 반영 포함) · 잔여 예상원가 = 실행예산 − 누적원가 · 최종 예상이익 = 계약금액 − 누적원가 − 잔여 예상원가 · 잔여 수금액 = 계약금액(VAT 포함) − 실제 수금액 · 다음 입금 예정일 = 수금 계획 입력값 → 미수 채권 예정일 → 자금계획 순 · 단기 지급 예정 = 자금계획의 다음 달 지급 계획</div></section>`}
+ <div class="mst-note">누적 발생원가 = 기준일까지 ERP 전표(지급결의 임시 반영 포함) · 잔여 예상원가 = 실행예산 − 누적원가 · 최종 예상이익 = 계약금액 − 누적원가 − 잔여 예상원가 · 잔여 수금액 = 계약금액 − 실제 수금액 (VAT 별도) · 다음 입금 예정일 = 수금 계획 입력값 → 미수 채권 예정일 → 자금계획 순 · 단기 지급 예정 = 자금계획의 다음 달 지급 계획</div></section>`}
 function rExec(){const w=WI(),R=poc55(buildReport(rsPS35(),w.cutoff,opt())),k=R.kpi,mm=+R.M.slice(5);
  // v58: 경영보고도 주간보고 실적관리와 같은 기준 — 누적 매출액·계약잔액·진행률 = 진행매출, 수금·미수 = 선급금 포함 (세금계산서 매출은 참고)
  {const T58=f=>R.list.reduce((t,c)=>t+(c[f]||0),0);k.salesCum=T58("salesCum");k.salesBack=T58("salesBack");k.salesAvg=k.contract?k.salesCum/k.contract*100:0;k.sCollMonth=T58("sCollMonth");k.sAr=T58("sAr");k.invCum=R.list.reduce((t,c)=>t+((c.inv||{}).salesCum||0),0)}
@@ -2053,7 +2057,7 @@ function rExec(){const w=WI(),R=poc55(buildReport(rsPS35(),w.cutoff,opt())),k=R.
  <div class="doc" id="doc">
  ${execSummary(R,w)}
  <div class="${pcFit.fit?"p1":"p1 nofit"}">
- <div class="doc-h"><div><h1>EPC사업부 프로젝트 현황판</h1><div class="meta">기준일: ${KD(w.cutoff)} 기준 · 통화단위: 억원 (VAT 별도, 수금은 VAT 포함) · 주관: EPC사업관리팀</div></div><div class="meta" style="text-align:right">${w.labelFull}차 보고<br>${mm}월 매출 ${est(R)?"ERP 미마감 · 전표 기준 추정 포함":"ERP 마감 확정값"}</div></div>
+ <div class="doc-h"><div><h1>EPC사업부 프로젝트 현황판</h1><div class="meta">기준일: ${KD(w.cutoff)} 기준 · 통화단위: 억원 (VAT 별도) · 주관: EPC사업관리팀</div></div><div class="meta" style="text-align:right">${w.labelFull}차 보고<br>${mm}월 매출 ${est(R)?"ERP 미마감 · 전표 기준 추정 포함":"ERP 마감 확정값"}</div></div>
  <div class="grid g4">
   <div class="kpi"><div class="l">수행 중 계약금액 (확정+협의)</div><div class="v">${E(k.contract)}<small>억원</small></div><div class="s">확정 ${k.nFix}건 + 협의 ${k.nNeg}건 (전체 ${R.list.length}개 사업)</div></div>
   <div class="kpi"><div class="l" title="진행매출 = 공정률(누적원가 ÷ 실행예산) × 계약금액 · 구분손익 올린 달은 재무 숫자 · 주간보고 실적관리 '누적 매출액'과 같은 값">누적 매출액 (진행매출)</div><div class="v">${E(k.salesCum)}<small>억원</small></div><div class="s">${R.M.slice(0,4)}년 ${E(R.tot.rev)}억 (기타 계정 포함) · 세금계산서 누계 ${E(k.invCum)}억 (참고)</div></div>
@@ -2431,13 +2435,13 @@ function rptSummary(p,Dd){const o=opt(),R=rptData(p,Dd,o),c=calcProject(p,Dd,o),
  const mB=R.bContract?R.opB/R.bContract*100:0,mE=R.contract?R.opE/R.contract*100:0,dP=mE-mB;
  const over=R.groups.flatMap(gr=>gr.cats).filter(x=>x.a>x.n*1.0001&&x.a>0);
  const late=c.bills.filter(b=>b.amt-(b.collected||0)>0&&b.due&&b.due<Dd),lateAmt=late.reduce((t,b)=>t+b.amt-(b.collected||0),0),lateDays=late.length?Math.max(...late.map(b=>Math.round((new Date(Dd)-new Date(b.due))/864e5))):0;
- const cv=Math.round(R.contract*1.1),cr=cv?c.collCum/cv*100:0,er=R.N?R.A/R.N*100:0;
+ const cv=R.contract,cr=cv?c.collCum/cv*100:0,er=R.N?R.A/R.N*100:0;
  let h=`<div class="sumhd"><div><h2>${esc(p.name)} <span class="sumtag">프로젝트 보고서 · 요약</span></h2><div class="m">${esc(p.client||"")} · 계약 ${esc(p.contractDate||"—")} · 준공 ${esc(fmtTarget(p.targetDate)||"—")} · ${p.capacity?esc(capF(p.capacity))+" MW":"용량 —"} · ${esc(p.code||"코드 없음")}</div></div><div class="m" style="text-align:right"><span class="badge ${p.rag==="R"?"b-err":p.rag==="A"?"b-warn":p.rag==="G"?"b-ok":"b-info"}">● ${({R:"위험",A:"주의",G:"정상"})[p.rag]||"RAG 미지정"}</span><br>기준일 ${esc(Dd)} · 단위 억원 (계약·원가 VAT 별도)</div></div>`;
  h+=`<div class="skg">`+skCard("계약금액",EK(R.contract),"억",`실행예산 ${EK(R.N)}억 · 실행률 ${R.contract?P(R.N/R.contract*100,1):0}%`,"info")+
   skCard("예상 영업이익",EK(R.opE),"억",`이익률 ${P(mE,2)}%${R.sga?` · 판관비 ${R.sga}% 반영`:""}`,R.opE>0?"good":"bad",Math.abs(dP)<0.005?"승인 예산 대비 변동 없음":(dP>0?"▲ ":"▼ ")+"승인 대비 "+(dP>0?"+":"")+dP.toFixed(2)+"%P",Math.abs(dP)<0.005?"i":dP>0?"g":"b")+
   skCard("공정 (매출 기준)",P(c.salesRate,1),"%",`누적 매출액 ${EK(c.revCum)}억 · 계약잔액 ${EK(c.backlog)}억`,"info",c.st?(+M.slice(5))+"월 "+c.st:"매출 발생 전","i")+
   skCard("원가 집행",EK(R.A),"억",`변경 실행예산 대비 ${P(er,1)}% · 잔여 ${EK(Math.max(0,R.N-R.A))}억`,over.length?"warn":"info",over.length?"⚠ 예산 초과 공종 "+over.length+"개":"✓ 초과 공종 없음",over.length?"w":"g")+
-  skCard("수금",EK(c.collCum),"억",`계약(VAT 포함) 대비 ${P(cr,1)}% · 미수 ${EK(c.ar)}억`,late.length?"bad":c.ar>0?"warn":"good",late.length?"⚠ 지연 "+EK(lateAmt)+"억 ("+lateDays+"일)":c.ar>0?"미수 기한 내":"✓ 미수 없음",late.length?"b":c.ar>0?"w":"g")+
+  skCard("수금",EK(c.collCum),"억",`계약 대비 ${P(cr,1)}% · 미수 ${EK(c.ar)}억`,late.length?"bad":c.ar>0?"warn":"good",late.length?"⚠ 지연 "+EK(lateAmt)+"억 ("+lateDays+"일)":c.ar>0?"미수 기한 내":"✓ 미수 없음",late.length?"b":c.ar>0?"w":"g")+
   (k&&!p.fundSkip?skCard("자금 · 현재 누적",fu(k.cur),UN(),k.min<0?`최대 선투입 ${fu(k.min)} (${k.minYm.slice(2,4)}.${+k.minYm.slice(5)}월)`:"전 기간 누적 (+)",!fz(k.cur)&&k.cur<0?"bad":"good",!fz(k.cur)&&k.cur<0?"회사 자금 선투입 중":"받은 돈 > 나간 돈",!fz(k.cur)&&k.cur<0?"b":"g"):skCard("자금","—","","자금계획 제외 현장","info"))+`</div>`;
  const ins=[];ins.push(`원가 집행 ${EK(R.A)}억 (변경 실행예산 ${EK(R.N)}억의 ${P(er,1)}%)`+(over.length?` — <b class="warnT">예산 초과: ${over.map(x=>esc(x.cat)+" "+EK(x.a-x.n)+"억").join(", ")}</b>`:" · 예산 초과 공종 없음"));
  ins.push(`예상 영업이익 ${EK(R.opE)}억 (${P(mE,2)}%) · 승인 예산(${R.hasBase?esc(R.baseAt):"= 현재"}) 대비 ${dP>=0?"+":""}${dP.toFixed(2)}%P`);
@@ -2462,7 +2466,7 @@ function execSummary(R,w){const o=opt(),M=R.M,k=R.kpi,D0=w.cutoff,mm=+M.slice(5)
  const late=[];R.list.forEach(c=>c.bills.forEach(b=>{const r=b.amt-(b.collected||0);if(r>0&&b.due&&b.due<D0)late.push({c,b,r,d:Math.round((new Date(D0)-new Date(b.due))/864e5)})}));const lateAmt=late.reduce((t,x)=>t+x.r,0);
  const neg=A?A.Fs.map(F=>({F,k:fundKpi(F.months,F.S,M)})).filter(x=>!fz(x.k.cur)&&x.k.cur<0):[];
  const focus=R.list.filter(c=>["R","A"].includes(c.p.rag));const nym=ymAdd(M,1),nIn=A&&A.S[nym]?A.S[nym].i:0,nOut=A&&A.S[nym]?A.S[nym].o:0;
- let h=`<section class="dsec dsum"><div class="sumhd"><div><h2>EPC사업부 종합 요약</h2><div class="m">${w.labelFull}차 보고 · 기준일 ${KD(D0)} · 억원 (계약·매출 VAT 별도, 수금 VAT 포함)</div></div><div class="m" style="text-align:right">${R.list.length}개 사업 (확정 ${k.nFix} · 협의 ${k.nNeg})<br>${mm}월 매출 ${est(R)?"ERP 미마감 · 전표 기준 추정":"ERP 마감 확정"}</div></div>`;
+ let h=`<section class="dsec dsum"><div class="sumhd"><div><h2>EPC사업부 종합 요약</h2><div class="m">${w.labelFull}차 보고 · 기준일 ${KD(D0)} · 억원 (VAT 별도)</div></div><div class="m" style="text-align:right">${R.list.length}개 사업 (확정 ${k.nFix} · 협의 ${k.nNeg})<br>${mm}월 매출 ${est(R)?"ERP 미마감 · 전표 기준 추정":"ERP 마감 확정"}</div></div>`;
  h+=`<div class="skg">`+skCard("총 계약금액",EK(k.contract),"억",`확정 ${k.nFix}건 + 협의 ${k.nNeg}건`,"info")+
   skCard("누계 매출",EK(k.revCum),"억",`평균 실행률 ${P(k.avg,1)}% · ${mm}월 ${EK(k.revCur)}억`,"info")+
   skCard("계약잔액",EK(k.backlog),"억","향후 매출 실현 잔여액","info")+
@@ -2483,7 +2487,7 @@ function execSummary(R,w){const o=opt(),M=R.M,k=R.kpi,D0=w.cutoff,mm=+M.slice(5)
  h+=`<div class="sgrid"><div class="sc c5"><h5>현장별 진행률 (누적 매출액 / 계약 · 억원)</h5>${svgHBar(pr.map(c=>({l:NM(c.p),a:c.revCum,b:c.contract})),{W:440,lab:x=>P(x.b?x.a/x.b*100:0,1)+"% · "+EK(x.b),pr:92,pl:104,rh:22,lmax:10,tip:x=>"누적 매출액 "+EK(x.a)+"억 / 계약 "+EK(x.b)+"억"})}<div class="slg"><span><i class="sb"></i>계약금액</span><span><i class="sa"></i>누적 매출액</span></div></div>
  <div class="sc c3"><h5>RAG 현황 (현장 수)</h5>${svgDonut(rag.map(x=>({...x,t:x.v+"곳"})),R.list.length+"곳","전체 사업",1)}</div><div class="c4">${insH}</div>
  <div class="sc c3"><h5>기성구분별 외주 집행 (억원)</h5>${svgHBar(GS.map(x=>({l:x,a:gT[x].e,b:gT[x].b})).filter(x=>x.a||x.b),{W:300,lab:x=>EK(x.a)+(x.b?" ("+P(x.a/x.b*100,0)+"%)":""),pl:52,pr:78,rh:24})}</div>
- <div class="sc c4"><h5>${M.slice(0,4)}년 월별 매출·수금</h5>${svgVBar(R.cols.map(ym=>(+ym.slice(5))+"월"),[{n:"매출",c:"#3b82f6",v:R.mon.rev.map((v,i)=>ci[i]?v:null)},{n:"수금(VAT 포함)",c:"#14b8a6",v:R.mon.coll.map((v,i)=>v!=null?v:((R.mon.collPlan||[])[i]??null)),pl:i=>!ci[i]}],{h:200})}</div>
+ <div class="sc c4"><h5>${M.slice(0,4)}년 월별 매출·수금</h5>${svgVBar(R.cols.map(ym=>(+ym.slice(5))+"월"),[{n:"매출",c:"#3b82f6",v:R.mon.rev.map((v,i)=>ci[i]?v:null)},{n:"수금",c:"#14b8a6",v:R.mon.coll.map((v,i)=>v!=null?v:((R.mon.collPlan||[])[i]??null)),pl:i=>!ci[i]}],{h:200})}</div>
  <div class="sc c5"><h5>전체 현장 자금 흐름 (VAT 별도)</h5>${A?fundChart(A.months,M,A.S,200,620):'<div class="muted">자금계획 데이터 없음</div>'}</div></div></section>`;
  return h}
 function est(R){return R.list.some(c=>c.st==="추정")}
@@ -2517,11 +2521,11 @@ function rData(){const w=WI();
    <div class="row" style="margin-top:8px"><span class="muted">전표 구분</span><label><input type="radio" name="apv" value="appr" checked> 승인(실적)</label><label><input type="radio" name="apv" value="unappr"> 미승인원가</label><span class="muted" style="margin-left:12px">반영 방식</span><select id="selMode"><option value="replace">전체 교체</option><option value="upsert">추가·갱신만</option></select><button class="btn p" style="margin-left:auto" onclick="doPaste()">인식·반영</button></div></div></details>`}
  $("main").innerHTML=h;bindDrop()}
 function billsCard(p,c){return `<div class="card"><div class="card-h"><div><h2>${esc(NM(p))} · 채권 발행·수금</h2><div class="desc">수금일은 ERP 수금내역([8_수금내역])에서 자동 매칭 · 수금내역이 없는 건만 직접 입력 · 다시 업로드해도 유지</div></div></div>`+
-  (c.bills.length?`<div class="scroll"><table class="t"><thead><tr><th>발행일</th><th>내용</th><th>발행액(VAT포함)</th><th>수금액</th><th>미수</th><th>수금예정일</th><th>수금일</th><th>근거</th></tr></thead><tbody>${c.bills.map(b=>{const cd=(p.billMeta||{})[b.key]||"";const fromColl=b.events.filter(e=>e.src==="수금내역");const need=b.events.some(e=>e.src!=="수금내역");return`<tr><td class="c">${b.date}</td><td>${esc(b.note)}</td><td class="n">${W(b.amt)}</td><td class="n">${W(b.collected)}</td><td class="n">${W(b.amt-b.collected)}</td><td class="c">${b.due||""}</td><td class="c">${fromColl.map(e=>e.date).join(", ")}${need?` <input type="date" value="${cd}" onchange="setCollect('${p.id}','${esc(b.key)}',this.value)">`:""}</td><td class="c">${b.events.map(e=>`<span class="badge ${e.src==="수금내역"?"b-ok":e.src==="입력"?"b-info":"b-warn"}">${e.src}</span>`).join(" ")||"—"}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">채권 데이터 없음</div>`)+
+  (c.bills.length?`<div class="scroll"><table class="t"><thead><tr><th>발행일</th><th>내용</th><th>발행액(VAT 별도)</th><th>수금액</th><th>미수</th><th>수금예정일</th><th>수금일</th><th>근거</th></tr></thead><tbody>${c.bills.map(b=>{const cd=(p.billMeta||{})[b.key]||"";const fromColl=b.events.filter(e=>e.src==="수금내역");const need=b.events.some(e=>e.src!=="수금내역");return`<tr><td class="c">${b.date}</td><td>${esc(b.note)}</td><td class="n">${W(b.amt)}</td><td class="n">${W(b.collected)}</td><td class="n">${W(b.amt-b.collected)}</td><td class="c">${b.due||""}</td><td class="c">${fromColl.map(e=>e.date).join(", ")}${need?` <input type="date" value="${cd}" onchange="setCollect('${p.id}','${esc(b.key)}',this.value)">`:""}</td><td class="c">${b.events.map(e=>`<span class="badge ${e.src==="수금내역"?"b-ok":e.src==="입력"?"b-info":"b-warn"}">${e.src}</span>`).join(" ")||"—"}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">채권 데이터 없음</div>`)+
   ((p.colls||[]).length?`<div class="sec-t">ERP 수금 내역 ${p.colls.length}건</div><div class="scroll"><table class="t"><thead><tr><th>수금일</th><th>비고사항</th><th>금액</th><th>기표번호</th></tr></thead><tbody>${p.colls.map(x=>`<tr><td class="c">${x.date}</td><td>${esc(x.note)}</td><td class="n">${W(x.amt)}</td><td>${esc(x.ref)}</td></tr>`).join("")}</tbody></table></div>`:"")+`</div>`}
 function billsAll(ps,Dd){const rows=[];ps.forEach(p=>{const c=calcProject(p,Dd,opt());c.bills.forEach(b=>rows.push({p,b,rest:b.amt-(b.collected||0)}))});
  rows.sort((a,b)=>(a.b.date<b.b.date?1:-1));const T=k=>rows.reduce((t,r)=>t+(k==="rest"?r.rest:r.b[k]||0),0);
- return`<div class="card"><div class="card-h"><div><h2>채권 발행·수금 현황 (전체 현장)</h2><div class="desc">VAT 포함 · 현장을 고르면 수금일 직접 입력과 ERP 수금 내역이 함께 나옵니다</div></div></div>`+
+ return`<div class="card"><div class="card-h"><div><h2>채권 발행·수금 현황 (전체 현장)</h2><div class="desc">VAT 별도 (ERP 원본 ÷ 1.1) · 현장을 고르면 수금일 직접 입력과 ERP 수금 내역이 함께 나옵니다</div></div></div>`+
  (rows.length?`<div class="scroll"><table class="t"><thead><tr><th>현장</th><th>발행일</th><th>내용</th><th>발행액</th><th>수금액</th><th>미수</th><th>수금예정일</th><th>수금일</th></tr></thead><tbody>${rows.map(({p,b,rest})=>`<tr class="clk" onclick="UI.fundAll=false;UI.pid='${p.id}';render()"><td><b>${esc(NM(p))}</b></td><td class="c">${b.date}</td><td>${esc(b.note)}</td><td class="n">${W(b.amt)}</td><td class="n">${W(b.collected)}</td><td class="n ${rest>0?"warnT":""}">${W(rest)}</td><td class="c">${b.due||""}</td><td class="c">${b.collectDate||(rest>0?"미수":"")}</td></tr>`).join("")}<tr class="sum"><td colspan="3">합계 ${rows.length}건</td><td class="n">${W(T("amt"))}</td><td class="n">${W(T("collected"))}</td><td class="n">${W(T("rest"))}</td><td colspan="2"></td></tr></tbody></table></div>`:`<div class="empty">채권 데이터 없음</div>`)+`</div>`}
 function payCard(){const all=[];rsPS35().forEach(p=>(p.pays||[]).forEach(x=>{const v=(p.vouchers||[]).find(v=>v.pay&&v.pay.rno===x.rno);all.push({p,x,v})}));all.sort((a,b)=>a.x.rno<b.x.rno?1:-1);
  return`<details class="card fold" ${all.length?"":"open"}><summary>지급결의 붙여넣기 — 월말에 ERP 전표가 아직 안 올라온 건 보완 · 공식 기성구분 반영 (등록 ${all.length}건)</summary><div style="margin-top:12px">
