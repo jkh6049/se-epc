@@ -16,7 +16,7 @@ function sched(ps){const ids=new Set(ps.map(p=>p.id)),lim=14,out=[];
  payments.forEach(y=>{if(!ids.has(y.projectId)||y.dir!=="수금"||!y.planDate||y.status==="완료"||y.paidDate)return;const x=dd(y.planDate);if(x>lim||x<-60)return;out.push({d:y.planDate,x,t:`수금 ${y.label||""} ${E(y.amount)}`,p:proj(y.projectId),k:"pay"})});
  return out.sort((a,b)=>a.d.localeCompare(b.d))}
 function paid(p){return recvGot(p)}
-function kpi(l,v,s,cls){return`<div class="sl117-k ${cls||""}"><span>${l}</span><b>${v}</b><em>${s||""}</em></div>`}
+function kpi(l,v,s,cls,go){return`<div class="sl117-k ${cls||""} ${go?"go":""}" ${go?`role="button" tabindex="0" onclick="${go}" onkeydown="if(event.key==='Enter')this.click()"`:""}><span>${l}</span><b>${v}</b><em>${s||""}</em></div>`}
 function schedHtml(l){if(!l.length)return`<div class="sl117-empty">2주 안 일정 없음</div>`;const by={};l.forEach(e=>{const key=e.x<0?"지난 일정 (미완료)":e.d;(by[key]=by[key]||[]).push(e)});
  return`<div class="tm117-sc">${Object.keys(by).map(k=>{const x=k.startsWith("지난")?-1:dd(k);return`<div class="tm117-d ${x<0?"late":x===0?"today":""}"><div class="tm117-dh">${k.startsWith("지난")?k:`${MD(k)} <em>${x===0?"오늘":"D-"+x}</em>`}</div>${by[k].map(e=>`<button onclick="openDetail('${e.p.id}','${e.k==="pay"?"bill":"ms"}')"><i class="${e.k}"></i><span>${esc(e.t)}</span><em>${esc(cut16(e.p.short||e.p.name||"",20))}${e.x<0?` · ${MD(e.d)}`:""}</em></button>`).join("")}</div>`}).join("")}</div>`}
 function warnHtml(ps){const w=[];ps.forEach(p=>delays(p).forEach(d=>w.push({p,t:d.text||""})));if(!w.length)return`<div class="sl117-empty">지연 없음</div>`;
@@ -25,13 +25,15 @@ function warnHtml(ps){const w=[];ps.forEach(p=>delays(p).forEach(d=>w.push({p,t:
 const SST={sup:[["contract","인수"],["design","설계"],["permit","인허가"],["plan","공사계획신고"]],pm:[["start","착공"],["procure","조달"],["build","시공"],["inspect","사용전검사"],["handover","준공·인계"],["om","O&M"]]};
 const F={sup:{st:"",f:"all"},pm:{st:"",f:"all"}};
 window.tm117F=(k,key,v)=>{F[k][key]=F[k][key]===v&&key==="st"?"":v;add()};
+/* 12/21: 숫자 카드(지연 현장 등)를 누르면 아래 현장 표를 그 조건으로 거르고 표 위치로 이동 */
+window.tm117Go=(k,v)=>{F[k].st="";F[k].f=v;add();const e=document.getElementById("tm117tb");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})};
 function step(k,p){const L=SST[k],i=Math.max(0,L.findIndex(s=>s[0]===p.stage));return`<div class="sl117-st">${L.map((s,j)=>`<button disabled class="${j<i?"d":j===i?"c":""}" title="${s[1]}"><i></i><span>${s[1]}</span></button>`).join("")}</div>`}
 function nxt(p){let n=null;try{n=nextMs(p)}catch(e){}if(!n)return'<span class="hint">—</span>';const x=n.planDate?dd(n.planDate):null;return`<div class="tm117-nx"><b>${esc(n.name)}</b><span class="${x!=null&&x<0?"late":x!=null&&x<=7?"soon":""}">${n.planDate?MD(n.planDate)+(x!=null?` · ${x<0?Math.abs(x)+"일 지남":x===0?"오늘":"D-"+x}`:""):"일자 미정"}</span></div>`}
 function table(k,ps){const f=F[k],sc=new Set(sched(ps).filter(e=>e.x<=14).map(e=>e.p.id));
  const rows=ps.filter(p=>(!f.st||p.stage===f.st)&&(f.f==="all"||(f.f==="late"&&delays(p).length)||(f.f==="soon"&&sc.has(p.id))))
   .sort((a,b)=>delays(b).length-delays(a).length||String((nextMs(a)||{}).planDate||"9").localeCompare(String((nextMs(b)||{}).planDate||"9")));
  const seg=(v,l)=>`<button class="${f.f===v?"active":""}" onclick="tm117F('${k}','f','${v}')">${l}</button>`;
- return`<div class="sl117-sec"><div class="sl117-sh"><b>${k==="sup"?"착공 전 현장":"착공 이후 현장"} ${rows.length}곳${f.st?` · ${esc(stageName(f.st))}`:""}</b><span class="view-seg">${seg("all","전체")}${seg("late","지연")}${seg("soon","2주 안 일정")}</span><span class="hint">누르면 현장 개요</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="sl117Proj('${k}')">현장 목록</button></div>
+ return`<div class="sl117-sec" id="tm117tb" style="scroll-margin-top:80px"><div class="sl117-sh"><b>${k==="sup"?"착공 전 현장":"착공 이후 현장"} ${rows.length}곳${f.st?` · ${esc(stageName(f.st))}`:""}</b><span class="view-seg">${seg("all","전체")}${seg("late","지연")}${seg("soon","2주 안 일정")}</span><span class="hint">누르면 현장 개요</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="sl117Proj('${k}')">현장 목록</button></div>
  ${rows.length?`<div class="sl117-tw"><table class="sl117-t"><thead><tr><th>현장</th><th>단계</th><th class="num">계약금액</th><th title="완료한 마일스톤 수 / 전체">마일스톤 (완료/전체)</th>${k==="pm"?"<th>수금</th>":"<th>Deal Sheet</th>"}<th>다음 일정</th><th>지연</th><th>담당</th></tr></thead><tbody>
  ${rows.map(p=>{const pg=progress(p),dl=delays(p).length,amt=Number(p.amount)||0,pd=paid(p),pr=amt?Math.min(100,Math.round(pd/(amt*1.1)*100)):0;let pc=0;try{pc=ds117Pct(p)}catch(e){}
   return`<tr onclick="openDetail('${p.id}','overview')"><td><b>${esc(p.name)}</b><div class="hint">${esc(p.client||"")}${p.sales117&&k==="sup"&&window.ap117Ever&&ap117Ever(p)?' · <span class="tm117-tg n">영업 인수</span>':""}</div></td><td>${step(k,p)}</td><td class="num">${amt?E(amt):"—"}</td>
@@ -54,9 +56,9 @@ function html(k){const ps=mine(k),sc=sched(ps),amt=ps.reduce((t,p)=>t+(Number(p.
  const head=k==="sup"?["사업지원","SUPPORT","착공 전 현장 · 인수·인허가·착공 준비"]:["사업관리","PROJECT","착공 이후 현장 · 공정·기성·수금"];
  let K="";
  if(k==="sup"){const nw=ps.filter(p=>p.sales117&&window.ap117Ever&&ap117Ever(p)).length,pm=milestones.filter(m=>ps.some(p=>p.id===m.projectId)&&/인허가|허가|신고/.test(m.name)&&m.status!=="완료"&&m.status!=="해당없음").length;
-  K=kpi("착공 전 현장",ps.length+"곳",E(amt))+kpi("영업에서 인수",nw+"곳","계약 승인된 현장")+kpi("인허가 진행",pm+"건","미완료 인허가 마일스톤")+kpi("이번 주 일정",soon+"건",late?`지난 미완료 ${late}건`:"7일 안",late?"warn":"")+kpi("지연 현장",dl+"곳",dl?"눌러서 확인":"없음",dl?"warn":"")}
+  K=kpi("착공 전 현장",ps.length+"곳",E(amt))+kpi("영업에서 인수",nw+"곳","계약 승인된 현장")+kpi("인허가 진행",pm+"건","미완료 인허가 마일스톤")+kpi("이번 주 일정",soon+"건",late?`지난 미완료 ${late}건`:"7일 안",late?"warn":"",soon||late?`tm117Go('${k}','soon')`:"")+kpi("지연 현장",dl+"곳",dl?"눌러서 확인":"없음",dl?"warn":"",dl?`tm117Go('${k}','late')`:"")}
  else{const pg=ps.length?Math.round(ps.reduce((t,p)=>t+progress(p),0)/ps.length):0,pd=ps.reduce((t,p)=>t+paid(p),0),due=sc.filter(e=>e.k==="pay"&&e.x<=14).length;
-  K=kpi("착공 이후 현장",ps.length+"곳",E(amt))+kpi("평균 마일스톤",pg+"%","현장 평균")+kpi("수금 완료",E(pd),amt?`계약(VAT 포함) 대비 ${Math.round(pd/(amt*1.1)*100)}%`:"")+kpi("2주 수금 예정",due+"건",late?`지난 미완료 ${late}건`:"",late?"warn":"")+kpi("지연 현장",dl+"곳",dl?"눌러서 확인":"없음",dl?"warn":"")}
+  K=kpi("착공 이후 현장",ps.length+"곳",E(amt))+kpi("평균 마일스톤",pg+"%","현장 평균")+kpi("수금 완료",E(pd),amt?`계약(VAT 포함) 대비 ${Math.round(pd/(amt*1.1)*100)}%`:"")+kpi("2주 수금 예정",due+"건",late?`지난 미완료 ${late}건`:"",late?"warn":"",due||late?`tm117Go('${k}','soon')`:"")+kpi("지연 현장",dl+"곳",dl?"눌러서 확인":"없음",dl?"warn":"",dl?`tm117Go('${k}','late')`:"")}
  return`<div id="tm117" class="sl117 tm117"><div class="sl117-hd"><div><div class="sl117-e" style="color:var(--tc)">${head[0]} · ${head[1]}</div><h2>${k==="sup"?"착공 준비 현황":"시공·수금 현황"}</h2></div><span class="hint">${head[2]}</span></div>
  <div class="sl117-ks">${K}</div>
  <div class="sl117-sec"><div class="sl117-sh"><b>단계별 현장</b><span class="hint">칸을 누르면 아래 표가 그 단계만</span></div>${flow(k,ps)}</div>
@@ -97,6 +99,7 @@ const st=document.createElement("style");st.textContent=`
 .tm117-d button i{width:7px;height:7px;border-radius:50%;background:var(--tc,var(--accent))}.tm117-d button i.pay{background:#7c3aed}.tm117-d button span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tm117-d button em{grid-column:2;font-style:normal;font-size:11.5px;color:var(--text-dim)}
 .tm117-w{display:grid;gap:4px;max-height:300px;overflow:auto}.tm117-w button{all:unset;cursor:pointer;display:grid;grid-template-columns:110px 1fr;gap:8px;padding:6px 8px;border-radius:7px;font-size:12.5px}.tm117-w button:hover{background:var(--bg-elev2)}.tm117-w b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tm117-w span{color:var(--text-dim)}
 .sl117-k.warn b{color:var(--warning,#d97706)}
+.sl117-k.go{cursor:pointer;transition:background .12s,border-color .12s}.sl117-k.go:hover,.sl117-k.go:focus-visible{background:var(--bg-elev2);border-color:var(--warning,#d97706);outline:none}
 @media(max-width:1200px){.tm117-g{grid-template-columns:1fr}}`;document.head.appendChild(st);
 })();
 
