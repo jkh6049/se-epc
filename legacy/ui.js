@@ -479,7 +479,7 @@ ${TOP} .sidebar,${TOP} .sidebar.collapsed{height:64px!important;padding:0 28px!i
 ${TOP} .sb-grp,${TOP} .sb-group[data-g="common"] .sb-item{height:64px!important}
 ${TOP} .sb-brand .t{font-size:16px!important;letter-spacing:-.02em}
 ${TOP} .sb-brand .sb-logo{width:30px;height:30px}
-${TOP} .sb-group[data-g="common"] .sb-item:not([data-tab="home"]):not([data-tab="projects"]):not([data-tab="calendar"]):not([data-tab="ap117"]){display:none!important}
+${TOP} .sb-group[data-g="common"] .sb-item:not([data-tab="home"]):not([data-tab="projects"]):not([data-tab="ap117"]){display:none!important}
 ${TOP} .sb-group:not([data-g="common"]) .sb-nav{display:none!important}
 ${TOP} .sb-grp{font-size:15px!important;padding:0 14px!important}
 ${TOP} .sb-group[data-g="common"] .sb-item{font-size:15px!important;padding:0 14px!important}
@@ -707,7 +707,7 @@ function tl(){const L=upcoming(),f=L.filter(x=>x.d>=0).slice(0,6),late=L.filter(
  const li=x=>{const bg=x.d<0?`<span class="bg bg115 r">${-x.d}일 지남</span>`:x.d===0?'<span class="bg bg115 r">오늘</span>':x.d<=3?`<span class="bg bg115 a">D-${x.d}</span>`:`<span class="bg bg115">D-${x.d}</span>`;
   return`<li class="${x.d<0?"past":""}" onclick="openDetail('${x.p.id}')"><div><div class="d">${md(x.m.planDate)}</div>${bg}</div><div><div class="t">${esc(x.m.name)}</div><div class="s">${esc(pname(x.p))}${(()=>{const st=x.m.siteId&&typeof siteById==="function"&&siteById(x.m.siteId);return st?" › "+esc(st.name):""})()}</div></div></li>`};
  const rows=f.concat(late.slice(0,Math.max(0,6-f.length)));
- return`<div class="bh115"><h3>다가오는 일정</h3><span class="more" onclick="switchTab('calendar')">일정 전체 보기 ${I.chev}</span></div>${rows.length?`<ul class="tl115">${rows.map(li).join("")}</ul>`:'<div class="tl115-e">3주 안에 예정된 마일스톤이 없습니다.</div>'}`}
+ return`<div class="bh115"><h3>다가오는 일정</h3></div>${rows.length?`<ul class="tl115">${rows.map(li).join("")}</ul>`:'<div class="tl115-e">3주 안에 예정된 마일스톤이 없습니다.</div>'}`}
 function bleed(t){const m=document.querySelector(".main");if(!m)return;const a=t.getBoundingClientRect(),b=m.getBoundingClientRect();if(!a.height||!a.width)return;// 숨겨진 순간에 재면 0 → 위쪽 띠가 생김 (12/10)
  t.style.setProperty("--bl",Math.max(0,a.left-b.left)+"px");t.style.setProperty("--br",Math.max(0,b.right-a.right)+"px");
  const tb=document.querySelector(".topbar"),tbb=isTop()?64:(tb?tb.getBoundingClientRect().bottom:0);// 배너의 음수 위 여백이 홈 영역까지 같이 끌어올려서(여백 겹침) 홈 위치로 재면 0↔24px 오락가락 → 본문 안쪽 여백 기준으로 잼 (12/10)
