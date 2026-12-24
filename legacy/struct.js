@@ -22,7 +22,7 @@ function model(p){const c=ds117Pl(p),X=p.xl66||{},T=X.terms||{},O=X.ov||{};
   groups=groups.filter(g=>keep.has(g)).concat([{cat:"그 밖",l:rest.flatMap(g=>g.l.map(s=>Object.assign({tag:g.cat},s))).sort((a,b)=>b.amt-a.amt),sum:rest.reduce((t,g)=>t+g.sum,0)}])}
  let tin="";try{tin=termsTxt64(rounds64(p.id,"수금"))}catch(e){}
  let noR=0,noRA=0;if(!c.est)c.sl.forEach(s=>{const a=Number(s.amount)||0;let n=0;try{n=rounds64(p.id,"지급",s.id).length}catch(e){}if(a&&!n){noR++;noRA+=a}});
- return{c,owner,client,split:!!owner&&owner!==client,groups,nSub:subs.filter(s=>!s.est).length,miss:subs.filter(s=>!s.est&&!s.amt).length,noR,noRA,tin:tin||T.in||"",fund:O.fund||"",burden:T.burden||"",struct:p.struct63||""}}
+ return{c,owner,client,split:!!owner&&owner!==client,groups,nSub:subs.filter(s=>!s.est).length,miss:subs.filter(s=>!s.est&&!s.amt).length,noR,noRA,tin:tin||T.in||"",fund:O.fund==="해당 없음"?"":O.fund||"",burden:T.burden||"",struct:p.struct63||""}}
 
 // ---- 달 축 (월별 수금·지급 차트와 주요 일정 띠가 같이 씀) — 18개월을 넘으면 분기로 묶음
 const ymOf=d=>/^\d{4}-\d{2}/.test(String(d||""))?String(d).slice(0,7):"";

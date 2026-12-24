@@ -28,7 +28,9 @@ const OV2=[["biz","구분","biz"],["vendor","파트너사","text",0,0,"","파트
 const gv=(p,k)=>k==="biz"?(typeof bizOf==="function"?bizOf(p).k:""):k.startsWith("ov.")?(RX(p).ov||{})[k.slice(3)]:p[k];
 
 // 12/24 건호: 발주처(사업주)는 '원청과 같으면 비움' 칸이라 비어 있어도 채운 것으로 셈 (완성도·빠진 항목에서 제외)
-const ovOk=(p,f)=>f[0]==="owner63"||filled(gv(p,f[0]));
+// 12/24 건호: 계통연계 목표일·사업자금조달은 '해당 없음'을 고를 수 있음 (날짜 칸은 p.codNA119 표시로 따로 둠 — 날짜를 쓰는 다른 화면에 글자가 섞이지 않게)
+const NA119={codDate:1,"ov.fund":1},naOn=(p,k)=>k==="codDate"?!!p.codNA119:String(gv(p,k)||"").trim()==="해당 없음";
+const ovOk=(p,f)=>f[0]==="owner63"||(NA119[f[0]]&&naOn(p,f[0]))||filled(gv(p,f[0]));
 // ---- 섹션별 입력 개수
 function cnt(p,s){const sl=subsOf(p.id),X=RX(p);
  if(s==="ov"){const n=OV.filter(f=>ovOk(p,f)).length;return[n,OV.length]}
@@ -85,6 +87,9 @@ window.ds117=function(pid,k,v){const p=proj(pid);if(!p)return;if(typeof v==="str
  if(k.startsWith("ov."))WX(p).ov[k.slice(3)]=v;else if(k.startsWith("tm."))WX(p).terms[k.slice(3)]=v;else p[k]=v;
  if(k==="contractDate"&&v&&!p.cst64)p.cst64="계약완료";
  touch64(pid);dlR64();if(["name","client","deadline","contractDate","type","capacity"].includes(k))try{renderAll()}catch(e){}};
+window.ds119Na=function(pid,k){const p=proj(pid);if(!p||!NA119[k])return;const on=naOn(p,k);
+ if(k==="codDate"){if(on)delete p.codNA119;else{p.codNA119=1;p.codDate=""}}else WX(p).ov[k.slice(3)]=on?"":"해당 없음";
+ touch64(pid);dlR64();if(k==="codDate")try{renderAll()}catch(e){}};
 window.ds117Sec=function(pid,s){CUR[pid]=s;renderDetail();const c=$("dContent");if(c)c.scrollTop=0};
 function syncEq(p,eq){const m=eqRows66({eq},/^모듈/),i=eqRows66({eq},/^인버터/);p.modules=m;p.inverters=i;p.moduleMaker=m.map(r=>r.maker).filter(Boolean).join(", ");p.inverterMaker=i.map(r=>r.maker).filter(Boolean).join(", ")}
 window.ds117Eq=function(pid,i,k,v){const p=proj(pid);if(!p)return;const X=WX(p);if(!X.eq||!X.eq.length)X.eq=eqOf(p).map(x=>Object.assign({},x));
@@ -97,9 +102,10 @@ window.ds117Terms=function(pid,dir){const p=proj(pid);if(!p)return;const sl=subs
  if(!t){toast("회차가 없어 채울 내용이 없음");return}WX(p).terms[dir]=t;touch64(pid);dlR64()};
 
 // ---- 칸
-function fld(p,[k,l,t,req,wide,u,ph]){const v=gv(p,k),id=`ds:${k}`,on=`onchange="ds117('${p.id}','${k}',this.value)"`,lab=`<label>${l}${req?'<i class="ds117-q">*</i>':""}${u?` <span class="hint">${u}</span>`:""}</label>`;
+function fld(p,[k,l,t,req,wide,u,ph]){const v=gv(p,k),id=`ds:${k}`,on=`onchange="ds117('${p.id}','${k}',this.value)"`,na=NA119[k]&&naOn(p,k),lab=`<label>${l}${req?'<i class="ds117-q">*</i>':""}${u?` <span class="hint">${u}</span>`:""}${NA119[k]?` <button type="button" class="btn btn-secondary btn-sm ds119-na${na?" on":""}" title="${na?"눌러서 다시 입력":"이 현장에 해당하지 않으면 누름 · 입력한 것으로 셈"}" onclick="ds119Na('${p.id}','${k}')">${na?"해당 없음 해제":"해당 없음"}</button>`:""}</label>`;
  let inp;
- if(t==="ta")inp=`<textarea class="ms-in ta64" rows="2" data-f63="${id}" placeholder="${esc(ph||"")}" ${on}>${esc(v||"")}</textarea>`;
+ if(na)inp=`<input class="ms-in" data-f63="${id}" value="해당 없음" disabled>`;
+ else if(t==="ta")inp=`<textarea class="ms-in ta64" rows="2" data-f63="${id}" placeholder="${esc(ph||"")}" ${on}>${esc(v||"")}</textarea>`;
  else if(t==="type")inp=`<select class="ms-in" data-f63="${id}" ${on}>${L("types").map(x=>`<option value="${x.code}" ${x.code===v?"selected":""}>${esc(x.label)}</option>`).join("")}</select>`;
  else if(t==="biz")inp=`<select class="ms-in" data-f63="${id}" ${on}>${(typeof BIZ70!=="undefined"?BIZ70:[]).map(([c,l])=>`<option value="${c}" ${c===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
  else if(t==="date"&&(!filled(v)||isoD(v)))inp=`<input type="date" class="ms-in" data-f63="${id}" value="${esc(v||"")}" ${on}>`;
@@ -246,7 +252,7 @@ const st=document.createElement("style");st.id="deal117-css";st.textContent=`
 .ds117-sh{border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);padding:18px 20px 16px;min-width:0}
 .ds117-sh-h{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:10px}.ds117-sh-h h3{margin:3px 0 0;font-size:18px;font-weight:800;letter-spacing:-.02em}
 .ds117-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
-.ds117-f{display:flex;flex-direction:column;gap:5px;min-width:0}.ds117-f.w{grid-column:1/-1}
+.ds117-f{display:flex;flex-direction:column;gap:5px;min-width:0}.ds117-f.w{grid-column:1/-1}.ds119-na{margin-left:auto;padding:1px 8px;min-height:0;font-size:11.5px;font-weight:600}.ds119-na.on{border-color:var(--primary,#2f6fed);color:var(--primary,#2f6fed)}
 .ds117-f label{font-size:12.5px;font-weight:700;color:var(--text-dim);display:flex;align-items:center;gap:6px}
 .ds117-f :is(input,select,textarea){width:100%;box-sizing:border-box;min-height:36px;font-size:14px}.ds117-f textarea{min-height:56px;resize:vertical}
 .ds117-f.need :is(input,select,textarea){border-color:color-mix(in srgb,var(--warning,#d97706) 55%,var(--border))}
