@@ -82,9 +82,37 @@ window.dsXlGo=async function(){const R=X.rows.filter(r=>r.on);if(!R.length)retur
  save();closeModal("v15Backdrop");renderAll();if(detailId===m.id)renderDetail();
  toast(`사이트 엑셀 반영 — ${R.length}곳${nw?` (새 사이트 ${nw})`:""}${fid?" · 원본 보관":""}`)};
 
+// ---- 메인에서 불러오기 (12/24 건호): 사이트 Deal Sheet 에서 메인에 적어 둔 내용을 가져옴 · 사이트에 이미 적힌 칸은 건드리지 않음
+//  대상 = 사이트마다 따로 저장되는 칸 중 여러 사이트가 같은 내용인 것 (사업구도·일정·담당·자금조달·수금/지급 조건 글·기자재 표·리스크·인수인계 자료)
+//  용량·주소·준공일·매출 배분·협력업체는 사이트마다 달라 가져오지 않음 · 원청·계약일 등은 원래 메인 값을 그대로 보여주므로 대상 아님
+const F=v=>v!=null&&String(v).trim()!=="",J=v=>JSON.parse(JSON.stringify(v)),cut=v=>{v=String(v??"").replace(/\s+/g," ").trim();return v.length>60?v.slice(0,60)+"…":v};
+let IM=null;
+function imItems(m,s){const mx=m.xl66||{},sx=s.xl66||{},mo=mx.ov||{},so=sx.ov||{},mt=mx.terms||{},tt=sx.terms||{},W=()=>{if(!s.xl66)s.xl66={};s.xl66.ov=s.xl66.ov||{};s.xl66.terms=s.xl66.terms||{};return s.xl66},out=[];
+ const add=(l,v,has,fn)=>{if(F(v))out.push({l,v:cut(v),has:!!has,fn})};
+ add("사업구도 한 줄 요약",m.struct63,F(s.struct63),()=>{s.struct63=m.struct63});
+ [["start","착공 예정일"],["sales","영업 담당 (작성자)"],["wdate","작성일"],["hoBy","사업관리팀 인수 담당"],["hoDate","인수인계일"],["fund","사업자금조달 방법"]].forEach(([k,l])=>add(l,mo[k],F(so[k]),()=>{W().ov[k]=mo[k]}));
+ add("계통연계(수전) 목표일",m.codNA119?"해당 없음":m.codDate,F(s.codDate)||s.codNA119,()=>{if(m.codNA119){s.codNA119=1;s.codDate=""}else s.codDate=m.codDate});
+ [["in","수금 조건"],["out","지급 조건"],["burden","자금 부담"]].forEach(([k,l])=>add(l,mt[k],F(tt[k]),()=>{W().terms[k]=mt[k]}));
+ const blank=n=>({item:n,maker:"",model:"",spec:"",sup:"",own:"",note:""}),mEq=mx.eq&&mx.eq.length?mx.eq:((m.modules||[]).length||(m.inverters||[]).length)?[...(m.modules||[]).map(r=>Object.assign(blank("모듈"),{maker:r.maker||"",model:r.model||""})),...(m.inverters||[]).map(r=>Object.assign(blank("인버터"),{maker:r.maker||"",model:r.model||""})),blank("구조물"),blank("수배전반 (TR 포함)"),blank("기타")]:null;
+ const eqOn=l=>(l||[]).filter(x=>F(x.maker)||F(x.model)||F(x.sup));
+ if(mEq&&eqOn(mEq).length)add("주요 기자재 표",eqOn(mEq).map(x=>[x.item,x.maker,x.model].filter(Boolean).join(" ")).join(" · "),eqOn(sx.eq).length||(s.modules||[]).length||(s.inverters||[]).length,()=>{const eq=J(mEq);W().eq=eq;s.modules=eqRows66({eq},/^모듈/);s.inverters=eqRows66({eq},/^인버터/);s.moduleMaker=s.modules.map(r=>r.maker).filter(Boolean).join(", ");s.inverterMaker=s.inverters.map(r=>r.maker).filter(Boolean).join(", ")});
+ const rk=m.risk63||[];if(rk.length)add("특별조건·리스크",rk.length+"항목 — "+rk.map(r=>r.item).join(" · "),(s.risk63||[]).length,()=>{s.risk63=rk.map(r=>({id:"rk"+uid(),item:r.item,m:r.m||"",s:r.s||"",r:r.r||"",st:"확인 필요"}))});
+ const ho=(mx.ho||[]).filter(x=>F(x.loc)||F(x.ok)||F(x.note));if(ho.length)add("인수인계 자료 목록",(mx.ho||[]).length+"건 (인수 확인은 비워서 가져옴)",(sx.ho||[]).length,()=>{W().ho=mx.ho.map(x=>({doc:x.doc||"",loc:x.loc||"",ok:"",note:x.note||""}))});
+ return out}
+window.dsImOpen=function(sid){const s=sites.find(x=>x.id===sid),m=s&&main(s.projectId);if(!s||!m)return;const L=imItems(m,s),n=L.filter(x=>!x.has).length;
+ if(!L.length){toast("메인 Deal Sheet에 가져올 내용이 아직 없음 — 메인에 먼저 적어 주세요");return}IM={sid,L};
+ v15Modal(`<h2>메인에서 불러오기 <span class="hint" style="font-size:13px;font-weight:400">${esc(m.name)} → ${esc(s.name)}</span></h2>
+ <div class="hint" style="margin:-4px 0 10px">메인 Deal Sheet에 적어 둔 내용을 이 사이트의 빈 칸에 채움 · 이미 적힌 칸은 그대로 둠 · 용량·주소·준공일·매출 배분·협력업체는 사이트마다 달라 가져오지 않음 · 리스크 상태는 '확인 필요'로, 인수 확인은 빈칸으로 가져옴</div>
+ <div class="xl66-d" style="display:block"><table><tr><th style="width:26%">항목</th><th>메인 값</th><th style="width:22%">처리</th></tr>${L.map(x=>`<tr><td>${esc(x.l)}</td><td>${esc(x.v)}</td><td>${x.has?'<span class="hint">이미 입력됨 · 그대로</span>':"<b>채움</b>"}</td></tr>`).join("")}</table></div>
+ <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal('v15Backdrop')">취소</button><button class="btn" ${n?"":"disabled"} onclick="dsImGo()">${n?`불러오기 (${n}개 항목)`:"채울 빈 칸 없음"}</button></div>`,true)};
+window.dsImGo=function(){if(!IM)return;const s=sites.find(x=>x.id===IM.sid);if(!s)return;const L=IM.L.filter(x=>!x.has);L.forEach(x=>{try{x.fn()}catch(e){console.error("[dsxl im]",x.l,e)}});
+ s.updatedAt=new Date().toISOString();IM=null;save();closeModal("v15Backdrop");renderDetail();toast(`메인에서 불러옴 — ${L.length}개 항목`)};
+
 // ---- 메인 Deal Sheet 에 버튼 (사이트 Deal Sheet 화면에는 넣지 않음)
 const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);
- try{const p=main(detailId),c=$("dContent");if(!p||!c||detailTab!=="deal"||c.querySelector(".dss-of")||c.querySelector(".dsx-b"))return r;
+ try{const p=main(detailId),c=$("dContent");if(!p||!c||detailTab!=="deal"||c.querySelector(".dsx-b,.dsx-im"))return r;
+  if(c.querySelector(".dss-of")){/* 사이트 화면: 메인에서 불러오기 */const on=c.querySelector(".dss-bar button.on"),mm=on&&String(on.getAttribute("onclick")||"").match(/dsSite\('[^']*','([^']+)'\)/),hd=c.querySelector(".ds117-hd>div");
+   if(mm&&hd)hd.insertAdjacentHTML("beforeend",`<button class="btn btn-secondary btn-sm dsx-im" title="메인 Deal Sheet에 적어 둔 내용을 이 사이트의 빈 칸에 채움" onclick="dsImOpen('${mm[1]}')">메인에서 불러오기</button>`);return r}
   const bt=`<span class="dsx-b"><button class="btn btn-secondary btn-sm" onclick="dsXlDown('${p.id}')">사이트 엑셀 받기</button><button class="btn btn-sm" onclick="dsXlOpen('${p.id}')">사이트 엑셀 올리기</button></span>`;
   const h=c.querySelector(".dss-box .dss-h");
   if(h)h.insertAdjacentHTML("afterend",`<div class="dsx-row"><span class="hint">사이트를 엑셀로 한 번에 등록·갱신 · 시트 하나 = 사이트 하나 (기존 사업구조 요약 양식)</span>${bt}</div>`);
@@ -94,6 +122,7 @@ const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);
 
 const stl=document.createElement("style");stl.id="dsxl-css";stl.textContent=`
 .dsx-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;border:1px dashed var(--border);border-radius:10px}
+.dsx-im{margin-top:8px}
 .dsx-b{display:inline-flex;gap:6px;flex-wrap:wrap}.dsx-card{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
 `;document.head.appendChild(stl);
 })();
