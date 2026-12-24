@@ -27,15 +27,30 @@ const OV2=[["biz","구분","biz"],["vendor","파트너사","text",0,0,"","파트
  ["installType","설치방식","text",0,0,"","대지 / 지붕 / 수상"],["clientContact","발주처 담당 / 연락처","text"],["tags","태그","text",0,0,"","쉼표 구분 · 공공/민간은 구분에서"]];
 const gv=(p,k)=>k==="biz"?(typeof bizOf==="function"?bizOf(p).k:""):k.startsWith("ov.")?(RX(p).ov||{})[k.slice(3)]:p[k];
 
+// 12/24 건호: 발주처(사업주)는 '원청과 같으면 비움' 칸이라 비어 있어도 채운 것으로 셈 (완성도·빠진 항목에서 제외)
+const ovOk=(p,f)=>f[0]==="owner63"||filled(gv(p,f[0]));
 // ---- 섹션별 입력 개수
 function cnt(p,s){const sl=subsOf(p.id),X=RX(p);
- if(s==="ov"){const n=OV.filter(f=>filled(gv(p,f[0]))).length;return[n,OV.length]}
+ if(s==="ov"){const n=OV.filter(f=>ovOk(p,f)).length;return[n,OV.length]}
  if(s==="ct"){const a=[Number(p.amount)>0,filled(p.contractDate),sl.length>0,sl.length>0&&sl.every(x=>Number(x.amount)>0)];return[a.filter(Boolean).length,a.length]}
  if(s==="pl"){const T=X.terms||{},a=[Number(p.amount)>0,filled(T.in)||rounds64(p.id,"수금").length>0,filled(T.out)||sl.some(x=>rounds64(p.id,"지급",x.id).length),filled(T.burden)];return[a.filter(Boolean).length,a.length]}
  if(s==="eq"){const l=eqOf(p);return[l.filter(x=>filled(x.maker)||filled(x.model)||filled(x.sup)).length,l.length]}
  if(s==="rk"){const l=p.risk63||[];return[l.filter(r=>r.st==="해소").length,l.length]}
  if(s==="ho"){const l=hoOf(p);return[l.filter(x=>/^(확인|해당 없음)/.test(x.ok||"")).length,l.length]}/* 12/16: '해당 없음'도 끝난 것으로 셈 (없는 자료 때문에 인수인계가 끝나지 않던 것) */
  return[0,1]}
+// 12/24 건호: 왼쪽 메뉴의 3/4 만으로는 어디가 빠졌는지 알 수 없음 → 구역별 빠진 항목 이름 [이름, 이동할 칸]
+function missOf(p,s){const sl=subsOf(p.id),X=RX(p),T=X.terms||{},F=k=>'[data-f63="ds:'+k+'"]';
+ if(s==="ov")return OV.filter(f=>!ovOk(p,f)).map(f=>[f[1],F(f[0])]);
+ if(s==="ct"){return[[!(Number(p.amount)>0),"원청 계약금액",'[data-f63="p:amount"]'],[!filled(p.contractDate),"원청 계약일",'[data-f63="p:cdate"]'],[!sl.length,"협력업체 1곳 이상","#ql64f"],[!sl.length,"업체 계약금액",""]].filter(x=>x[0]).map(x=>[x[1],x[2]]).concat(sl.filter(x=>!(Number(x.amount)>0)).map(x=>[(subName(x)||"업체")+" 계약금액",'[data-f63="s:'+x.id+':amount"]']))}
+ if(s==="pl")return[[!(Number(p.amount)>0),"원청 계약금액 (2 계약 구도)",""],[!(filled(T.in)||rounds64(p.id,"수금").length>0),"수금 조건",F("tm.in")],[!(filled(T.out)||sl.some(x=>rounds64(p.id,"지급",x.id).length)),"지급 조건",F("tm.out")],[!filled(T.burden),"자금 부담",F("tm.burden")]].filter(x=>x[0]).map(x=>[x[1],x[2]]);
+ if(s==="eq")return eqOf(p).map((x,i)=>[x,i]).filter(([x])=>!(filled(x.maker)||filled(x.model)||filled(x.sup))).map(([x,i])=>[x.item||"품목 "+(i+1),F("eq:"+i+":maker")]);
+ if(s==="rk")return(p.risk63||[]).filter(r=>r.st!=="해소").map(r=>[r.item||"항목",""]);
+ if(s==="ho")return hoOf(p).map((x,i)=>[x,i]).filter(([x])=>!/^(확인|해당 없음)/.test(x.ok||"")).map(([x,i])=>[x.doc||"자료 "+(i+1),F("ho:"+i+":ok")]);
+ return[]}
+// 빠진 칸을 붉게 (12/24 건호) — 지금 열린 구역에서 missOf 가 가리키는 입력 칸
+function markMiss(p,c){try{missOf(p,CUR[p.id]||"ov").forEach(m=>{if(!m[1])return;const el=c.querySelector(m[1]);if(el)el.classList.add("ds117-miss")})}catch(e){console.error("[ds117 miss]",e)}}
+window.ds117Miss=function(pid,i){const p=proj(pid);if(!p)return;const m=missOf(p,CUR[pid]||"ov")[i];if(!m)return;const c=$("dContent");let el=null;try{el=m[1]?c.querySelector(m[1]):null}catch(e){}
+ const box=el?(el.closest(".ds117-f,.dl64-ch,.ql64,tr")||el):null;if(!box)return;box.scrollIntoView({behavior:"smooth",block:"center"});box.classList.remove("ds117-flash");void box.offsetWidth;box.classList.add("ds117-flash");if(el.focus)try{el.focus({preventScroll:true})}catch(e){}};
 function eqOf(p){const X=RX(p);if(X.eq&&X.eq.length)return X.eq;
  const r=(nm,rows)=>rows&&rows.length?rows.map(x=>({item:nm,maker:x.maker||"",model:x.model||"",spec:"",sup:"",own:"",note:""})):[{item:nm,maker:"",model:"",spec:"",sup:"",own:"",note:""}];
  return[...r("모듈",p.modules),...r("인버터",p.inverters),...["구조물","수배전반 (TR 포함)","기타"].map(n=>({item:n,maker:"",model:"",spec:"",sup:"",own:"",note:""}))]}
@@ -96,7 +111,8 @@ function body(p,s){const c=pl(p),X=RX(p),T=X.terms||{};
  if(s==="ov"){const ptn=typeof isPartner==="function"&&isPartner(p);return`<div class="ds117-g">${OV.map(f=>fld(p,f)).join("")}</div>
   <div class="ds117-sub" style="margin-top:18px">운영 정보 <span class="hint" style="font-weight:400">완성도 계산 제외</span></div><div class="ds117-g">${OV2.filter(f=>ptn||(f[0]!=="vendor"&&f[0]!=="motherRate")).map(f=>fld(p,f)).join("")}</div>`}
  if(s==="ct"){const tmp=document.createElement("div");tmp.innerHTML=dealTab64(p);const ct=tmp.querySelector(".dl64-sec");const ph=phase64(p);
-  return`${ph?`<div class="ds117-sub">사업지원 진행</div>${ph}`:""}${ct?ct.outerHTML:""}`}
+  let sd="";try{sd=window.st119Screen?st119Screen(p):""}catch(e){console.error("[st119]",e)}
+  return`${ph?`<div class="ds117-sub">사업지원 진행</div>${ph}`:""}${sd}${ct?ct.outerHTML:""}`}
  if(s==="pl"){const S=c.sim,tg=k=>S&&filled(S[k])&&String(T[k==="tin"?"in":k==="tout"?"out":"burden"]||"").trim()===String(S[k]).trim();const row=(n,l,v,x,cls)=>`<div class="ds117-pr ${cls||""}"><span class="n">${n}</span><span class="l">${l}</span><b>${v}</b><span class="x">${x||""}</span></div>`;
   const ta=(k,l,ph,btn)=>`<div class="ds117-f w"><label>${l}${(sk=>S&&filled(S[sk])?(tg(sk)?' <span class="ds118-tg">시뮬레이션 자동 입력</span>':filled(T[k])?` <button class="btn btn-secondary btn-sm" title="${esc(S[sk])}" onclick="ds118Use('${p.id}','${k}')">시뮬레이션 값으로</button>`:""):"")(k==="in"?"tin":k==="out"?"tout":"burden")}${btn?` <button class="btn btn-secondary btn-sm" onclick="ds117Terms('${p.id}','${btn}')">회차 내용으로 채우기</button>`:""}</label><textarea class="ms-in ta64" rows="2" data-f63="ds:tm.${k}" placeholder="${esc(ph)}" onchange="ds117('${p.id}','tm.${k}',this.value)">${esc(T[k]||"")}</textarea></div>`;
   const rin=termsTxt64(rounds64(p.id,"수금"));
@@ -149,7 +165,7 @@ function side(p){const c=pl(p),ck=checks(p),ok=ck.filter(x=>x[1]).length,X=RX(p)
   <div class="ds117-pl tot"><span>예상 이익</span><b class="${c.pf<0?"neg":""}">${n64(c.pf)}</b></div>
   <div class="ds117-gauge ${c.pf<0?"neg":""}"><i style="width:${g}%"></i></div><div class="ds117-pl"><span>이익률</span><b class="${c.pf<0?"neg":""}">${c.sell?c.rate.toFixed(2)+"%":"—"}</b></div></div>
  <div class="ds117-card"><div class="ds117-ch"><b>입력 체크</b><span class="ds117-n">${ok}/${ck.length}</span></div>
-  ${ck.map(([t,y,d],i)=>`<div class="ds117-ck ${y?"y":""}" role="button" tabindex="0" title="눌러서 입력 위치로 이동" onclick="ds117Go('${p.id}',${i})"><i>${y?"✓":""}</i><span>${t}${d?`<em>${esc(d)}</em>`:""}</span></div>`).join("")}
+  ${ck.map(([t,y,d],i)=>`<div class="ds117-ck ${y?"y":""}" role="button" tabindex="0" title="눌러서 입력 위치로 이동" onclick="ds117Go('${p.id}',${i})"><i>${y?"✓":""}</i><span>${t}${window.gt119&&gt119.on()&&gt119.req(t)?"<u>필수</u>":""}${d?`<em>${esc(d)}</em>`:""}</span></div>`).join("")}${window.gt119Side?gt119Side(p):""}
   <div class="hint" style="margin-top:8px">항목을 누르면 입력 위치로 이동 · 막는 기능 아님 · 개요서에 검증 근거로 표시</div></div>
  
  <div class="ds117-card"><div class="ds117-ch"><b>엑셀</b><span class="hint">사업구조 요약 양식</span></div>
@@ -160,16 +176,16 @@ function side(p){const c=pl(p),ck=checks(p),ok=ck.filter(x=>x[1]).length,X=RX(p)
 function html(p){const s=CUR[p.id]||"ov",m=SEC.find(x=>x[0]===s)||SEC[0],pc=pct(p),[n,t]=cnt(p,m[0]);
  return`<div class="ds117"><div class="ds117-hd"><div><div class="ds117-k">DEAL SHEET</div><b>사업구조 요약</b></div>
   <div class="ds117-meta"><div><span>원청</span><b title="${esc(p.client||"")}">${esc(p.client||"미입력")}</b></div><div><span>계약금액</span><b>${E(Number(p.amount)||0)}</b></div><div><span>완성도</span><b>${pc}%</b></div><div><span>입력 체크</span><b>${checks(p).filter(x=>x[1]).length}/${checks(p).length}</b></div>${window.rev117Badge?rev117Badge(p):""}${window.ap117Cell?`<div class="ap">${ap117Cell(p)}</div>`:""}</div></div>
- <div class="ds117-grid"><nav class="ds117-nav">${SEC.map(([k,no,l])=>{const[a,b]=cnt(p,k);return`<button class="${k===s?"on":""}" onclick="ds117Sec('${p.id}','${k}')"><i>${no}</i><span>${l}</span><em>${k==="rk"?(b?`${a}/${b} 해소`:"—"):`${a}/${b}`}</em></button>`}).join("")}
+ <div class="ds117-grid"><nav class="ds117-nav">${SEC.map(([k,no,l])=>{const[a,b]=cnt(p,k),ms=missOf(p,k);return`<button title="${ms.length?esc((k==="rk"?"미해소: ":"빠진 항목: ")+ms.map(x=>x[0]).join(" · ")):"빠진 항목 없음"}" class="${k===s?"on":""}" onclick="ds117Sec('${p.id}','${k}')"><i>${no}</i><span>${l}${ms.length?`<small>${esc(ms[0][0])}${ms.length>1?" 외 "+(ms.length-1):""}</small>`:""}</span><em class="${ms.length?"ms":b?"ok":""}">${k==="rk"?(b?`${a}/${b} 해소`:"—"):`${a}/${b}`}</em></button>`}).join("")}
   <div class="ds117-pc"><div class="ds117-bar"><i style="width:${pc}%"></i></div><span>완성도 ${pc}% · 자동 저장</span></div></nav>
  <section class="ds117-sh"><div class="ds117-sh-h"><div><span class="ds117-k">SECTION ${m[1]} / 6</span><h3>${m[2]}</h3></div>${m[0]==="rk"?"":`<span class="hint">${n}/${t} 입력</span>`}</div>
-  ${m[0]==="rk"?"":`<div class="ds117-bar sm"><i style="width:${t?Math.round(n/t*100):0}%"></i></div>`}<div class="ds117-sb">${body(p,m[0])}</div>
+  ${m[0]==="rk"?"":`<div class="ds117-bar sm"><i style="width:${t?Math.round(n/t*100):0}%"></i></div>`}${(()=>{const ms=missOf(p,m[0]);return ms.length?`<div class="ds117-ms"><b>${m[0]==="rk"?"미해소":"빠진 항목"} ${ms.length}</b>${ms.map((x,i)=>x[1]?`<button onclick="ds117Miss('${p.id}',${i})" title="눌러서 그 칸으로">${esc(x[0])}</button>`:`<span>${esc(x[0])}</span>`).join("")}</div>`:""})()}<div class="ds117-sb">${body(p,m[0])}</div>
   <div class="ds117-nx">${SEC.findIndex(x=>x[0]===s)>0?`<button class="btn btn-secondary btn-sm" onclick="ds117Sec('${p.id}','${SEC[SEC.findIndex(x=>x[0]===s)-1][0]}')">← 이전 섹션</button>`:"<span></span>"}${SEC.findIndex(x=>x[0]===s)<SEC.length-1?`<button class="btn btn-sm" onclick="ds117Sec('${p.id}','${SEC[SEC.findIndex(x=>x[0]===s)+1][0]}')">다음 섹션 →</button>`:""}</div></section>
  <aside class="ds117-side">${side(p)}</aside></div></div>`}
 window.ds117Html=html;window.ds117Checks=checks;window.ds117Pl=pl;window.ds117Pct=pct;
 
 // ---- 현장 상세 'deal' 탭 = Deal Sheet (탭 이름도 Deal Sheet)
-const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&detailTab==="deal"){c.innerHTML=html(p);c.querySelectorAll(".ta64").forEach(ta64)}if(p&&c&&detailTab==="overview")tidy(p,c)}catch(e){console.error("[deal117]",e)}return r};
+const _r=renderDetail;renderDetail=function(){const r=_r.apply(this,arguments);try{const p=proj(detailId),c=$("dContent");if(p&&c&&detailTab==="deal"){c.innerHTML=html(p);c.querySelectorAll(".ta64").forEach(ta64);markMiss(p,c)}if(p&&c&&detailTab==="overview")tidy(p,c)}catch(e){console.error("[deal117]",e)}return r};
 
 // 12/15: 개요 위 이익률 = 실행예산이 있으면 계약 − 실행예산 (01 칸·대표 홈 계획 마진과 같은 값) · 없으면 Deal Sheet 매입 합계가 다 채워졌을 때만
 function mg117(p,c0){let B=0;try{B=typeof budgetTotal==="function"?budgetTotal(p):0}catch(e){}const C=Number(p.amount)||0;
@@ -219,6 +235,12 @@ const st=document.createElement("style");st.id="deal117-css";st.textContent=`
 .ds117-nav i{flex:0 0 24px;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;background:var(--bg-elev2);color:var(--text-dim)}
 .ds117-nav button.on i{background:var(--dsA);color:#fff}
 .ds117-nav span{flex:1;font-size:13.5px;font-weight:700}.ds117-nav em{font-style:normal;font-size:11.5px;color:var(--text-faint,var(--text-dim));font-variant-numeric:tabular-nums}
+.ds117-nav span small{display:block;font-size:11px;font-weight:600;color:var(--warning,#d97706);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px;margin-top:1px}.ds117-nav span{min-width:0}
+.ds117-nav em.ms{color:var(--warning,#d97706);font-weight:700}.ds117-nav em.ok{color:var(--success,#16a34a);font-weight:700}
+.ds117-ms{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--warning,#d97706) 8%,transparent);border:1px solid color-mix(in srgb,var(--warning,#d97706) 35%,var(--border))}
+.ds117-ms b{font-size:12.5px;font-weight:800;color:var(--warning,#d97706);margin-right:4px}.ds117-ms :is(button,span){all:unset;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--bg-elev);border:1px solid var(--border)}.ds117-ms button{cursor:pointer}.ds117-ms button:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb)}.ds117-ms span{color:var(--text-dim)}
+.ds117 .ds117-miss{border-color:var(--danger,#dc2626)!important;background:color-mix(in srgb,var(--danger,#dc2626) 8%,var(--bg-elev))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--danger,#dc2626) 35%,transparent)}
+.ds117 .ds117-miss:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--danger,#dc2626) 30%,transparent)}
 .ds117-pc{margin-top:8px;padding:10px 6px 2px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-dim);display:grid;gap:6px}
 .ds117-bar{height:6px;border-radius:99px;background:var(--bg-elev2);overflow:hidden}.ds117-bar i{display:block;height:100%;border-radius:99px;background:var(--dsA);transition:width .3s}.ds117-bar.sm{height:4px;margin:0 0 14px}
 .ds117-sh{border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);padding:18px 20px 16px;min-width:0}

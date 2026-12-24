@@ -18,7 +18,7 @@ const accOn=()=>!!(window.ACC&&ACC.uid&&window.acc117AdmHtml);
 function body(){const d=draft,me=meName()||"";
  if(accOn())return`<div class="adm117-b" role="dialog" aria-modal="true"><div class="adm117-h"><div><div class="adm117-e">ADMIN</div><b>관리자</b></div><button class="btn-icon" onclick="adm117Close()">×</button></div>
  <section><div class="adm117-sh"><b>계정 · 권한</b><span class="hint">로그인하면 소속 팀 화면으로 바로 · 승인 권한이 있는 계정만 개요서 승인·반려</span></div>${acc117AdmHtml()}</section>
- <section><div class="adm117-sh"><b>기준값</b></div><label class="adm117-f"><span>개요서 이익률 기준 (%)</span><input class="ms-in" type="number" step="0.5" value="${esc(d.minRate)}" oninput="adm117R(this.value)"><em>개요서에 '기준 이상/미달'로 참고 표시 · 승인을 막지 않음</em></label></section>
+ <section><div class="adm117-sh"><b>기준값</b></div><label class="adm117-f"><span>개요서 이익률 기준 (%)</span><input class="ms-in" type="number" step="0.5" value="${esc(d.minRate)}" oninput="adm117R(this.value)"><em>개요서에 '기준 이상/미달'로 참고 표시 · 승인을 막지 않음</em></label></section>${window.gt119Adm?gt119Adm():""}
  <section><div class="adm117-sh"><b>데이터</b></div><div class="adm117-i"><b>데이터 관리</b><span>백업·복원·휴지통·계정 발급 · <a href="/admin" target="_blank" rel="noopener">관리 화면 열기</a></span></div></section>
  <div class="adm117-ft"><button class="btn btn-secondary" onclick="adm117Close()">닫기</button><button class="btn" onclick="adm117Save()">기준값 저장</button></div></div>`;
  return`<div class="adm117-b" role="dialog" aria-modal="true"><div class="adm117-h"><div><div class="adm117-e">ADMIN</div><b>관리자</b></div><button class="btn-icon" onclick="adm117Close()">×</button></div>
@@ -27,7 +27,7 @@ function body(){const d=draft,me=meName()||"";
  <tbody>${d.users.map(row).join("")||`<tr><td colspan="6" class="adm117-em">등록된 사용자 없음</td></tr>`}</tbody></table></div>
  <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="adm117Add()">+ 사용자 추가</button>
  <div class="hint" style="margin-top:8px">지금 이 브라우저의 사용자 이름: <b>${esc(me||"미설정")}</b> (오른쪽 위 설정) · 승인 기록은 이 이름으로 남음</div></section>
- <section><div class="adm117-sh"><b>기준값</b></div><label class="adm117-f"><span>개요서 이익률 기준 (%)</span><input class="ms-in" type="number" step="0.5" value="${esc(d.minRate)}" oninput="adm117R(this.value)"><em>개요서에 '기준 이상/미달'로 참고 표시 · 승인을 막지 않음</em></label></section>
+ <section><div class="adm117-sh"><b>기준값</b></div><label class="adm117-f"><span>개요서 이익률 기준 (%)</span><input class="ms-in" type="number" step="0.5" value="${esc(d.minRate)}" oninput="adm117R(this.value)"><em>개요서에 '기준 이상/미달'로 참고 표시 · 승인을 막지 않음</em></label></section>${window.gt119Adm?gt119Adm():""}
  <section><div class="adm117-sh"><b>계정 · 데이터</b></div>
  <div class="adm117-i"><b>로그인</b><span>지금은 공용 비밀번호 로그인 · 개인 계정(아이디·비밀번호·역할) 도입 시 위 사용자 표가 계정 목록이 됨</span></div>
  <div class="adm117-i"><b>데이터 관리</b><span>백업·복원·휴지통 · <a href="/admin" target="_blank" rel="noopener">데이터 관리 화면 열기</a></span></div></section>

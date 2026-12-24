@@ -34,11 +34,12 @@ window.goFirst116=function(){try{switchTab("home")}catch(e){}try{window.scrollTo
 // ---------- 팀별 메뉴 (12/11) ----------
 // 보이는 메뉴 = 아래 목록만 · 다른 묶음의 메뉴를 옮겨 보여줄 때는 MV117(메뉴 → 보일 묶음)
 const MENU117={pick:["home"],
- exec:["home","ap117"],// 12/11 건호: 대표·임원은 한 페이지 요약만 (현장·일정·실적관리 메뉴 없음)
+ exec:["home","ap117","fc118","ov119"],// 12/23 건호: 주요 현장(focus.js) · 12/24 개요서 모아보기(ovlist.js)
+ //// 12/11 건호: 대표·임원은 한 페이지 요약만 (현장·일정·실적관리 메뉴 없음)
  // 12/11 건호: 일정 메뉴 없앰(일정은 팀 홈의 '2주 일정'으로) · 팀 묶음 안 순서 통일 = Task → 진행사항 → 팀 업무 → 시뮬레이터
- sales:["home","projects","ap117","tasks@sales","progress@sales","gsim","bsim"],
- support:["home","projects","ap117","tasks@support","progress@support","permit","gsim","bsim"],
- pm:["home","projects","ap117","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
+ sales:["home","projects","ap117","ov119","tasks@sales","progress@sales","gsim","bsim"],
+ support:["home","projects","ap117","ov119","tasks@support","progress@support","permit","gsim","bsim"],
+ pm:["home","projects","ap117","ov119","tasks","progress","billing","permit","gantt","om","perf","pnl","erp:weekly","rptx"]};
 const ORD117={sales:["tasks@sales","progress@sales","gsim","bsim"],support:["tasks@support","progress@support","permit","gsim","bsim"]};
 const MV117={sales:{gsim:"sales",bsim:"sales"},support:{permit:"support",gsim:"support",bsim:"support"}};
 function menu117(){try{const k=role==="exec"?"exec":role==="staff"?team:"pick",on=new Set(MENU117[k]),mv=MV117[k]||{};

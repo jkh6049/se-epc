@@ -6,7 +6,7 @@ export type Rec = { c: string; id: string; d: any; by?: string; at?: string };
 // 백업 키 = 레코드 컬렉션 이름 (기존 코드에서 그대로 같음)
 export const COLS = [
   "projects", "ms", "pay", "tasks", "recur", "events", "plants", "insp", "as",
-  "vendors", "logs", "docs", "bills", "claims", "sites", "weekly", "forms", "subs", "replies", "opps", "sims",
+  "vendors", "logs", "docs", "bills", "claims", "sites", "weekly", "forms", "subs", "replies", "opps", "sims", "focus",
 ] as const;
 
 // 사람마다 다른 개인 설정 (공유 안 함) — 기존 SYNC_PERSONAL 과 같게 유지

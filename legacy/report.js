@@ -154,6 +154,8 @@ table.t{width:100%;border-collapse:collapse;table-layout:fixed}.t th,.t td{borde
 .ft{margin-top:8px;border-top:1px solid #999;padding-top:4px;font-size:7.4pt;color:#555;display:flex;justify-content:space-between}
 .body{border:1px solid #c9ced6;padding:6px 9px;font-size:8.6pt;line-height:1.55;break-inside:avoid}.chg{background:#fff3c4!important;box-shadow:inset 3px 0 0 #e0a100}.cl td.o{color:#777;text-decoration:line-through}.cl td.n{font-weight:700}.first{padding:4px 8px;border:1px dashed #9aa4b2;color:#444;font-size:8.4pt;margin:2px 0}
 .warn{margin-top:4px;padding:3px 6px;border:1px solid #f59e0b;background:#fffbeb;font-size:8pt}
+.pg+.pg{break-before:page;page-break-before:always}
+${window.st119Css||""}
 </style></head><body><div class="tb"><button class="p" onclick="window.print()">인쇄 / PDF 저장</button><button onclick="window.close()">닫기</button></div><div class="pg">
 <div class="hd"><div><h1>${esc(title)}</h1><div class="s">사업 개요서 · 사내 결재 첨부용 · 문서번호 ${no}${(()=>{const r=rev117Now(p);return r?` · Rev.${r.no}${r.chg?` 이후 변경 ${r.chg}건`:""}`:""})()}</div><div class="s">${esc(p.name)}</div></div>
 <table class="ap"><tr><th>작성</th><th>검토</th><th>승인</th></tr><tr><td>${(()=>{const live=a.st==="요청"||a.st==="승인"||a.st==="반려";return`${esc(live&&a.reqBy?a.reqBy:(me()||O.sales||""))}<small>${live?D(a.reqAt):""}</small>`})()}</td><td></td><td>${stamp}${a.by?`<small>${esc(a.by)}</small>`:""}</td></tr></table></div>
@@ -199,7 +201,7 @@ ${(open.length?open:rk).map(r=>`<tr><td>${esc(r.item||"")}</td><td>${esc(r.r||r.
 
 ${(a.msgs||[]).length?`<h2>결재 의견</h2><table class="t"><colgroup><col style="width:16%"><col style="width:10%"><col style="width:56%"><col style="width:18%"></colgroup><thead><tr><th>이름</th><th>구분</th><th>의견</th><th>일시</th></tr></thead>${a.msgs.filter(m=>m.k!=="req").map(m=>`<tr><td>${esc(m.who)}</td><td class="${m.k==="ok"?"ok":m.k==="no"?"ng":""}">${m.k==="ok"?"승인":m.k==="no"?"반려":m.k==="cancel"?"취소":"의견"}</td><td>${esc(m.t||"")}</td><td>${D(m.at)} ${kstIso(m.at).slice(11,16)}</td></tr>`).join("")||`<tr><td colspan="4" class="mut">의견 없음</td></tr>`}</table>`:""}
 <div class="ft"><span>에스에너지 EPC사업부 관리시스템 · Deal Sheet 입력값에서 자동 생성 · 분량에 따라 여러 장 · ${ACCT()?"결재 기록 = 로그인 계정":"승인은 계정 도입 전 임시 기록"}</span><span>출력 ${D(now())} ${new Date().toTimeString().slice(0,5)}</span></div>
-</div><script>(function(){return;function fit(){var pg=document.querySelector(".pg"),ft=document.querySelector(".ft");if(!pg||!ft)return;document.documentElement.style.setProperty("--z","1");pg.style.zoom=1;
+</div>${(()=>{try{return window.st119Page?st119Page(p,no):""}catch(e){console.error("[st119]",e);return""}})()}<script>(function(){return;function fit(){var pg=document.querySelector(".pg"),ft=document.querySelector(".ft");if(!pg||!ft)return;document.documentElement.style.setProperty("--z","1");pg.style.zoom=1;
  var mm=96/25.4,h=ft.getBoundingClientRect().bottom-pg.getBoundingClientRect().top-11*mm,lim=275*mm;if(h>lim)pg.style.zoom=(lim/h).toFixed(3)}
  window.addEventListener("load",fit);window.addEventListener("beforeprint",fit)})()</script></body></html>`}
 window.ov117Html=docHtml;
