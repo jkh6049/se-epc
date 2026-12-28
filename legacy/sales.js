@@ -40,7 +40,7 @@ window.sl117Win=function(id){const o=opps.find(x=>x.id===id);if(!o)return;if(o.p
  if(!confirm(`'${o.name}' 수주 처리 — 현장을 만들고 Deal Sheet(계약 구도·손익) 입력으로 넘어갑니다.\n계약 승인(개요서) 전까지는 '영업' 현장으로 보입니다.`))return;
  const now=new Date().toISOString();
  const p={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),colorIdx:projects.length%COLORS.length,createdAt:now,updatedAt:now,name:o.name,client:o.client||"",clientContact:o.contact||"",address:o.address||"",capacity:o.capacity||"",type:o.type||"etc",amount:Number(o.amount)||0,
-  budget:{status:"작성중",approvedAt:"",lines:{},changes:[]},costs:[],toxic:{},billSkip:[],tags:"",source:o.kind==="입찰"?"입찰":"영업",stage:"contract",ppa:L("ppa")[L("ppa").length-1],owner:"",scope:["설계","인허가","시공","사용전검사","준공도서"],statusLine:"",note:o.note||"",
+  budget:{status:"작성중",approvedAt:"",lines:{},changes:[]},costs:[],toxic:{},billSkip:[],tags:o.gov==="정부지원과제"?"정부지원과제":"",source:o.kind==="입찰"?"입찰":"영업",stage:"contract",ppa:L("ppa")[L("ppa").length-1],owner:"",scope:["설계","인허가","시공","사용전검사","준공도서"],statusLine:"",note:o.note||"",
   contractDate:"",deadline:o.end||"",sales117:{oppId:o.id,kind:o.kind,wonAt:today(),by:o.owner||""}};
  p.xl66={ov:{sales:o.owner||"",wdate:today()},terms:{}};
  projects.push(p);try{genMilestones(p,today());genDocs(p)}catch(e){console.error(e)}
@@ -54,7 +54,7 @@ window.sl117Edit=function(id){const o=id?opps.find(x=>x.id===id):{kind:"입찰",
  const f=(k,l,t,ex)=>{const v=o[k]??"";const a=`id="sl117-${k}" class="ms-in"`;return`<label class="sl117-f${ex&&ex.w?" w":""}"><span>${l}</span>${t==="sel"?`<select ${a}>${ex.o.map(x=>`<option ${String(x)===String(v)?"selected":""}>${x}</option>`).join("")}</select>`:t==="ta"?`<textarea ${a} rows="2">${esc(v)}</textarea>`:`<input ${a} ${t==="date"?'type="date"':""} value="${esc(v)}" ${ex&&ex.ph?`placeholder="${esc(ex.ph)}"`:""}>`}</label>`};
  const d=document.createElement("div");d.id="sl117m";d.className="sl117-m";
  d.innerHTML=`<div class="sl117-mb" role="dialog" aria-modal="true"><div class="sl117-mh"><b>${id?"영업 기회 수정":"영업 기회 등록"}</b><button class="btn-icon" onclick="this.closest('.sl117-m').remove()">×</button></div>
- <div class="sl117-fg">${f("name","사업명","",{w:1,ph:"예: ○○산단 지붕 태양광 1.2MW"})}${f("kind","수주 구분","sel",{o:["입찰","민간"]})}<label class="sl117-f"><span>단계</span><select id="sl117-st" class="ms-in"></select></label>
+ <div class="sl117-fg">${f("name","사업명","",{w:1,ph:"예: ○○산단 지붕 태양광 1.2MW"})}${f("kind","수주 구분","sel",{o:["입찰","민간"]})}${f("gov","정부지원과제","sel",{o:["해당 없음","정부지원과제"]})}<label class="sl117-f"><span>단계</span><select id="sl117-st" class="ms-in"></select></label>
  ${f("client","고객 (발주처·사업주)","",{ph:"회사명"})}${f("contact","고객 담당 / 연락처","")}${f("amount","예상 계약금액 (원, VAT 별도)","",{ph:"예: 12억 또는 1200000000"})}${f("prob","수주 가능성 (%)","sel",{o:[10,20,30,50,70,90]})}
  ${f("capacity","용량 (kWp)","")}${f("type","유형","sel",{o:L("types").map(x=>x.label)})}${f("address","사업지","",{w:1})}
  ${f("due","다음 마감 (입찰일·제안 기한 등)","date")}${f("end","준공 희망일","date")}${f("next","다음 할 일","",{w:1,ph:"예: 현장 실사 일정 조율"})}${f("owner","영업 담당","")}${f("src","발굴 경로","",{ph:"예: 나라장터 · 소개 · 기존 고객"})}${f("note","메모","ta",{w:1})}</div>
@@ -67,7 +67,7 @@ window.sl117Edit=function(id){const o=id?opps.find(x=>x.id===id):{kind:"입찰",
  d.querySelector("#sl117-name").focus();
  d.querySelector("#sl117-ok").onclick=()=>{const g=k=>{const e=d.querySelector("#sl117-"+k);return e?e.value.trim():""};if(!g("name")){alert("사업명을 입력하세요");return}
   const n=id?o:{id:"op"+uid(),createdAt:new Date().toISOString(),status:"진행",hist:[]};const was=id?JSON.stringify([o.kind,o.st,o.amount]):"";
-  ["name","kind","client","contact","capacity","address","due","end","next","owner","src","note"].forEach(k=>n[k]=g(k));n.st=Number(g("st"))||0;n.prob=Number(g("prob"))||0;n.amount=num64(g("amount"))||0;
+  ["name","kind","gov","client","contact","capacity","address","due","end","next","owner","src","note"].forEach(k=>n[k]=g(k));n.st=Number(g("st"))||0;n.prob=Number(g("prob"))||0;n.amount=num64(g("amount"))||0;
   const tl=L("types").find(x=>x.label===g("type"));n.type=tl?tl.code:"etc";
   if(!id){log(n,"등록");opps.push(n)}else if(was!==JSON.stringify([n.kind,n.st,n.amount]))log(n,"수정");
   closeM();touch(n)}};
@@ -94,7 +94,7 @@ function salesHtml(){const L1=live(),yr=today().slice(0,4);
  const rows=opps.filter(o=>(F.done?o.status!=="진행":o.status==="진행"||!o.status)&&(F.kind==="all"||o.kind===F.kind)).sort((a,b)=>(b.st||0)-(a.st||0)||String(a.due||"9").localeCompare(String(b.due||"9")));
  const step=o=>`<div class="sl117-st">${(SK[o.kind]||SK.입찰).map((s,i)=>`<button class="${i<(o.st||0)?"d":i===(o.st||0)?"c":""}" title="${s}" ${o.status&&o.status!=="진행"?"disabled":`onclick="event.stopPropagation();sl117St('${o.id}',${i})"`}><i></i><span>${s}</span></button>`).join("")}</div>`;
  const due=o=>{const x=dd(o.due);return o.due?`<span class="${x!=null&&x<0?"late":x!=null&&x<=7?"soon":""}">${esc(o.due.slice(5).replace("-","."))}${x!=null?` · ${x<0?Math.abs(x)+"일 지남":x===0?"오늘":"D-"+x}`:""}</span>`:'<span class="hint">—</span>'};
- const tr=o=>`<tr onclick="sl117Edit('${o.id}')"><td><b>${esc(o.name)}</b><div class="hint">${esc(o.client||"고객 미입력")}${o.capacity?" · "+esc(isFinite(+o.capacity)?(+o.capacity).toLocaleString("ko-KR"):o.capacity)+"kWp":""}</div></td><td><span class="sl117-kd ${o.kind==="민간"?"p":"b"}">${esc(o.kind||"입찰")}</span></td><td>${step(o)}</td>
+ const tr=o=>`<tr onclick="sl117Edit('${o.id}')"><td><b>${esc(o.name)}</b><div class="hint">${esc(o.client||"고객 미입력")}${o.capacity?" · "+esc(isFinite(+o.capacity)?(+o.capacity).toLocaleString("ko-KR"):o.capacity)+"kWp":""}</div></td><td><span class="sl117-kd ${o.kind==="민간"?"p":"b"}">${esc(o.kind||"입찰")}</span>${o.gov==="정부지원과제"?` <span class="sl117-kd p" title="정부지원과제">정부지원</span>`:""}</td><td>${step(o)}</td>
   <td class="num">${o.amount?E(o.amount):"—"}${o.bs118&&o.bs118.sim?`<div class="hint" title="실행예산 시뮬레이션: ${esc(o.bs118.name||"")}">이윤 ${Number(o.bs118.rate).toFixed(1)}%</div>`:""}</td><td class="num">${o.prob?o.prob+"%":"—"}</td><td>${due(o)}</td><td class="sl117-nx">${esc(o.next||"")}</td><td>${esc(o.owner||"")}</td>
   <td onclick="event.stopPropagation()">${o.status==="수주"?`<button class="btn btn-secondary btn-sm" onclick="sl117Win('${o.id}')">현장 열기</button>`:o.status==="실주"?`<span class="hint" title="${esc(o.lostWhy||"")}">실주</span> <button class="btn btn-secondary btn-sm" onclick="sl117Re('${o.id}')">다시 진행</button>`:`<button class="btn btn-secondary btn-sm win16" onclick="sl117Win('${o.id}')">수주</button> <button class="btn btn-secondary btn-sm" onclick="sl117Lost('${o.id}')">실주</button>`}</td></tr>`;
  const seg=(k,v,l)=>`<button class="${F[k]===v?"active":""}" onclick="sl117F('${k}',${typeof v==="string"?`'${v}'`:v})">${l}</button>`;

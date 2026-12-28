@@ -20,12 +20,12 @@ const OV=[
  ["client","원청 (매출 계약)","text",1],["owner63","발주처(사업주)","text",0,0,"","원청과 같으면 비움"],
  ["ov.start","착공 예정일","date"],["deadline","준공 예정일","date",1],["codDate","계통연계(수전) 목표일","date"],["contractDate","원청 계약 체결일","date",1],
  ["struct63","사업구도 한 줄 요약","ta",1,1,"","예: 반도코리아와 단독 EPC 도급 · 구조물·전기 하도급 · 모듈·인버터 당사 구매"],
- ["ov.sales","영업 담당 (작성자)","text"],["ov.wdate","작성일","date"],["ov.hoBy","사업관리팀 인수 담당","text"],["ov.hoDate","인수인계일","date"],
+ ["ov.sales","영업 담당 (작성자)","text"],["ov.wdate","작성일","date"],["ov.hoBy","사업관리팀 인수 담당","pm"],["ov.hoDate","인수인계일","date"],
  ["ov.fund","사업자금조달 방법","text",0,0,"","예: PF · 자기자본 · 리스"]];
 // ---- 운영 정보 (12/11: 현장 [편집] 창을 없애며 옮겨 온 칸 · 완성도 계산 제외)
-const OV2=[["biz","구분","biz"],["vendor","파트너사","text",0,0,"","파트너 수행일 때"],["motherRate","마더 목표 마진","num",0,0,"%"],
+const OV2=[["biz","구분","biz"],["gov120","정부지원과제","gov"],["vendor","파트너사","text",0,0,"","파트너 수행일 때"],["motherRate","마더 목표 마진","num",0,0,"%"],
  ["installType","설치방식","text",0,0,"","대지 / 지붕 / 수상"],["clientContact","발주처 담당 / 연락처","text"],["tags","태그","text",0,0,"","쉼표 구분 · 공공/민간은 구분에서"]];
-const gv=(p,k)=>k==="biz"?(typeof bizOf==="function"?bizOf(p).k:""):k.startsWith("ov.")?(RX(p).ov||{})[k.slice(3)]:p[k];
+const gv=(p,k)=>k==="gov120"?(window.gov120Is&&gov120Is(p)?"y":""):k==="ov.hoBy"?((RX(p).ov||{}).hoBy||p.owner||""):k==="biz"?(typeof bizOf==="function"?bizOf(p).k:""):k.startsWith("ov.")?(RX(p).ov||{})[k.slice(3)]:p[k];
 
 // 12/24 건호: 발주처(사업주)는 '원청과 같으면 비움' 칸이라 비어 있어도 채운 것으로 셈 (완성도·빠진 항목에서 제외)
 // 12/24 건호: 계통연계 목표일·사업자금조달은 '해당 없음'을 고를 수 있음 (날짜 칸은 p.codNA119 표시로 따로 둠 — 날짜를 쓰는 다른 화면에 글자가 섞이지 않게)
@@ -83,10 +83,12 @@ function pct(p){let n=0,t=0;SEC.forEach(([s])=>{if(s==="rk")return;const[a,b]=cn
 window.ds117=function(pid,k,v){const p=proj(pid);if(!p)return;if(typeof v==="string")v=v.trim();
  if(k==="amount"||k==="dcAmt63"){dlP64(pid,k,v);return}
  if(k==="biz"){const was=typeof isPartner==="function"&&isPartner(p);if(typeof setBiz70==="function")setBiz70(p,v);const now=v==="ptn";if(was!==now&&typeof setPartnerMode==="function")setPartnerMode(p,now,false);touch64(pid);dlR64();try{renderAll();renderDetail()}catch(e){}return}
+ if(k==="gov120"){if(window.gov120Set)gov120Set(p,v==="y");touch64(pid);dlR64();try{renderAll()}catch(e){}return}
+ if(k==="ov.hoBy")p.owner=v;// 12/28: 사업관리 담당과 같은 값 (한 곳에서만 입력)
  if(k==="motherRate")v=v===""?"":Number(v);
  if(k.startsWith("ov."))WX(p).ov[k.slice(3)]=v;else if(k.startsWith("tm."))WX(p).terms[k.slice(3)]=v;else p[k]=v;
  if(k==="contractDate"&&v&&!p.cst64)p.cst64="계약완료";
- touch64(pid);dlR64();if(["name","client","deadline","contractDate","type","capacity"].includes(k))try{renderAll()}catch(e){}};
+ touch64(pid);dlR64();if(["name","client","deadline","contractDate","type","capacity","ov.hoBy"].includes(k))try{renderAll()}catch(e){}};
 window.ds119Na=function(pid,k){const p=proj(pid);if(!p||!NA119[k])return;const on=naOn(p,k);
  if(k==="codDate"){if(on)delete p.codNA119;else{p.codNA119=1;p.codDate=""}}else WX(p).ov[k.slice(3)]=on?"":"해당 없음";
  touch64(pid);dlR64();if(k==="codDate")try{renderAll()}catch(e){}};
@@ -108,6 +110,8 @@ function fld(p,[k,l,t,req,wide,u,ph]){const v=gv(p,k),id=`ds:${k}`,on=`onchange=
  else if(t==="ta")inp=`<textarea class="ms-in ta64" rows="2" data-f63="${id}" placeholder="${esc(ph||"")}" ${on}>${esc(v||"")}</textarea>`;
  else if(t==="type")inp=`<select class="ms-in" data-f63="${id}" ${on}>${L("types").map(x=>`<option value="${x.code}" ${x.code===v?"selected":""}>${esc(x.label)}</option>`).join("")}</select>`;
  else if(t==="biz")inp=`<select class="ms-in" data-f63="${id}" ${on}>${(typeof BIZ70!=="undefined"?BIZ70:[]).map(([c,l])=>`<option value="${c}" ${c===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+ else if(t==="gov")inp=`<select class="ms-in" data-f63="${id}" ${on}><option value="">해당 없음</option><option value="y" ${v==="y"?"selected":""}>정부지원과제</option></select>`;
+ else if(t==="pm"&&window.pm120&&pm120().length){const P=pm120();inp=`<select class="ms-in" data-f63="${id}" ${on}><option value="">미정</option>${P.concat(v&&!P.includes(v)?[v]:[]).map(n=>`<option value="${esc(n)}" ${n===v?"selected":""}>${esc(n)}</option>`).join("")}</select>`}
  else if(t==="date"&&(!filled(v)||isoD(v)))inp=`<input type="date" class="ms-in" data-f63="${id}" value="${esc(v||"")}" ${on}>`;
  else inp=`<input class="ms-in${t==="num"?" num":""}" data-f63="${id}" value="${esc(v??"")}" placeholder="${esc(ph||"")}" ${on}>`;
  return`<div class="ds117-f${wide?" w":""}${req&&!filled(v)?" need":""}">${lab}${inp}</div>`}
