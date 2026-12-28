@@ -125,11 +125,25 @@
     } catch (e) {}
   }
 
+  // 보기 전용 계정이 무언가 바꿨을 때: 안내 한 번 + 서버 데이터 다시 받기 (연달아 와도 한 번만)
+  var roT = 0;
+  function roBack() {
+    // 서버 데이터를 받은 직후(3초 안)의 변경 = 화면이 스스로 하는 데이터 맞춤 → 조용히 버림 (되돌리기를 반복하지 않게)
+    if (Date.now() - (L.snapAt || 0) < 3000) return;
+    clearTimeout(roT);
+    roT = setTimeout(function () {
+      try { if (typeof toast === "function") toast("보기 전용 계정 — 수정 내용은 저장되지 않습니다"); } catch (x) {}
+      raw({ t: "hello", name: myName() });
+    }, 300);
+  }
+
   // ---------- 보내기 ----------
   SYNC.connect({
     send: function (ops) {
       // 첫 서버 데이터를 받기 전에 생긴 변경 = 예전 브라우저 데이터 정리 과정 → 보내지 않음 (서버 데이터를 덮어쓰지 않게)
       if (!L.everReady) return;
+      // 보기 전용 계정: 변경을 보내지도 쌓아 두지도 않고, 화면을 서버 데이터로 되돌림 (서버도 거절함)
+      if (window.ACC && window.ACC.ro) { roBack(); return; }
       var b = ++L.bid;
       // 전체 복원(통합 엑셀·백업 파일) 직후 20초 안의 묶음 = 복원 묶음 표시 → 서버가 대량 삭제 차단 대신 복원 직전 백업 후 반영
       var r = window.__epcRestore && Date.now() < window.__epcRestore ? 1 : 0;
@@ -151,7 +165,7 @@
       if (e.data === "pong") return;
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.t === "snap") {
-        L.me = m.me;
+        L.me = m.me; L.snapAt = Date.now();
         var rescue = !L.everReady ? grabOutage() : null;
         window.LIVE_OK = 1; // 첫 서버 데이터 도착 (그 전에는 홈 숫자 '불러오는 중')
         applySnap(m.recs || []);
@@ -169,6 +183,13 @@
       } else if (m.t === "ack") {
         L.pending = L.pending.filter(function (p) { return p.b !== m.b; });
         savePending();
+      } else if (m.t === "reject" && m.ro) {
+        L.pending = L.pending.filter(function (p) { return p.b !== m.b; });
+        savePending();
+        roBack();
+      } else if (m.t === "acct") {
+        // 관리자가 이 계정의 권한(보기 전용 등)을 바꿈 → 계정 정보 다시 읽기
+        try { if (typeof window.acc117Reload === "function") window.acc117Reload(); } catch (x) {}
       } else if (m.t === "reject") {
         // 서버가 대량 삭제를 차단: 그 묶음은 버리고 서버 데이터로 화면을 되돌림
         L.pending = L.pending.filter(function (p) { return p.b !== m.b; });

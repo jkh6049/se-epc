@@ -129,15 +129,14 @@ function docHtml(p){const c=ds117Pl(p),X=p.xl66||{},T=X.terms||{},O=X.ov||{},a=p
  if(reqOpen){bs=a.base?RV(a.base.no):null;cmp=a.data||revData(p)}else if(a.st==="승인"&&a.rev){bs=a.base?RV(a.base.no):null;cmp=(RV(a.rev)||{}).data||revData(p)}else{bs=base;cmp=revData(p)}
  const dl=bs?diff(bs.data,cmp):[];const K=new Set(dl.map(x=>x.k));const H=(k,c)=>{const on=K.has(k);return on||c?` class="${[c||"",on?"chg":""].join(" ").trim()}"`:""};
  const title=a.title&&(a.st==="요청"||a.st==="승인"||a.st==="반려")?a.title:"사업 개요서";
- const stamp=a.st==="승인"?`<div class="stp">승인<small>${D(a.at)}</small></div>`:a.st==="반려"?`<div class="stp n">반려<small>${D(a.at)}</small></div>`:"";
+ const stamp=a.st==="승인"?`<div class="stp">승인<small>${D(a.at).slice(2)}</small></div>`:a.st==="반려"?`<div class="stp n">반려<small>${D(a.at).slice(2)}</small></div>`:"";
  const rate=c.sell?c.rate:0,ok=rate>=min;
- return`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>사업개요서_${esc(String(p.short||p.name).slice(0,20))}</title><style>
+ return`<!doctype html><html lang="ko" class="ov-doc"><head><meta charset="utf-8"><title>사업개요서_${esc(String(p.short||p.name).slice(0,20))}</title><style>
 @page{size:A4 portrait;margin:11mm 12mm}
 tr,.hd,.kv,.g2>div,.ck,.warn,.ft{break-inside:avoid;page-break-inside:avoid}h2{break-after:avoid;page-break-after:avoid}thead{display:table-header-group}
 .blk{break-inside:avoid;page-break-inside:avoid}*{box-sizing:border-box}
 body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#111;font-size:8.6pt;line-height:1.38;background:#e9ecf1}
 .pg{width:210mm;min-height:297mm;margin:12px auto;background:#fff;padding:11mm 12mm;box-shadow:0 4px 24px rgba(0,0,0,.15)}
-@media print{body{background:#fff}.pg{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}.tb{display:none}.g2{display:block}.g2>div{margin-bottom:2px}}
 .tb{position:sticky;top:0;display:flex;gap:8px;justify-content:center;padding:10px;background:#1f2937}.tb button{font:600 13px "Malgun Gothic";padding:7px 16px;border-radius:7px;border:0;cursor:pointer}.tb .p{background:#2563eb;color:#fff}
 .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:7px}
 .hd h1{font-size:17pt;margin:0;letter-spacing:-.02em}.hd .s{font-size:8pt;color:#555;margin-top:3px}
@@ -156,6 +155,10 @@ table.t{width:100%;border-collapse:collapse;table-layout:fixed}.t th,.t td{borde
 .warn{margin-top:4px;padding:3px 6px;border:1px solid #f59e0b;background:#fffbeb;font-size:8pt}
 .pg+.pg{break-before:page;page-break-before:always}
 ${window.st119Css||""}
+/* 인쇄·PDF = 화면에 보이는 개요서 그대로 (2026-12-28): 배경색·막대·범례 색을 인쇄에도 내보내고, 위쪽 버튼 줄만 뺌.
+   이 묶음은 맨 끝에 둠 — 앞에 두면 뒤의 .tb·.g2 규칙에 덮여 버튼 줄이 PDF에 찍히고 색이 빠짐 */
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{html,body{background:#fff!important}.tb{display:none!important}.pg{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}}
 </style></head><body><div class="tb"><button class="p" onclick="window.print()">인쇄 / PDF 저장</button><button onclick="window.close()">닫기</button></div><div class="pg">
 <div class="hd"><div><h1>${esc(title)}</h1><div class="s">사업 개요서 · 사내 결재 첨부용 · 문서번호 ${no}${(()=>{const r=rev117Now(p);return r?` · Rev.${r.no}${r.chg?` 이후 변경 ${r.chg}건`:""}`:""})()}</div><div class="s">${esc(p.name)}</div></div>
 <table class="ap"><tr><th>작성</th><th>검토</th><th>승인</th></tr><tr><td>${(()=>{const live=a.st==="요청"||a.st==="승인"||a.st==="반려";return`${esc(live&&a.reqBy?a.reqBy:(me()||O.sales||""))}<small>${live?D(a.reqAt):""}</small>`})()}</td><td></td><td>${stamp}${a.by?`<small>${esc(a.by)}</small>`:""}</td></tr></table></div>

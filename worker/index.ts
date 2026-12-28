@@ -19,7 +19,7 @@ export interface Env {
 }
 
 type Att = { cid: string; name: string; color: string; page: string; uid?: string; sh?: number };
-type User = { uid: string; name: string; pos: string; team: string; perm: string; ap: number; salt: string; hash: string; admin: number; active: number; m: number; ver: number; created: string; last: string; fails: number; lockUntil: string; tempAt?: string };
+type User = { uid: string; name: string; pos: string; team: string; perm: string; ap: number; salt: string; hash: string; admin: number; active: number; m: number; ver: number; created: string; last: string; fails: number; lockUntil: string; tempAt?: string; ro?: number };
 
 // ---------- 개인 계정 비밀번호 (PBKDF2-SHA256 · 사용자별 salt) ----------
 const enc2 = new TextEncoder();
@@ -290,7 +290,7 @@ export class Hub extends DurableObject<Env> {
     // 개인 계정 (2026-11-18): 관리자가 발급 · 비밀번호는 해시만 저장
     this.sql.exec(`CREATE TABLE IF NOT EXISTS users(uid TEXT PRIMARY KEY, name TEXT, pos TEXT, salt TEXT, hash TEXT, admin INTEGER DEFAULT 0, active INTEGER DEFAULT 1, m INTEGER DEFAULT 1, ver INTEGER DEFAULT 1, created TEXT, last TEXT, fails INTEGER DEFAULT 0, lockUntil TEXT)`);
     // 변경 이력 (2026-11-18): 누가·언제·무엇을 추가/수정/삭제 — 직원 누구나 '변경 이력' 탭에서 열람 (1년 보관)
-    for (const col of ["team TEXT DEFAULT ''", "ap INTEGER DEFAULT 0", "perm TEXT DEFAULT ''", "tempAt TEXT"]) { try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch {} }
+    for (const col of ["team TEXT DEFAULT ''", "ap INTEGER DEFAULT 0", "perm TEXT DEFAULT ''", "tempAt TEXT", "ro INTEGER DEFAULT 0"]) { try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch {} }
     this.sql.exec("UPDATE users SET perm = team || ',guide' WHERE (perm IS NULL OR perm = '') AND team IN ('exec','sales','support','pm')");
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hist(hid INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, c TEXT, id TEXT, op TEXT, pid TEXT, label TEXT, ch TEXT)`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS hist_pid ON hist(pid, hid)");
@@ -343,6 +343,13 @@ export class Hub extends DurableObject<Env> {
     const [uid, ver] = v.split("~");
     const u = this.user(uid);
     return u && u.active && u.ver === Number(ver) ? u : null;
+  }
+  // 보기 전용 계정 (2026-12-28): 화면은 열람 · 저장·삭제·업로드·결재는 서버가 거절 (관리자에게는 걸리지 않음)
+  isRo(u: User | null | undefined): boolean {
+    return !!(u && u.ro && !u.admin);
+  }
+  roDeny(req: Request): Response | null {
+    return this.isRo(this.reqUser(req)) ? json({ error: "보기 전용 계정입니다. 내용은 볼 수 있고 수정은 할 수 없습니다.", ro: 1 }, 403) : null;
   }
   sharedOn(): boolean {
     return this.kvGet("sharedOff") !== "1";
@@ -503,6 +510,7 @@ export class Hub extends DurableObject<Env> {
 
     // 초기 데이터 넣기: 서버가 비어 있을 때만. 덮어쓰기(?force=1)는 관리자 비밀번호 필요 (바깥 fetch에서 확인)
     if (p === "/api/seed" && req.method === "POST") {
+      { const d = this.roDeny(req); if (d) return d; }
       if (url.searchParams.get("force") === "1") {
         const au = this.reqUser(req);
         if (req.headers.get("x-admin-ok") !== "1" && !(au && au.admin)) return json({ error: "관리자 권한 필요" }, 403);
@@ -552,18 +560,20 @@ export class Hub extends DurableObject<Env> {
     if (p === "/api/me") {
       const u = this.reqUser(req);
       if (!u) return json({ shared: !!req.headers.get("x-shared") });
-      return json({ uid: u.uid, name: u.name, pos: u.pos, admin: !!u.admin, m: u.m, team: u.team || "", perm: (u.perm || "").split(",").filter(Boolean), ap: !!u.ap });
+      return json({ uid: u.uid, name: u.name, pos: u.pos, admin: !!u.admin, m: u.m, team: u.team || "", perm: (u.perm || "").split(",").filter(Boolean), ap: !!u.ap, ro: this.isRo(u) });
     }
     // 직원 목록 (이름·직급·소속·승인 권한만 · 로그인한 사람 누구나) — 승인 권한자 표시·결재 라인
     if (p === "/api/people") {
       if (!this.reqUser(req) && !req.headers.get("x-shared")) return json({ error: "로그인이 필요합니다." }, 401);
-      return json({ rows: this.sql.exec("SELECT uid,name,pos,perm,ap,admin FROM users WHERE active=1 ORDER BY created").toArray() });
+      return json({ rows: this.sql.exec("SELECT uid,name,pos,perm,ap,admin,ro FROM users WHERE active=1 ORDER BY created").toArray() });
     }
     // 비밀번호 변경·직급 수정 (본인) — 현재 비밀번호 확인 필수
     if (p === "/api/account" && req.method === "POST") {
       const u = this.reqUser(req);
       if (!u) return json({ error: "로그인이 필요합니다." }, 401);
       const b = await req.json<any>().catch(() => ({}));
+      // 보기 전용 계정: 첫 로그인 때의 비밀번호 변경만 허용 (여럿이 같이 쓰는 계정 — 그 뒤 변경은 관리자 초기화)
+      if (this.isRo(u) && !u.m) return json({ error: "보기 전용 계정은 비밀번호·직급을 바꿀 수 없습니다. 관리자에게 요청하십시오." }, 403);
       if ((await pwHash(String(b.cur || ""), u.salt)) !== u.hash) return json({ error: "현재 비밀번호가 틀렸습니다." }, 400);
       const pw = String(b.pw || "");
       if (u.m && !pw) return json({ error: "새 비밀번호를 입력해 주십시오." }, 400);
@@ -605,6 +615,7 @@ export class Hub extends DurableObject<Env> {
 
     // 엑셀 원본 보관·내려받기 (직원 누구나) — POST 본문 = 파일 그대로, ?name=&who=
     if (p === "/api/xfile" && req.method === "POST") {
+      { const d = this.roDeny(req); if (d) return d; }
       const buf = await req.arrayBuffer();
       if (!buf.byteLength) return json({ error: "빈 파일" }, 400);
       if (buf.byteLength > 20 * 1024 * 1024) return json({ error: "20MB 초과" }, 413);
@@ -785,7 +796,7 @@ export class Hub extends DurableObject<Env> {
     }
     // ---------- 계정 관리 ----------
     if (a === "users") {
-      const rows = this.sql.exec("SELECT uid,name,pos,perm,ap,admin,active,m,created,last,lockUntil FROM users ORDER BY created").toArray();
+      const rows = this.sql.exec("SELECT uid,name,pos,perm,ap,admin,ro,active,m,created,last,lockUntil FROM users ORDER BY created").toArray();
       return json({ rows, sharedOn: this.sharedOn() });
     }
     if (a === "user-add" && req.method === "POST") {
@@ -821,6 +832,14 @@ export class Hub extends DurableObject<Env> {
       if (b.admin != null && !!b.admin !== !!u.admin) {
         if (!b.admin && me && me.uid === u.uid) return json({ error: "본인의 관리자 권한은 직접 뺄 수 없습니다 (다른 관리자에게 요청)." }, 400);
         this.sql.exec("UPDATE users SET admin=? WHERE uid=?", b.admin ? 1 : 0, u.uid); ch.push(b.admin ? "관리자 권한 부여" : "관리자 권한 해제");
+        if (b.admin && u.ro) { this.sql.exec("UPDATE users SET ro=0 WHERE uid=?", u.uid); u.ro = 0; ch.push("보기 전용 해제 (관리자)"); }
+        u.admin = b.admin ? 1 : 0;
+      }
+      // 보기 전용: 관리자 계정에는 걸 수 없음 · 바꾸면 그 계정의 열린 화면도 바로 따라감
+      if (b.ro != null && !!b.ro !== !!u.ro) {
+        if (b.ro && u.admin) return json({ error: "관리자 계정에는 보기 전용을 걸 수 없습니다." }, 400);
+        this.sql.exec("UPDATE users SET ro=? WHERE uid=?", b.ro ? 1 : 0, u.uid); ch.push(b.ro ? "보기 전용 켜기" : "보기 전용 끄기");
+        for (const ws of this.sockets()) if (this.att(ws).uid === u.uid) this.send(ws, { t: "acct" });
       }
       if (b.active != null && !!b.active !== !!u.active) {
         if (!b.active && me && me.uid === u.uid) return json({ error: "본인 계정은 끌 수 없습니다." }, 400);
@@ -879,6 +898,11 @@ export class Hub extends DurableObject<Env> {
     }
 
     if (m.t === "ops" && Array.isArray(m.ops)) {
+      // 보기 전용 계정: 변경 묶음 전체 거절 (화면은 서버 데이터로 되돌아감)
+      if (a.uid && this.isRo(this.user(a.uid))) {
+        this.send(ws, { t: "reject", b: m.b, ro: 1, reason: "보기 전용 계정 — 수정할 수 없습니다" });
+        return;
+      }
       const ops: Op[] = m.ops.slice(0, 5000);
       // 대량 삭제 차단: 묶음 전체를 거부하고 보낸 사람에게 사유 전달 (보낸 사람 화면은 서버 데이터로 되돌아감)
       const dels = ops.filter((o) => o && o.op === "del" && this.sql.exec("SELECT 1 FROM rec WHERE c=? AND id=?", o.c, String(o.id)).toArray().length);

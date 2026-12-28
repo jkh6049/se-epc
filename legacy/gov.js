@@ -13,7 +13,7 @@ const tagSet=(s,on)=>{const t=String(s||"").split(/[,\s]+/).filter(x=>x&&x!==TAG
 window.gov120Is=isGov;
 window.gov120Set=function(p,on){if(p)p.tags=tagSet(p.tags,on)};
 // 사업관리 권한 계정 = '이름 직급' (계정이 없는 환경에서는 빈 목록 → 기존 방식 유지)
-window.pm120=function(){try{return(window.accPeople?accPeople():[]).filter(u=>String(u.perm||"").split(",").includes("pm")).map(u=>(u.name+" "+(u.pos||"")).trim()).filter(Boolean)}catch(e){return[]}};
+window.pm120=function(){try{return(window.accPeople?accPeople():[]).filter(u=>String(u.perm||"").split(",").includes("pm")&&!(u.ro&&!u.admin)).map(u=>(u.name+" "+(u.pos||"")).trim()).filter(Boolean)}catch(e){return[]}};
 const NONE="-";// 미정 (나중에 지정)
 
 // ---- 새 현장 창: 사업관리 담당 선택 · 정부지원과제

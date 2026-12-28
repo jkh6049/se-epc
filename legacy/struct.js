@@ -151,7 +151,8 @@ const CSS=`
 .st9-sc .bl{fill:var(--tx);font-size:9.5px}.st9-sc .mk{stroke:var(--dm);stroke-width:1;stroke-dasharray:3 3}.st9-sc .ml{fill:var(--tx);font-size:9.5px;font-weight:700}.st9-sc .td{stroke:var(--ng);stroke-width:1.2}
 .st9-wrap{border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);padding:16px 18px;margin-bottom:14px}
 .st9-wh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}.st9-wh b{font-size:15px;font-weight:800}.st9-wh span{font-size:12px;color:var(--text-dim)}.st9-wh button{margin-left:auto}
-@media(max-width:860px){.st9-cols{grid-template-columns:1fr!important;gap:.8em}.st9-col{padding-top:0}.st9-col:before,.st9-col:after{display:none}.st9-n{min-width:0;width:100%}}
+/* 좁은 화면에서 한 줄로 쌓기 — 개요서 문서(html.ov-doc)는 제외: 종이 폭이 고정이라 인쇄·PDF도 화면과 같은 가로 배치 (인쇄 때는 폭이 860px 아래로 잡혀 세로로 쌓이던 문제) */
+@media(max-width:860px){:root:not(.ov-doc) .st9-cols{grid-template-columns:1fr!important;gap:.8em}:root:not(.ov-doc) .st9-col{padding-top:0}:root:not(.ov-doc) .st9-col:before,:root:not(.ov-doc) .st9-col:after{display:none}:root:not(.ov-doc) .st9-n{min-width:0;width:100%}}
 `;
 window.st119Css=CSS;
 window.st119Html=html;
